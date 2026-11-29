@@ -708,7 +708,7 @@
     }
 
     // 既存のメニューをコピーして、新しく追加する（ジャンル・カテゴリを変えて別の場所にも出すため）
-    let copiedImage = null;   // コピー元の写真（取得できたとき）。保存のときに新しい写真としてアップロードする
+    let copiedImage = null;   // コピー元の写真のURL。同じ写真を新しい商品にも登録する（Apps Script で imageUrl として保存）
     function copyMenu(index) {
         const m = allData.menu[index];
         resetMenuForm();
@@ -727,13 +727,9 @@
             setMenuPreview(m.image);
             const note = document.createElement('div');
             note.id = 'copyImageNote'; note.style.cssText = 'font-size:0.8em; color:#888; margin-top:6px;';
-            note.textContent = '写真もコピーしています…';
+            note.textContent = '同じ写真を使います（変える場合は写真を選び直してください）';
             document.getElementById('menuImageFile').insertAdjacentElement('afterend', note);
-            const src = String(m.image).startsWith('data:') ? m.image : String(m.image).replace(/([?&]sz=)w\d+/, '$1w600');
-            fetch(src).then(r => { if (!r.ok) throw new Error(); return r.blob(); }).then(b => {
-                if (!b.type.startsWith('image/')) throw new Error();
-                copiedImage = b; note.textContent = '写真もコピーします（変える場合は写真を選び直してください）';
-            }).catch(() => { copiedImage = null; note.style.color = '#c0392b'; note.textContent = '写真はコピーできませんでした。必要なら写真を選び直してください'; });
+            copiedImage = String(m.image).startsWith('data:') ? null : String(m.image);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1127,7 +1123,8 @@
             const oldName = document.getElementById('oldMenuName').value;
             const oldTimeMode = document.getElementById('oldMenuTimeMode').value;
 
-            const imgFile = document.getElementById('menuImageFile').files[0] || (!oldName ? copiedImage : null);
+            const imgFile = document.getElementById('menuImageFile').files[0];
+            const copyImageUrl = (!oldName && !imgFile && copiedImage) ? copiedImage : '';
             // 同じジャンルに同じ商品名があると、保存したときに元の商品が上書きされてしまうので止める
             const dup = allData.menu.some(x => x.name === name && x.timeMode === timeMode && !(oldName && x.name === oldName && x.timeMode === oldTimeMode));
             if (dup) { alert(`「${name}」は、同じジャンルにすでにあります。\nジャンルを変えるか、商品名を変えてください。`); return; }
@@ -1143,13 +1140,14 @@
                     allData.menu[index] = savedItem;
                 }
             } else {
-                savedItem = { timeMode: timeMode, category: category, name: name, price: price, description: desc, badges: badges, image: imgFile ? "pending" : "", _originalIndex: allData.menu.length };
+                savedItem = { timeMode: timeMode, category: category, name: name, price: price, description: desc, badges: badges, image: imgFile ? "pending" : copyImageUrl, _originalIndex: allData.menu.length };
                 allData.menu.push(savedItem);
             }
             renderMenuList();
             resetMenuForm();
 
             let payload = { type: "menu", timeMode: timeMode, category: category, name: name, price: price, description: joinBadges(badges, desc), removeImage: removeImage && !imgFile };
+            if (copyImageUrl) payload.imageUrl = copyImageUrl;   // コピー元と同じ写真を使う
             if (oldName) { payload.oldName = oldName; payload.oldTimeMode = oldTimeMode; }
 
             if (imgFile) {
@@ -1158,7 +1156,6 @@
                     payload.image = dataUrl;
                     payload.mimeType = "image/jpeg";
                     payload.filename = "menu_" + name + ".jpg";
-                    copiedImage = null;
                     // 再読み込みせず、縮小した画像をそのまま一覧に表示する
                     if (savedItem) savedItem.image = dataUrl;
                     if (currentMode === 'menu') renderMenuList();
