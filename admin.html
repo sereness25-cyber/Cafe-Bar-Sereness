@@ -565,7 +565,7 @@
 
     function resetMenuForm() {
         setEditBanner("");
-        copiedImage = null;
+        copiedImage = null; copiedImageBlob = null;
         const ch = document.getElementById('copyImageNote'); if (ch) ch.remove();
         document.getElementById('timeMode').value = "drink";
         document.getElementById('menuCategory').value = "アルコール";
@@ -708,7 +708,18 @@
     }
 
     // 既存のメニューをコピーして、新しく追加する（ジャンル・カテゴリを変えて別の場所にも出すため）
-    let copiedImage = null;   // コピー元の写真のURL。同じ写真を新しい商品にも登録する（Apps Script で imageUrl として保存）
+    let copiedImage = null;      // コピー元の写真のURL（Apps Script が imageUrl に対応していれば、そのまま登録される）
+    let copiedImageBlob = null;  // コピー元の写真のデータ（取り込めたときは、新しい写真としてアップロードする）
+    // Googleドライブの写真は、画像配信用のアドレス（lh3.googleusercontent.com）からならブラウザで取り込めることがある
+    function driveId(u) { const m = /[?&]id=([\w-]+)/.exec(String(u)) || /\/d\/([\w-]+)/.exec(String(u)); return m ? m[1] : ''; }
+    async function fetchImageBlob(u) {
+        const id = driveId(u);
+        const urls = id ? ['https://lh3.googleusercontent.com/d/' + id + '=w800', 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800'] : [u];
+        for (const x of urls) {
+            try { const r = await fetch(x, { mode: 'cors', credentials: 'omit' }); if (!r.ok) continue; const b = await r.blob(); if (b.type.startsWith('image/') && b.size > 500) return b; } catch (e) {}
+        }
+        return null;
+    }
     function copyMenu(index) {
         const m = allData.menu[index];
         resetMenuForm();
@@ -730,6 +741,8 @@
             note.textContent = '同じ写真を使います（変える場合は写真を選び直してください）';
             document.getElementById('menuImageFile').insertAdjacentElement('afterend', note);
             copiedImage = String(m.image).startsWith('data:') ? null : String(m.image);
+            copiedImageBlob = null;
+            fetchImageBlob(m.image).then(b => { if (b && copiedImage === String(m.image)) copiedImageBlob = b; });
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1123,7 +1136,7 @@
             const oldName = document.getElementById('oldMenuName').value;
             const oldTimeMode = document.getElementById('oldMenuTimeMode').value;
 
-            const imgFile = document.getElementById('menuImageFile').files[0];
+            const imgFile = document.getElementById('menuImageFile').files[0] || (!oldName ? copiedImageBlob : null);
             const copyImageUrl = (!oldName && !imgFile && copiedImage) ? copiedImage : '';
             // 同じジャンルに同じ商品名があると、保存したときに元の商品が上書きされてしまうので止める
             const dup = allData.menu.some(x => x.name === name && x.timeMode === timeMode && !(oldName && x.name === oldName && x.timeMode === oldTimeMode));
