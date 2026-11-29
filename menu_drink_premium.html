@@ -112,6 +112,7 @@
             const container = document.getElementById('menu-content');
             
             const limited = drinks.filter(i => i.category === '期間限定');
+            const dailyLimited = drinks.filter(i => i.category === '1日数量限定');
 
             let col1Html = renderSection('飲み放題', drinks.filter(i => i.category === '飲み放題')) + 
                            renderSection('飲み放題（アルコール）', drinks.filter(i => i.category === '飲み放題（アルコール）')) +
@@ -123,9 +124,10 @@
                            renderSection('スムージー', drinks.filter(i => i.category === 'スムージー')) + 
                            renderSection('スペシャルドリンク', drinks.filter(i => i.category === 'スペシャルドリンク'));
 
-            if (limited.length > 0) {
+            if (limited.length > 0 || dailyLimited.length > 0) {
                 let marginStyle = col2Html !== "" ? 'margin-top: 45px;' : '';
                 col2Html += `<div class="genre-title" style="${marginStyle}">LIMITED</div>` +
+                            renderSection('1日数量限定', dailyLimited) +
                             renderSection('期間限定', limited); 
             }
 
