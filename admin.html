@@ -565,6 +565,8 @@
 
     function resetMenuForm() {
         setEditBanner("");
+        copiedImage = null;
+        const ch = document.getElementById('copyImageNote'); if (ch) ch.remove();
         document.getElementById('timeMode').value = "drink";
         document.getElementById('menuCategory').value = "アルコール";
         document.getElementById('menuName').value = "";
@@ -691,6 +693,7 @@
                     <button type="button" class="btn-move" onclick="moveMenu(${m._originalIndex}, -1)" ${isFirst ? 'disabled' : ''} aria-label="上へ">▲</button>
                     <button type="button" class="btn-move" onclick="moveMenu(${m._originalIndex}, 1)" ${isLast ? 'disabled' : ''} aria-label="下へ">▼</button>
                     <button type="button" class="edit-btn" onclick="editMenu(${m._originalIndex})">編集</button>
+                    <button type="button" class="copy-btn" onclick="copyMenu(${m._originalIndex})">コピー</button>
                     <button type="button" class="del-btn-small" onclick="deleteMenu('${m.name}', '${m.timeMode}')">削除</button>
                 </div>
             </div>`;
@@ -702,6 +705,37 @@
             if (filtering) return;
             if (d.open) openGenres.add(d.dataset.genre); else openGenres.delete(d.dataset.genre);
         }));
+    }
+
+    // 既存のメニューをコピーして、新しく追加する（ジャンル・カテゴリを変えて別の場所にも出すため）
+    let copiedImage = null;   // コピー元の写真（取得できたとき）。保存のときに新しい写真としてアップロードする
+    function copyMenu(index) {
+        const m = allData.menu[index];
+        resetMenuForm();
+        setEditBanner(`📋「${m.name}」をコピーして新しく追加します。ジャンル・カテゴリを選び直して保存してください`);
+        document.getElementById('timeMode').value = m.timeMode;
+        document.getElementById('menuCategory').value = m.category;
+        document.getElementById('menuName').value = m.name;
+        document.getElementById('menuPrice').value = m.price || "";
+        document.getElementById('menuDesc').value = m.description || "";
+        document.getElementById('menuBadgeOsusume').checked = (m.badges || []).includes('おすすめ');
+        document.getElementById('menuBadgeNinki').checked = (m.badges || []).includes('人気');
+        document.getElementById('menuActionButtons').style.display = 'flex';
+        document.getElementById('submitBtn').textContent = "コピーして追加する";
+        const hasImg = m.image && m.image !== "pending";
+        if (hasImg) {
+            setMenuPreview(m.image);
+            const note = document.createElement('div');
+            note.id = 'copyImageNote'; note.style.cssText = 'font-size:0.8em; color:#888; margin-top:6px;';
+            note.textContent = '写真もコピーしています…';
+            document.getElementById('menuImageFile').insertAdjacentElement('afterend', note);
+            const src = String(m.image).startsWith('data:') ? m.image : String(m.image).replace(/([?&]sz=)w\d+/, '$1w600');
+            fetch(src).then(r => { if (!r.ok) throw new Error(); return r.blob(); }).then(b => {
+                if (!b.type.startsWith('image/')) throw new Error();
+                copiedImage = b; note.textContent = '写真もコピーします（変える場合は写真を選び直してください）';
+            }).catch(() => { copiedImage = null; note.style.color = '#c0392b'; note.textContent = '写真はコピーできませんでした。必要なら写真を選び直してください'; });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function editMenu(index) {
@@ -1093,7 +1127,10 @@
             const oldName = document.getElementById('oldMenuName').value;
             const oldTimeMode = document.getElementById('oldMenuTimeMode').value;
 
-            const imgFile = document.getElementById('menuImageFile').files[0];
+            const imgFile = document.getElementById('menuImageFile').files[0] || (!oldName ? copiedImage : null);
+            // 同じジャンルに同じ商品名があると、保存したときに元の商品が上書きされてしまうので止める
+            const dup = allData.menu.some(x => x.name === name && x.timeMode === timeMode && !(oldName && x.name === oldName && x.timeMode === oldTimeMode));
+            if (dup) { alert(`「${name}」は、同じジャンルにすでにあります。\nジャンルを変えるか、商品名を変えてください。`); return; }
             const removeImage = document.getElementById('menuRemoveImage').checked;
 
             let savedItem = null;
@@ -1121,6 +1158,7 @@
                     payload.image = dataUrl;
                     payload.mimeType = "image/jpeg";
                     payload.filename = "menu_" + name + ".jpg";
+                    copiedImage = null;
                     // 再読み込みせず、縮小した画像をそのまま一覧に表示する
                     if (savedItem) savedItem.image = dataUrl;
                     if (currentMode === 'menu') renderMenuList();
