@@ -13,6 +13,14 @@
         });
         return d;
     }
+    // 商品の左上に重ねる、ギザギザの吹き出し（おすすめ＝赤、人気＝金）
+    window.menuBurstHtml = function (i) {
+        var b = i.badges || [];
+        if (!b.length) return '';
+        return '<span class="mb-bursts">' + b.map(function (x) {
+            return '<span class="mb-burst ' + (x === 'おすすめ' ? 'mb-b-osusume' : 'mb-b-ninki') + '"><span>' + x + '</span></span>';
+        }).join('') + '</span>';
+    };
     window.menuBadgeHtml = function (i) {
         return (i.badges || []).map(function (b) { return '<span class="mb-chip ' + (b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki') + '">' + b + '</span>'; }).join('');
     };
