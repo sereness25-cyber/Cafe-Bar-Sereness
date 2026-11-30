@@ -545,6 +545,55 @@ function slidesMenuBoard() {
   return out;
 }
 
+/* ---------- 画像と一緒に投稿する文 ---------- */
+function calCaption(offset, story) {
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const y0 = first.getFullYear(), m0 = first.getMonth(), days = new Date(y0, m0 + 1, 0).getDate();
+  const off = [], special = [], events = [];
+  for (let n = 1; n <= days; n++) {
+    const d = new Date(y0, m0, n), info = dayInfo(d), e = ((DATA && DATA.calendar) || []).find(x => x.date === ymd(d));
+    const lab = (m0 + 1) + "/" + n + "（" + WD[d.getDay()] + "）";
+    if (info.kind === "closed" && !(d.getDay() === 3 && info.label === "定休日")) {
+      const note = e && e.note && !/^定休日$/.test(e.note) ? " " + e.note : "", p = off[off.length - 1];
+      if (p && p.note === note && p.end === n - 1) { p.end = n; p.endLab = lab; } else off.push({ start: n, end: n, lab, endLab: lab, note });
+    }
+    if (info.kind === "open" && d.getDay() === 3) special.push(lab + " " + info.label.replace("〜", "19:00〜") + " 水曜ですが営業します");
+    if (info.kind === "special") special.push(lab + " " + (info.label === "貸切" ? "貸切 " + (info.sub || "").replace(/~/g, "〜") : "短縮営業 " + info.label.replace("〜", "19:00〜")));
+    if (info.kind === "event") events.push(lab + " " + (e && e.note ? String(e.note).replace(/~/g, "〜") : "イベント"));
+  }
+  // 続けてのお休みを「12/31（木）〜1/3（日）」のようにまとめる
+  const m = (m0 + 1) + "月";
+  const lines = [];
+  lines.push(story ? "🗓 " + m + "の営業日です" : "🗓 " + m + "の営業カレンダー");
+  lines.push("");
+  lines.push("【定休日】毎週水曜日");
+  if (off.length) lines.push("【お休み】\n" + off.map(o => (o.start === o.end ? o.lab : o.lab + "〜" + o.endLab.replace(/^\d+\//, "")) + o.note).join("\n"));
+  if (special.length) lines.push("【いつもと違う日】\n" + special.join("\n"));
+  if (events.length) lines.push("【イベント】\n" + events.join("\n"));
+  lines.push("");
+  lines.push("🕖 月〜木・日 19:00〜1:00／金・土・祝前日 19:00〜3:00");
+  if (story) { lines.push("", "保存しておくと便利です📌"); return lines.join("\n"); }
+  lines.push("📍 " + SHOP.address, "", "来店前に【保存】しておくと便利です📌", "ご予約はプロフィールのリンク・DMから。", "", SHOP.tags + " #営業カレンダー #" + m + "の営業日 " + SEASON[m0].tags);
+  return lines.join("\n");
+}
+function menuCaption(full) {
+  const pick = f => menuOf(f).slice(0, 3).map(i => i.name + " " + i.price).join("\n");
+  const lim = pick(i => i.timeMode === "sweets" && /限定/.test(i.category));
+  const sand = pick(i => i.timeMode === "sweets" && i.category === "フルーツサンド");
+  const hot = pick(i => i.category === "ホットサンド");
+  const L = [full ? "📖 セレネスのメニュー表" : "🍓 夜カフェのスイーツ＆フード", "", "スライドして、メニューをチェックしてください👉", ""];
+  if (lim) L.push("✨ 限定メニュー\n" + lim, "");
+  if (sand) L.push("🍓 フルーツサンド\n" + sand, "");
+  if (hot) L.push("🥪 焼きたてホットサンド\n" + hot, "");
+  if (full) L.push("☕ カフェプラン・🍸 飲み放題・単品ドリンクのメニューも載せています。", "");
+  L.push("お酒を飲まない方も、おひとり様も大歓迎です☕️", "メニュー・料金はプロフィールのリンクからも見られます。", "", "🕖 " + SHOP.hours, "📍 " + SHOP.address, "", SHOP.tags + " #秋田スイーツ #メニュー " + season().tags);
+  return L.join("\n");
+}
+const CAPTIONS = {
+  cal: () => calCaption(0, false), calNext: () => calCaption(1, false), calStory: () => calCaption(0, true),
+  board: () => menuCaption(true), menu: () => menuCaption(false)
+};
+
 async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
@@ -576,6 +625,18 @@ async function makeImages(kind) {
   const hint = document.createElement("p"); hint.className = "hint";
   hint.textContent = "スマホは「まとめて保存」→「画像を保存」で写真に入ります。1枚ずつなら、画像を長押しして保存できます。順番どおりに選んで投稿してください。";
   box.appendChild(hint);
+  if (CAPTIONS[kind]) {
+    const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
+    wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:14px">この画像と一緒に投稿する文' + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
+    const ta = document.createElement("textarea"); ta.rows = 12; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta);
+    const r2 = document.createElement("div"); r2.className = "row";
+    const cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "文をコピー";
+    cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); }); };
+    const ig = document.createElement("a"); ig.className = "btn"; ig.href = "https://www.instagram.com/"; ig.target = "_blank"; ig.rel = "noopener"; ig.textContent = "Instagramを開く";
+    const cnt = document.createElement("span"); cnt.className = "count"; const upd = () => cnt.textContent = ta.value.length + " / 2200字"; ta.oninput = upd; upd();
+    r2.appendChild(cp); r2.appendChild(ig); r2.appendChild(cnt); wrapEl.appendChild(r2);
+    box.appendChild(wrapEl);
+  }
 }
 
 /* ===================== ④ 効果の記録 ===================== */
