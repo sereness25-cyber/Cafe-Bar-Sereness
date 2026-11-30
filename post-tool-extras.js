@@ -688,11 +688,62 @@ function setupRecs() {
   renderRecs();
 }
 
+
+/* ===================== ブログを SEO 向けに整える ===================== */
+// 話題ごとの「狙う検索の言葉」（題名と、本文のはじめに入れる）
+const SEO_KW = {
+  price:  { kw: "秋田 夜カフェ 料金", must: ["秋田", "夜カフェ", "料金|円"], lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」の料金を、はじめての方にもわかりやすくご紹介します。" },
+  sweets: { kw: "秋田 スイーツ 夜",   must: ["秋田", "スイーツ|フード|ホットサンド|軽食|メニュー"],       lead: "秋田市大町で、夜でもスイーツや軽食を楽しめる夜カフェ「Café & Bar Sereness（セレネス）」のメニューをご紹介します。" },
+  style:  { kw: "秋田 夜カフェ",      must: ["秋田", "夜カフェ"],       lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」での過ごし方をご紹介します。お酒を飲まない方も、おひとり様も楽しめるお店です。" },
+  notice: { kw: "秋田 カフェ 営業日", must: ["秋田", "夜カフェ"],           lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」の営業日・営業時間のお知らせです。" },
+  free:   { kw: "秋田 夜カフェ",      must: ["秋田"],                   lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」からのお知らせです。" }
+};
+function seoTitle(t, id) {
+  let x = String(t);
+  if (!/秋田/.test(x)) x = x.replace(/｜Café & Bar Sereness$/, "") + "｜秋田市大町の夜カフェ";
+  return x;
+}
+function seoBody(body, id, title) {
+  const S = SHOP, main = String(title || "").split("｜")[0].trim();
+  let b = String(body);
+  // はじめのあいさつを、検索の説明文になる「どこの・何の店か・何の記事か」の一文に
+  const lead = "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」です。" + (main ? "今回は「" + main + "」をご紹介します。" : "");
+  b = b.replace(/^こんにちは！Café & Bar Serenessです。\n?/, lead + "\n");
+  // あいさつのあとに、記事の見出しを入れる
+  if (main) b = b.replace(/\n\n/, "\n\n■ " + main + "\n");
+  // 文の終わりの営業時間・住所は、下の「店舗情報」にまとめる
+  b = b.replace(/\n*🕖 [^\n]*\n📍 [^\n]*/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  b += "\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：" + S.hours.replace("（水曜定休）", "") + "\n定休日：水曜日\n電話：" + S.tel +
+       "\n\n▼ 料金・メニューはこちら\n" + SITE + "menu.html\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
+  return b;
+}
+function seoCheck() {
+  const id = current, k = SEO_KW[id] || SEO_KW.free;
+  const t = $("blogTitle").value, b = $("blogBody").value, head = b.slice(0, 110);
+  const items = [
+    [t.length >= 15 && t.length <= 40, "題名の長さ：" + t.length + "字（15〜40字がおすすめ。長いと検索結果で切れます）"],
+    [k.must.every(w => w.split("|").some(x => t.indexOf(x) >= 0 || b.slice(0, 200).indexOf(x) >= 0)), "検索の言葉「" + k.must.map(w => w.split("|")[0]).join("・") + "」が、題名か本文のはじめに入っている"],
+    [/秋田/.test(t), "題名に「秋田」が入っている（地域で探す人に届きやすい）"],
+    [/秋田|大町/.test(head) && /Sereness|セレネス/.test(head), "本文のはじめ（110字）に、場所とお店の名前がある（検索結果の説明文になります）"],
+    [b.length >= 500, "本文の長さ：" + b.length + "字（500字以上がおすすめ）"],
+    [(b.match(/^■/gm) || []).length >= 2, "見出し（■）が2つ以上ある（記事の組み立てが伝わる）"],
+    [/menu\.html|reserve\.html/.test(b), "料金・メニュー・予約のページへのリンクがある"],
+    [!!($("blogPhoto") && $("blogPhoto").files.length), "写真をつけている（ブログ一覧で目立ち、画像検索にも出ます）"]
+  ];
+  const ok = items.filter(x => x[0]).length;
+  $("seoBox").innerHTML = '<p class="seoHead">SEOチェック　<b>' + ok + " / " + items.length + "</b>" + (ok === items.length ? "　👍 ばっちりです" : "") + "</p>" +
+    "<ul>" + items.map(([g, txt]) => '<li class="' + (g ? "ok" : "ng") + '">' + (g ? "✓ " : "△ ") + txt + "</li>").join("") + "</ul>" +
+    '<p class="hint">狙う検索の言葉：「' + k.kw + "」</p>";
+}
+
 /* ===================== つなぎこみ ===================== */
 const IMG_FOR = { price: "price", sweets: "limited", style: "today", notice: "post", free: "free" };
 const _render = render;
 render = function () {
   _render();
+  $("blogTitle").value = seoTitle($("blogTitle").value, current);
+  $("blogBody").value = seoBody($("blogBody").value, current, $("blogTitle").value);
+  seoCheck();
   const o = build(current), x = reelAndStory(current, o);
   $("extraIg").style.display = x ? "" : "none";
   if (x) { $("reelBody").value = x.reel; $("storyBody").value = x.story; $("formatLabel").textContent = "おすすめの形：" + x.format; }
@@ -704,3 +755,7 @@ document.querySelectorAll("#imgKinds button").forEach(b => b.addEventListener("c
 }));
 setupRecs();
 render();
+
+["blogTitle", "blogBody"].forEach(id => $(id).addEventListener("input", seoCheck));
+$("blogPhoto").addEventListener("change", seoCheck);
+seoCheck();

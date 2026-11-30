@@ -74,6 +74,11 @@
   .goRow { margin-top:12px; }
   .imgGroup { margin:12px 0 6px; font-size:12.5px; font-weight:700; color:var(--muted); }
   .imgGroup:first-child { margin-top:0; }
+  .seoBox { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#FFFCF8; }
+  .seoBox .seoHead { margin:0 0 6px; font-weight:700; color:var(--accent); font-size:13.5px; }
+  .seoBox ul { margin:0; padding:0; list-style:none; font-size:12.5px; line-height:1.7; }
+  .seoBox li.ok { color:#4E7A4E; }
+  .seoBox li.ng { color:#B9564A; }
 </style>
 </head>
 <body>
@@ -120,6 +125,7 @@
       <input type="text" id="blogTitle">
       <label class="hint" for="blogBody">本文</label>
       <textarea id="blogBody" rows="14"></textarea>
+      <div class="seoBox" id="seoBox"></div>
       <label class="hint" for="blogPhoto">写真（1枚・なくてもOK）</label>
       <input type="file" id="blogPhoto" accept="image/*">
       <div id="blogPhotoPreview" class="photoPv"></div>
@@ -361,13 +367,13 @@ function buildBase(id) {
         gbpLink: SITE + "menu.html",
         ig: "秋田市大町の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ カフェプラン\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題",
         photo: "料金まとめの画像（5枚）を投稿して、プロフィールに固定" },
-      { title: "女性は時間無制限550円｜秋田市大町の夜カフェで、のんびり過ごす夜",
+      { title: "女性は時間無制限550円｜秋田の夜カフェの料金と過ごし方",
         blog: hi + "「お酒は飲まないけど、夜にゆっくりおしゃべりしたい」\nそんな女性のお客様に、カフェプランが人気です☕️\n\n■ 女性のソフトドリンク飲み放題\n" + S.cafe.softFemale + "\n時間を気にせず、好きなだけゆっくりしていってください。\n\n■ こんな過ごし方がおすすめ\n・仕事帰りに、コーヒーとスイーツでひと息\n・友だちと、夜カフェで女子会\n・ひとりで、のんびり読書や考えごと\n\nお酒を飲みたい日は、バープラン（女性 " + S.bar.female + "）もあります🍸" + foot,
         gbp: "女性はソフトドリンク飲み放題が" + fem + "☕️\n時間を気にせず、ゆっくりおしゃべりや女子会をどうぞ。",
         gbpLink: SITE + "menu.html",
         ig: "女性は、時間無制限で550円☕️\n\nソフトドリンク飲み放題で、\n時間を気にせずのんびり過ごせます🌙\n\n仕事帰りのひと息にも、\n友だちとの夜カフェ女子会にも。\n\n" + S.tags + " #秋田女子会 #おひとり様カフェ",
         photo: "ソフトドリンクのグラスとスイーツ、女性の手元（顔なしでOK）" },
-      { title: "仕事帰りに30分だけ｜男性も気軽に寄れる秋田市大町の夜カフェ",
+      { title: "男性は30分330円から｜仕事帰りに寄れる秋田市大町の夜カフェ",
         blog: hi + "「仕事帰りに、少しだけ寄り道したい」\nそんな男性のお客様には、ワンドリンク制がおすすめです☕️\n\n■ ワンドリンク制（男性）\n" + S.cafe.oneDrinkMale + "\nコーヒー1杯で、30分だけほっとひと息。\n\n■ ゆっくりしたい日は\n・ソフトドリンク飲み放題 " + S.cafe.softMale + "\n・お酒の飲み放題 " + S.bar.male + "\n※" + S.extend + "です\n\nおひとりでも、お気軽にどうぞ🌙" + foot,
         gbp: "仕事帰りに、30分だけ寄り道☕️\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）で気軽に立ち寄れます。",
         gbpLink: SITE + "menu.html",
@@ -379,13 +385,13 @@ function buildBase(id) {
         gbpLink: SITE + "menu.html",
         ig: "90分で、こんなに楽しめます⏰\n\n☕ ドリンクでひと息\n🎲 ボードゲーム・ダーツ\n🎤 カラオケで1曲\n\nソフトドリンク飲み放題\n男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n" + S.tags + " #秋田遊び",
         photo: "リール：ドリンク → ゲーム → カラオケを、時計の数字と一緒に" },
-      { title: "お酒を飲む人も、飲まない人も一緒に｜秋田市大町の夜カフェ",
+      { title: "飲む人も飲まない人も一緒に｜秋田の夜カフェのプラン別料金",
         blog: hi + "「友だちはお酒を飲むけど、自分は飲まない」\nそんな組み合わせでも、セレネスなら一緒に楽しめます🥂☕️\n\n■ お酒を飲む人は\nバープラン（男性 " + S.bar.male + "／女性 " + S.bar.female + "）\n\n■ お酒を飲まない人は\nカフェプラン（男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "）\n\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。\nカラオケやボードゲームは、どのプランでも一緒に楽しめます🎤🎲" + foot,
         gbp: "お酒を飲む人も、飲まない人も一緒に楽しめます🥂☕️\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。",
         gbpLink: SITE + "menu.html",
         ig: "お酒を飲む人も、飲まない人も。🥂☕️\n\nプランは一人ずつ選べます。\n🍸 バープラン（お酒の飲み放題）\n☕ カフェプラン（ソフトドリンク飲み放題）\n\n無理に合わせず、一緒に楽しめる夜カフェです🌙\n\n" + S.tags + " #ノンアル",
         photo: "カクテルとソフトドリンクのグラスで乾杯している手元" },
-      { title: "よくある質問｜はじめての方へ（秋田市大町の夜カフェ）",
+      { title: "秋田の夜カフェ よくある質問｜料金・予約・ひとりでもOK？",
         blog: hi + "はじめての方から、よくいただく質問をまとめました☺️\n\nQ. ひとりでも大丈夫ですか？\nA. もちろんです。おひとりで来られる方も多いです。\n\nQ. お酒を飲まなくてもいいですか？\nA. はい。ソフトドリンク飲み放題のカフェプランがあります（女性 " + S.cafe.softFemale + "）。\n\nQ. 予約は必要ですか？\nA. なくても大丈夫です。グループの方は、予約をおすすめしています。\n\nQ. 料金はいくらですか？\nA. 男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から楽しめます。くわしくはホームページの料金のページをご覧ください。" + foot,
         gbp: "よくある質問☺️\n・ひとりでもOK\n・お酒を飲まなくてもOK（女性 " + S.cafe.softFemale + "）\n・予約なしでもOK（グループは予約がおすすめ）",
         gbpLink: SITE + "menu.html",
@@ -429,7 +435,7 @@ function buildBase(id) {
         gbpLink: SITE + "menu_food.html",
         ig: "お酒のおともに🍸\n\n" + list(food) + "\n\nハイボールやサワーと一緒に、\nつまみながらのんびりどうぞ🌙\n\n" + S.tags + " #秋田飲み",
         photo: "からあげやポテトと、ハイボールのグラス" },
-      { title: "お店のおすすめメニュー｜秋田市大町の夜カフェ",
+      { title: "秋田の夜カフェのおすすめスイーツ・フード",
         blog: hi + "迷ったら、まずはこれ！お店のおすすめをご紹介します✨" + sec("おすすめ", reco) + "\n\nはじめての方にも、ぜひ食べてほしいメニューです☺️",
         gbp: "迷ったら、まずはこれ✨\n" + short(reco),
         gbpLink: SITE + "menu_food.html",
@@ -642,7 +648,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261204"></script>
+<script src="post-tool-extras.js?v=20261206"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

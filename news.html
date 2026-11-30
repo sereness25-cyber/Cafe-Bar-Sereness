@@ -24,6 +24,10 @@
         .article-image { max-width: 100%; height: auto; border-radius: 4px; margin-bottom: 30px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         
         .news-content { font-size: 1em; color: #444; white-space: pre-wrap; }
+        .news-content .news-h { white-space: normal; font-size: 1.1em; color: var(--text-main); border-left: 4px solid var(--accent-color); padding: 2px 0 2px 10px; margin: 18px 0 6px; font-weight: bold; }
+        .news-content a { color: var(--accent-color); word-break: break-all; }
+        .news-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 30px; }
+        .news-links a { padding: 8px 14px; border: 1px solid var(--accent-color); border-radius: 999px; color: var(--accent-color); text-decoration: none; font-size: 0.9em; }
         .loading { text-align: center; color: #666; }
         
         /* 戻るボタン */
@@ -78,21 +82,46 @@
                 }
                 
                 // referrerpolicy="no-referrer" はiPhone対策として必須なので残します
-                const imageHtml = imageUrl ? `<img src="${imageUrl}" alt="記事画像" class="article-image" referrerpolicy="no-referrer">` : '';
+                const imageHtml = imageUrl ? `<img src="${imageUrl}" alt="${String(article.title).replace(/"/g, '&quot;')}" class="article-image" referrerpolicy="no-referrer">` : '';
+                // 本文：「■ 」で始まる行は見出しに、URLは押せるリンクにする（Google にも記事の組み立てが伝わる）
+                const bodyHtml = String(article.content || '').split('\n').map(l => {
+                    const h = l.match(/^\s*■\s*(.+)$/);
+                    if (h) return '<h2 class="news-h">' + h[1] + '</h2>';
+                    return l.replace(/(^|[^"'>=])(https?:\/\/[^\s<]+)/g, '$1<a href="$2">$2</a>') + '\n';
+                }).join('');
                 
                 shownArticle = true;
                 document.title = `${article.title}｜Café & Bar Sereness（秋田市大町）`;
-                const plain = String(article.content || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 110);
+                const plain = String(article.content || '').replace(/<[^>]*>/g, '').replace(/[■▼]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 110);
                 let md = document.querySelector('meta[name="description"]');
                 if (md) md.setAttribute('content', plain || article.title);
                 let cl = document.querySelector('link[rel="canonical"]');
                 if (!cl) { cl = document.createElement('link'); cl.rel = 'canonical'; document.head.appendChild(cl); }
                 cl.href = 'https://sereness25-cyber.github.io/Cafe-Bar-Sereness/news.html?id=' + encodeURIComponent(targetId);
+                // Google 向けの記事の情報（構造化データ）
+                const iso = String(article.date || '').replace(/\./g, '-');
+                const ld = { "@context": "https://schema.org", "@type": "BlogPosting", headline: String(article.title).slice(0, 110),
+                    datePublished: iso, dateModified: iso, description: plain, inLanguage: "ja",
+                    mainEntityOfPage: cl.href, url: cl.href,
+                    author: { "@type": "Organization", name: "Café & Bar Sereness" },
+                    publisher: { "@type": "Organization", name: "Café & Bar Sereness", logo: { "@type": "ImageObject", url: "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg" } },
+                    image: imageUrl || "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg" };
+                let ldEl = document.getElementById('article-ld');
+                if (!ldEl) { ldEl = document.createElement('script'); ldEl.type = 'application/ld+json'; ldEl.id = 'article-ld'; document.head.appendChild(ldEl); }
+                ldEl.textContent = JSON.stringify(ld);
+                [['og:title', article.title], ['og:description', plain], ['og:url', cl.href], ['og:type', 'article']].forEach(([k, v]) => {
+                    let m = document.querySelector('meta[property="' + k + '"]');
+                    if (!m) { m = document.createElement('meta'); m.setAttribute('property', k); document.head.appendChild(m); }
+                    m.setAttribute('content', v);
+                });
                 container.innerHTML = `
                     <span class="news-date">${article.date}</span>
                     <h1>${article.title}</h1>
                     ${imageHtml}
-                    <div class="news-content">${article.content}</div>
+                    <div class="news-content">${bodyHtml}</div>
+                    <nav class="news-links">
+                        <a href="menu.html">料金・メニュー</a><a href="reserve.html">WEB予約</a><a href="article_list.html?type=blog">ほかの記事</a>
+                    </nav>
                     <a href="index.html" class="btn-back">トップページへ戻る</a>
                 `;
             } else if (!shownArticle && data !== window.__fromSnapshot) {
