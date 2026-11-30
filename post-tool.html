@@ -61,6 +61,17 @@
   table.rec th { background:#F4EADF; color:var(--muted); font-weight:700; text-align:center; }
   table.rec td:first-child { text-align:left; white-space:normal; min-width:150px; }
   table.rec td.best { background:#FCE7C8; font-weight:700; }
+  /* タブ */
+  .tabs { position:sticky; top:0; z-index:5; display:flex; overflow-x:auto; gap:4px; padding:8px 10px; background:var(--bg); border-bottom:1px solid var(--line); scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button { flex:1 1 0; min-width:0; padding:9px 4px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--text); font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .tabs button.on { background:var(--cocoa); color:#FFF7EE; border-color:var(--cocoa); }
+  .nowTopic { max-width:760px; margin:8px auto 0; padding:0 16px; font-size:12.5px; color:var(--muted); }
+  .nowTopic b { color:var(--accent); }
+  .tab-off { display:none !important; }
+  section.out { padding-top:4px; }
+  section.out .block { margin-bottom:6px; }
+  .goRow { margin-top:12px; }
 </style>
 </head>
 <body>
@@ -68,14 +79,23 @@
   <h1>投稿づくりツール</h1>
   <a href="admin.html">← 管理画面へ</a>
 </header>
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="topic">話題</button>
+  <button type="button" data-tab="blog">ブログ</button>
+  <button type="button" data-tab="gbp">Google</button>
+  <button type="button" data-tab="ig">インスタ</button>
+  <button type="button" data-tab="img">画像</button>
+  <button type="button" data-tab="rec">記録</button>
+</nav>
+<div class="nowTopic" id="nowTopic"></div>
 <main>
-  <section>
+  <section data-tab="topic">
     <h2>今月の予定</h2>
     <div class="weeks" id="weeks"></div>
     <p class="hint">週を押すと、その週の話題で文ができます。チェックは、この端末に保存されます。</p>
   </section>
 
-  <section>
+  <section data-tab="topic">
     <h2>話題をえらぶ</h2>
     <div class="themes" id="themes"></div>
     <div class="extra" id="extraFree">
@@ -84,10 +104,15 @@
     </div>
     <div class="row" id="angleRow" style="align-items:center"><span class="hint" id="angleLabel" style="margin:0"></span><button type="button" class="btn" id="nextAngle">別の切り口にする</button></div>
     <p class="hint" id="dataState">お店のデータを読み込み中…</p>
+    <div class="row goRow">
+      <button type="button" class="btn main" data-go="blog">ブログの文を見る</button>
+      <button type="button" class="btn" data-go="gbp">Googleの文</button>
+      <button type="button" class="btn" data-go="ig">Instagramの文</button>
+    </div>
   </section>
 
   <section class="out">
-    <div class="block">
+    <div class="block" data-tab="blog">
       <h3><span class="dot" style="background:#A0652B"></span>ブログ（ホームページ）</h3>
       <label class="hint" for="blogTitle">題名</label>
       <input type="text" id="blogTitle">
@@ -102,7 +127,7 @@
         <button class="btn main" id="postBlog">ホームページに投稿</button>
       </div>
     </div>
-    <div class="block">
+    <div class="block" data-tab="gbp">
       <h3><span class="dot" style="background:#4285F4"></span>Googleの投稿（ビジネスプロフィール）</h3>
       <textarea id="gbpBody" rows="5"></textarea>
       <div class="row">
@@ -112,7 +137,7 @@
       </div>
       <p class="hint" id="gbpLink"></p>
     </div>
-    <div class="block">
+    <div class="block" data-tab="ig">
       <h3><span class="dot" style="background:#D6249F"></span>Instagram</h3>
       <textarea id="igBody" rows="12"></textarea>
       <div class="row">
@@ -122,7 +147,7 @@
       </div>
       <p class="hint" id="igPhoto"></p>
     </div>
-    <div class="block" id="extraIg">
+    <div class="block" id="extraIg" data-tab="ig">
       <h3><span class="dot" style="background:#8A3FC4"></span>Instagram リールの台本・ストーリーズ</h3>
       <p class="formatLabel" id="formatLabel"></p>
       <label class="hint" for="reelBody">リールの台本（撮る順番と、画面に出す文字）</label>
@@ -134,7 +159,7 @@
     </div>
   </section>
 
-  <section>
+  <section data-tab="img">
     <h2>投稿用の画像をつくる</h2>
     <div class="themes" id="imgKinds">
       <button type="button" data-kind="price">料金まとめ<small>5枚・投稿用</small></button>
@@ -146,7 +171,7 @@
     <div id="imgOut"></div>
   </section>
 
-  <section>
+  <section data-tab="rec">
     <h2>効果の記録（月末に1回）</h2>
     <div class="row" style="align-items:center;margin-top:0">
       <label class="hint" for="recMonth" style="margin:0">月</label>
@@ -587,5 +612,31 @@ loadSiteData(GAS_URL, d => {
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
 <script src="post-tool-extras.js?v=20261201"></script>
+<script>
+// タブの切りかえ（最後に開いたタブを覚えておく）
+(function(){
+  const KEY = "postTool_tab";
+  function show(t) {
+    document.querySelectorAll("main [data-tab]").forEach(el => el.classList.toggle("tab-off", el.dataset.tab !== t));
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+    const out = document.querySelector("section.out");
+    if (out) out.classList.toggle("tab-off", !["blog", "gbp", "ig"].includes(t));
+    try { localStorage.setItem(KEY, t); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
+  // 話題・切り口の表示（どのタブでも上に出す）
+  const _r = render;
+  render = function(){
+    _r();
+    const t = THEMES.find(x => x.id === current), ang = ANGLES[current];
+    document.getElementById("nowTopic").innerHTML = "話題：<b>" + t.name + "</b>" + (ang ? "　切り口：<b>" + ang[angleOf(current)] + "</b>" : "");
+  };
+  let first = "topic"; try { first = localStorage.getItem(KEY) || "topic"; } catch (e) {}
+  show(first);
+  render();
+})();
+</script>
 </body>
 </html>
