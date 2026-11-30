@@ -60,6 +60,7 @@
     </div>
     
     <script src="site-data.js?v=20261130"></script>
+    <script src="article-popup.js?v=20261130"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const type = urlParams.get('type') || 'news';
@@ -81,6 +82,7 @@
                 return;
             }
             
+            if (type === 'blog' && window.setPopupArticles) window.setPopupArticles(items);
             items.forEach(article => {
                 const thumbHtml = (type === 'blog' && article.image) ? `<img src="${article.image}" class="blog-thumb">` : '';
                 list.innerHTML += `
@@ -88,7 +90,7 @@
                         ${thumbHtml}
                         <div>
                             <span class="news-date">${article.date}</span>
-                            <a href="news.html?id=${article.id}" class="news-title">${article.title}</a>
+                            <a href="news.html?id=${article.id}"${type === 'blog' ? ` data-popup-id="${article.id}"` : ''} class="news-title">${article.title}</a>
                         </div>
                     </li>
                 `;

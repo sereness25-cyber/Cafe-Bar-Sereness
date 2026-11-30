@@ -95,11 +95,11 @@
                     <div class="news-content">${article.content}</div>
                     <a href="index.html" class="btn-back">トップページへ戻る</a>
                 `;
-            } else if (!shownArticle) {
+            } else if (!shownArticle && data !== window.__fromSnapshot) {
                 container.innerHTML = `<p>指定された記事は見つかりませんでした。</p><a href="index.html" class="btn-back">トップページへ戻る</a>`;
             }
     };
-    fetch('data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (d && !shownArticle) showData(d); }).catch(() => {});
+    fetch('data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (d && !shownArticle) { window.__fromSnapshot = d; showData(d); } }).catch(() => {});
     fetch(GAS_URL)
         .then(response => response.json())
         .then(showData)
