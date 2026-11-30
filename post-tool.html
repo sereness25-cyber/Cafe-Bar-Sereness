@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>投稿づくりツール｜セレネス</title>
+<style>
+  :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; font-size:15px; line-height:1.6; }
+  header { background:var(--cocoa); color:#FFF7EE; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header h1 { margin:0; font-size:17px; letter-spacing:.05em; }
+  header a { color:#EBCB92; font-size:13px; text-decoration:none; white-space:nowrap; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:15px; color:var(--accent); letter-spacing:.05em; }
+  .hint { color:var(--muted); font-size:12.5px; margin:4px 0 0; }
+  /* 今月の予定 */
+  .weeks { display:grid; gap:8px; }
+  .week { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; background:#FFFCF8; }
+  .week.now { border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,164,104,.25); }
+  .week .wk { flex:0 0 auto; font-size:12px; color:var(--muted); width:5.6em; }
+  .week .wt { flex:1 1 auto; min-width:0; font-weight:700; }
+  .checks { display:flex; gap:6px; flex:1 0 100%; }
+  @media (min-width:640px){ .checks { flex:0 0 auto; } }
+  .checks label { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:2px; cursor:pointer; padding:2px 5px; border-radius:6px; background:#F4EADF; }
+  .checks input { margin:0; }
+  /* 話題 */
+  .themes { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+  .themes button { padding:12px 8px; border:1px solid var(--line); background:#FFFCF8; border-radius:10px; font:inherit; font-weight:700; color:var(--text); cursor:pointer; }
+  .themes button.on { background:var(--cocoa); color:#FFF7EE; border-color:var(--cocoa); }
+  .themes small { display:block; font-weight:normal; font-size:11.5px; color:inherit; opacity:.75; }
+  .extra { margin-top:12px; display:none; }
+  .extra.show { display:block; }
+  .extra label { display:block; font-size:13px; font-weight:700; margin:8px 0 4px; }
+  input[type=text], textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); }
+  textarea { resize:vertical; }
+  /* 3つの文 */
+  .out h3 { margin:0 0 6px; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .out h3 .dot { width:10px; height:10px; border-radius:50%; }
+  .out .block { margin-bottom:18px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .btn { padding:9px 14px; border-radius:999px; border:1px solid var(--cocoa); background:#fff; color:var(--cocoa); font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; }
+  .btn.main { background:var(--cocoa); color:#FFF7EE; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .count { font-size:12px; color:var(--muted); margin-left:auto; align-self:center; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--cocoa2); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; transition:.25s; pointer-events:none; z-index:10; }
+  .toast.show { opacity:1; }
+  .loading { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>投稿づくりツール</h1>
+  <a href="admin.html">← 管理画面へ</a>
+</header>
+<main>
+  <section>
+    <h2>今月の予定</h2>
+    <div class="weeks" id="weeks"></div>
+    <p class="hint">週を押すと、その週の話題で文ができます。チェックは、この端末に保存されます。</p>
+  </section>
+
+  <section>
+    <h2>話題をえらぶ</h2>
+    <div class="themes" id="themes"></div>
+    <div class="extra" id="extraFree">
+      <label for="fTitle">題名</label><input type="text" id="fTitle" placeholder="例：新メニューのお知らせ">
+      <label for="fBody">伝えたいこと</label><textarea id="fBody" rows="4" placeholder="例：いちごのフルーツサンドが新しく登場しました。数量限定です。"></textarea>
+    </div>
+    <p class="hint" id="dataState">お店のデータを読み込み中…</p>
+  </section>
+
+  <section class="out">
+    <div class="block">
+      <h3><span class="dot" style="background:#A0652B"></span>ブログ（ホームページ）</h3>
+      <label class="hint" for="blogTitle">題名</label>
+      <input type="text" id="blogTitle">
+      <label class="hint" for="blogBody">本文</label>
+      <textarea id="blogBody" rows="14"></textarea>
+      <div class="row">
+        <button class="btn" data-copy="blogBody">本文をコピー</button>
+        <select id="blogType" class="btn" style="padding-right:8px"><option value="blog">ブログとして</option><option value="news">お知らせ（News）として</option></select>
+        <button class="btn main" id="postBlog">ホームページに投稿</button>
+      </div>
+    </div>
+    <div class="block">
+      <h3><span class="dot" style="background:#4285F4"></span>Googleの投稿（ビジネスプロフィール）</h3>
+      <textarea id="gbpBody" rows="5"></textarea>
+      <div class="row">
+        <button class="btn" data-copy="gbpBody">コピー</button>
+        <a class="btn" href="https://business.google.com/" target="_blank" rel="noopener">ビジネスプロフィールを開く</a>
+        <span class="count" id="gbpCount"></span>
+      </div>
+      <p class="hint" id="gbpLink"></p>
+    </div>
+    <div class="block">
+      <h3><span class="dot" style="background:#D6249F"></span>Instagram</h3>
+      <textarea id="igBody" rows="12"></textarea>
+      <div class="row">
+        <button class="btn" data-copy="igBody">コピー</button>
+        <a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagramを開く</a>
+        <span class="count" id="igCount"></span>
+      </div>
+      <p class="hint" id="igPhoto"></p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="site-data.js?v=20261130"></script>
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+const SITE = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/";
+
+/* ===== お店の基本情報（料金が変わったら、ここを書き換える） ===== */
+const SHOP = {
+  hours: "月〜木・日 19:00〜1:00／金・土・祝前日 19:00〜3:00（水曜定休）",
+  address: "秋田市大町5-2-7 SCビル2F",
+  tel: "070-1147-9049",
+  cafe: { oneDrinkMale: "30分 330円＋ドリンク", softMale: "90分 1,100円", softFemale: "時間無制限 550円" },
+  bar:  { male: "90分 2,650円", female: "時間無制限 1,100円" },
+  extend: "男性の延長は30分ごと550円",
+  tags: "#秋田夜カフェ #秋田カフェ #秋田市 #大町 #夜カフェ #セレネス"
+};
+
+/* ===== 話題（週ごとに回す4つ＋自由） ===== */
+const THEMES = [
+  { id: "price",  name: "料金・はじめての方へ", sub: "1週目" },
+  { id: "sweets", name: "スイーツ・フード",     sub: "2週目" },
+  { id: "style",  name: "お店の過ごし方",       sub: "3週目" },
+  { id: "notice", name: "お知らせ・営業日",     sub: "4週目" },
+  { id: "free",   name: "自由に書く",           sub: "新メニュー・イベントなど" }
+];
+
+let DATA = null, current = "price", edited = false;  // edited: 文を手で直したら、データの更新で上書きしない
+const $ = id => document.getElementById(id);
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); };
+const WD = ["日","月","火","水","木","金","土"];
+const md = d => (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）";
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+/* ---- お店のデータから拾う ---- */
+function menuOf(filter) { return (DATA && DATA.menu || []).filter(filter); }
+function line(i) { return "・" + i.name + (i.price ? " " + i.price : "") + (i.description ? "（" + i.description + "）" : ""); }
+function coffeeLine() {
+  const c = menuOf(i => i.timeMode === "premium" && i.category === "コーヒー");
+  return c.length ? c.map(i => i.name + "（" + i.price + "）").join("や") : "コーヒーやカフェオレ";
+}
+// これから先の、いつもと違う営業の日（休み・時間変更・貸切・イベント）
+function specialDays(days) {
+  const cal = (DATA && DATA.calendar) || [];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const out = [];
+  for (let k = 0; k < days; k++) {
+    const d = new Date(today); d.setDate(d.getDate() + k);
+    const e = cal.find(x => x.date === ymd(d));
+    if (!e) continue;
+    const normal = (d.getDay() === 5 || d.getDay() === 6) ? "19:00~3:00" : "19:00~1:00";
+    const note = String(e.note || "").replace(/~/g, "〜");
+    if (e.type === "休業日") {
+      if (d.getDay() === 3 && /定休/.test(e.note || "")) continue;         // いつもの水曜定休は省く
+      out.push({ d, text: "お休み" + (note && note !== "定休日" ? "（" + note + "）" : "") , closed: true });
+    } else if (e.type === "通常営業（表示なし）") {
+      if (d.getDay() === 3 || String(e.note || "") !== normal) out.push({ d, text: note + (d.getDay() === 3 ? " ※水曜ですが営業します" : "") });
+    } else {
+      out.push({ d, text: e.type + (note ? " " + note : "") });
+    }
+  }
+  // 続けてのお休みは1行にまとめる
+  const merged = [];
+  out.forEach(x => {
+    const p = merged[merged.length - 1];
+    if (p && p.closed && x.closed && p.text === x.text && (x.d - p.end) === 86400000) { p.end = x.d; return; }
+    merged.push(Object.assign({ start: x.d, end: x.d }, x));
+  });
+  return merged.map(x => (x.start === x.end ? md(x.start) : md(x.start) + "〜" + md(x.end)) + " " + x.text);
+}
+
+/* ---- 文をつくる ---- */
+function build(id) {
+  const S = SHOP, sp = specialDays(45);
+  const spText = sp.length ? sp.join("\n") : "（いつもどおり営業します）";
+  const foot = "\n\n🕖 " + S.hours + "\n📍 " + S.address;
+  if (id === "price") return {
+    title: "秋田市大町の夜カフェ｜はじめてでも安心な料金のご案内",
+    blog: "こんにちは！Café & Bar Serenessです。\n\n「夜カフェって、いくらくらいかかるの？」\nはじめての方からよくいただく質問に、お答えします☕️\n\n■ カフェプラン（お酒なし）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です\n\nどのプランでも、カラオケやボードゲーム、ダーツを楽しめます🎤🎲\n\nお酒を飲まない方も、おひとり様も大歓迎です。\nコーヒーやスイーツで、ゆっくりしていってくださいね🌙" + foot,
+    gbp: "はじめての方へ、料金のご案内です☕️\n女性はソフトドリンク飲み放題が" + S.cafe.softFemale.replace(" ", "で") + "。\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から気軽にどうぞ。\nカラオケ・ボードゲームも楽しめます。",
+    gbpLink: SITE + "menu.html",
+    ig: "秋田市大町の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ カフェプラン\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\n\nお酒を飲まない方、おひとり様も大歓迎です。\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題 #秋田カラオケ",
+    photo: "料金まとめの画像（5枚）を投稿して、プロフィールに固定"
+  };
+  if (id === "sweets") {
+    const limited = menuOf(i => i.timeMode === "sweets" && /限定/.test(i.category));
+    const sand = menuOf(i => i.timeMode === "sweets" && i.category === "フルーツサンド");
+    const sweets = menuOf(i => i.timeMode === "sweets" && i.category === "スイーツ");
+    const hot = menuOf(i => i.category === "ホットサンド");
+    const sec = (h, a) => a.length ? "\n\n■ " + h + "\n" + a.map(line).join("\n") : "";
+    const names = sand.concat(limited).slice(0, 3).map(i => i.name);
+    return {
+      title: "夜に食べたいスイーツ｜秋田市大町の夜カフェ",
+      blog: "こんにちは！Café & Bar Serenessです。\n\n夜になると、甘いものが食べたくなりませんか？🍓\nセレネスでは、夜でも楽しめるスイーツをご用意しています。" + sec("フルーツサンド", sand) + sec("限定メニュー", limited) + sec("スイーツ", sweets) + sec("小腹がすいたら、焼きたてホットサンド", hot) + "\n\nあたたかい" + coffeeLine() + "と一緒に、\n夜のスイーツタイムをどうぞ☕️\n\nメニューはホームページからご覧いただけます。",
+      gbp: "夜でもスイーツを楽しめます🍓\n" + (names.length ? names.join("、") + "など、" : "") + "\nコーヒーと一緒に、ほっとひと息どうぞ☕️",
+      gbpLink: SITE + "menu_food.html",
+      ig: "夜に食べる、ご褒美スイーツ🍓\n\n" + sand.concat(limited).slice(0, 4).map(i => (/限定/.test(i.category) ? i.category + " " : "") + i.name + " " + i.price).join("\n") + "\n\nあたたかいコーヒーと一緒に、\n今日一日の自分をねぎらう時間を☕️\n\n" + S.tags + " #秋田スイーツ #フルーツサンド",
+      photo: "フルーツサンドの断面のアップ（斜め上から・暖かい照明で）"
+    };
+  }
+  if (id === "style") return {
+    title: "ひとりでも、みんなでも｜秋田市大町の夜カフェの過ごし方",
+    blog: "こんにちは！Café & Bar Serenessです。\n\n「夜カフェって、どう過ごせばいいの？」\nセレネスでの楽しみ方を、ご紹介します☕️\n\n■ ひとりで、ゆっくり\n" + coffeeLine() + "とスイーツで、ほっとひと息。\n仕事帰りや夕食後に、ふらっと立ち寄ってください。\n\n■ お酒も少しだけ\nカフェで過ごしながら、カクテルやサワーも楽しめます。\nお酒を飲む人と飲まない人が、一緒に過ごせるお店です。\n\n■ みんなで遊ぶ\nカラオケやボードゲーム、ダーツで盛り上がれます🎤🎲\n初めて会う人同士でも、自然と打ち解けられます。\n\nおひとり様も、女性のお客様も大歓迎です🌙" + foot,
+    gbp: "ひとりでゆっくりも、みんなでわいわいも☕️\nコーヒーやスイーツでのんびり過ごしたり、\nカラオケやボードゲームで遊んだり。\nおひとり様も大歓迎です。",
+    gbpLink: SITE,
+    ig: "仕事帰りに、ちょっと寄り道。\n\nコーヒーとスイーツで、ほっとひと息☕️\n気が向いたら、ボードゲームやカラオケも🎲🎤\n\nひとりの夜も、誰かと過ごす夜も。\n秋田市大町の夜カフェ、Sereness です🌙\n\n" + S.tags + " #ボードゲームカフェ #おひとり様カフェ",
+    photo: "リール：コーヒーを淹れる → スイーツを置く → ボードゲームで笑う手元（1カット1〜2秒）"
+  };
+  if (id === "notice") return {
+    title: "営業日のお知らせ｜Café & Bar Sereness",
+    blog: "こんにちは！Café & Bar Serenessです。\n\nこれからの営業日のお知らせです。\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています。" + foot + "\n\n最新の営業日は、ホームページのカレンダーでご確認ください。",
+    gbp: "営業日のお知らせです🗓\n" + spText + "\nそのほかの日は、いつもどおり営業しています。",
+    gbpLink: SITE,
+    ig: "🗓 営業日のお知らせ\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています☕️\n\n🕖 " + S.hours + "\n\n" + S.tags,
+    photo: "コーヒーやお店の灯りの写真＋営業日を書いた画像（ストーリーズにも）"
+  };
+  // 自由に書く
+  const t = $("fTitle").value.trim() || "お知らせ", b = $("fBody").value.trim() || "（ここに伝えたいことを書く）";
+  return {
+    title: t + "｜秋田市大町の夜カフェ",
+    blog: "こんにちは！Café & Bar Serenessです。\n\n" + b + "\n\nお酒を飲まない方も、おひとり様も大歓迎です☕️" + foot,
+    gbp: b.slice(0, 200),
+    gbpLink: SITE,
+    ig: t + "✨\n\n" + b + "\n\n" + S.tags,
+    photo: "伝えたいものがよく分かる写真を1〜3枚"
+  };
+}
+
+function render() {
+  edited = false;
+  const o = build(current);
+  $("blogTitle").value = o.title;
+  $("blogBody").value = o.blog;
+  $("gbpBody").value = o.gbp;
+  $("igBody").value = o.ig;
+  $("gbpLink").textContent = "ボタンは「詳細」にして、URLに " + o.gbpLink + " を入れます。";
+  $("igPhoto").textContent = "写真のおすすめ：" + o.photo;
+  $("blogType").value = current === "notice" ? "news" : "blog";
+  counts();
+  document.querySelectorAll(".themes button").forEach(b => b.classList.toggle("on", b.dataset.id === current));
+  $("extraFree").classList.toggle("show", current === "free");
+}
+function counts() {
+  $("gbpCount").textContent = $("gbpBody").value.length + " / 1500字";
+  $("igCount").textContent = $("igBody").value.length + " / 2200字";
+}
+
+/* ---- 今月の予定（第1〜4週）とチェック ---- */
+function weeks() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const key = "postTool_" + y + "-" + (m + 1);
+  let done = {}; try { done = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
+  const wkNow = Math.min(4, Math.floor((now.getDate() - 1) / 7) + 1);
+  $("weeks").innerHTML = THEMES.slice(0, 4).map((t, i) => {
+    const w = i + 1, from = (w - 1) * 7 + 1, to = w === 4 ? new Date(y, m + 1, 0).getDate() : w * 7;
+    const c = n => `<label onclick="event.stopPropagation()"><input type="checkbox" data-k="${w}-${n}" ${done[w + "-" + n] ? "checked" : ""}>${n}</label>`;
+    return `<div class="week ${w === wkNow ? "now" : ""}" data-id="${t.id}"><span class="wk">${m + 1}/${from}〜${to}</span><span class="wt">${t.name}</span><span class="checks">${c("ブログ")}${c("Google")}${c("インスタ")}</span></div>`;
+  }).join("");
+  $("weeks").querySelectorAll(".week").forEach(el => el.addEventListener("click", () => { current = el.dataset.id; render(); }));
+  $("weeks").querySelectorAll("input").forEach(cb => cb.addEventListener("change", () => {
+    done[cb.dataset.k] = cb.checked; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {}
+  }));
+  current = THEMES[wkNow - 1].id;
+}
+
+/* ---- ボタン ---- */
+$("themes").innerHTML = THEMES.map(t => `<button type="button" data-id="${t.id}">${t.name}<small>${t.sub}</small></button>`).join("");
+$("themes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { current = b.dataset.id; render(); }));
+["fTitle", "fBody"].forEach(id => $(id).addEventListener("input", () => { if (current === "free") render(); }));
+["gbpBody", "igBody"].forEach(id => $(id).addEventListener("input", counts));
+["blogTitle", "blogBody", "gbpBody", "igBody"].forEach(id => $(id).addEventListener("input", () => { edited = true; }));
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+  const ta = $(b.dataset.copy);
+  const text = ta.value;
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); });
+}));
+$("postBlog").addEventListener("click", () => {
+  const title = $("blogTitle").value.trim(), content = $("blogBody").value.trim(), type = $("blogType").value;
+  if (!title || !content) { alert("題名と本文を入れてください"); return; }
+  if (!confirm("「" + title + "」を" + (type === "news" ? "お知らせ（News）" : "ブログ") + "としてホームページに投稿します。よろしいですか？\n（写真をつけたいときは、投稿したあと管理画面の「編集」から付けられます）")) return;
+  const d = new Date(), date = d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
+  const btn = $("postBlog"); btn.disabled = true; btn.textContent = "投稿中…";
+  fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify({ type: "article_save", articleType: type, date, title, content, oldTitle: "", showImage: false }) })
+    .then(r => r.json()).then(r => {
+      if (r.status === "success") { toast("ホームページに投稿しました"); try { localStorage.removeItem("sereness_data_cache"); } catch (e) {} }
+      else alert("投稿できませんでした：" + (r.message || ""));
+    }).catch(() => alert("通信エラーで投稿できませんでした。時間をおいてお試しください。"))
+    .finally(() => { btn.disabled = false; btn.textContent = "ホームページに投稿"; });
+});
+
+weeks();
+render();
+loadSiteData(GAS_URL, d => {
+  DATA = d;
+  $("dataState").textContent = "メニュー・カレンダーのデータを使って文を作っています（最新：" + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）";
+  if (!edited) render();
+}, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
+</script>
+</body>
+</html>
