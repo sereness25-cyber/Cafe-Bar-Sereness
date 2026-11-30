@@ -524,7 +524,7 @@
         if (window.setPopupArticles) window.setPopupArticles(allBlog);
         const itemsToShow = allBlog.slice(0, 3);
         blogList.innerHTML = itemsToShow.map(article => {
-            const thumb = article.image ? `<img src="${article.image}" class="blog-thumb">` : ``;
+            const thumb = article.image ? `<img src="${(u => { const m = u && u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w400` : u; })(article.image)}" class="blog-thumb" alt="" loading="lazy" referrerpolicy="no-referrer">` : ``;
             return `<div class="blog-item">${thumb}<div class="blog-info"><span class="news-date">${article.date}</span><a href="news.html?id=${article.id}" data-popup-id="${article.id}" class="news-title">${article.title}</a></div></div>`;
         }).join('');
 

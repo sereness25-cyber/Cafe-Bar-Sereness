@@ -84,7 +84,7 @@
             
             if (type === 'blog' && window.setPopupArticles) window.setPopupArticles(items);
             items.forEach(article => {
-                const thumbHtml = (type === 'blog' && article.image) ? `<img src="${article.image}" class="blog-thumb">` : '';
+                const thumbHtml = (type === 'blog' && article.image) ? `<img src="${(u => { const m = u && u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w400` : u; })(article.image)}" class="blog-thumb" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
                 list.innerHTML += `
                     <li class="news-item">
                         ${thumbHtml}
