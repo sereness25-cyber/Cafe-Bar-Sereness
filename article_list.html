@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>記事一覧 | Sereness</title>
+    <title>お知らせ・ブログ一覧｜Café &amp; Bar Sereness（秋田市大町）</title>
+    <meta name="description" content="秋田市大町のCafé & Bar Serenessからのお知らせ、営業時間の変更、新メニュー、イベント情報などの一覧。">
+    <link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/article_list.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Café &amp; Bar Sereness">
+    <meta property="og:title" content="お知らせ・ブログ一覧｜Café &amp; Bar Sereness（秋田市大町）">
+    <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:description" content="秋田市大町のCafé & Bar Serenessからのお知らせ、営業時間の変更、新メニュー、イベント情報などの一覧。">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -51,6 +59,7 @@
         </div>
     </div>
     
+    <script src="site-data.js?v=20261130"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const type = urlParams.get('type') || 'news';
@@ -59,7 +68,7 @@
         
         const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
         
-        fetch(GAS_URL).then(res => res.json()).then(data => {
+        loadSiteData(GAS_URL, data => {
             let items = [];
             if(type === 'news' && data.news) items = data.news.sort((a, b) => (b.date > a.date) ? 1 : -1);
             if(type === 'blog' && data.blog) items = data.blog.sort((a, b) => (b.date > a.date) ? 1 : -1);
@@ -84,7 +93,7 @@
                     </li>
                 `;
             });
-        }).catch(err => {
+        }, err => {
             document.getElementById('article-list').innerHTML = '<li style="text-align: center; color: red;">読み込みに失敗しました。</li>';
         });
     </script>
