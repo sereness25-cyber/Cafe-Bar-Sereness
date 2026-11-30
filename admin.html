@@ -1114,15 +1114,20 @@
             };
 
             if (hasImage) {
+                // スマホの写真は大きすぎて保存に失敗するので、長い辺1200pxのJPEGに縮めてから送る
                 const file = fileInput.files[0];
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    payload.image = event.target.result; 
-                    payload.mimeType = file.type; 
-                    payload.filename = file.name;
+                showSyncBadge("↻ 写真を準備中...");
+                resizeImage(file, 1200).then(dataUrl => {
+                    payload.image = dataUrl;
+                    payload.mimeType = 'image/jpeg';
+                    payload.filename = (file.name || 'photo').replace(/\.[^.]*$/, '') + '.jpg';
                     sendDataAsync(payload);
-                };
-                reader.readAsDataURL(file);
+                }).catch(() => {
+                    hideSyncBadge();
+                    alert("この写真は読み込めませんでした。別の写真（JPEGやPNG）でお試しください。\n記事は写真なしで保存します。");
+                    payload.showImage = false;
+                    sendDataAsync(payload);
+                });
             } else {
                 sendDataAsync(payload);
             }
