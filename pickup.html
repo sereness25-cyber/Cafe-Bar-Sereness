@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>人気メニュー｜Café &amp; Bar Sereness（秋田市大町の夜カフェ）</title>
+    <meta name="description" content="秋田市大町の夜カフェ Café & Bar Serenessの人気メニュー。1日数量限定・期間限定のスイーツ、フルーツサンド、焼きたてのホットサンドを写真でご紹介。">
+    <link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/pickup.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Café &amp; Bar Sereness">
+    <meta property="og:title" content="人気メニュー｜Café &amp; Bar Sereness（秋田市大町の夜カフェ）">
+    <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg">
+    <meta property="og:locale" content="ja_JP">
+    <style>
+        :root { --primary-bg: #FAFAFA; --text-main: #333333; --accent-color: #A68B5B; }
+        body { margin: 0; font-family: "Noto Serif JP", "Hiragino Mincho ProN", serif; color: var(--text-main); background: var(--primary-bg); line-height: 1.8; letter-spacing: 0.05em; }
+        header { background-color: var(--text-main); color: #fff; padding: 20px; letter-spacing: 0.1em; display: flex; justify-content: space-between; align-items: center; }
+        header a { color: var(--accent-color); text-decoration: none; font-size: 0.9em; }
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        .page-title { text-align: center; margin-bottom: 30px; }
+        .page-title h1 { color: var(--accent-color); font-size: 26px; font-weight: normal; margin: 0 0 4px; font-family: 'Playfair Display', serif; letter-spacing: 0.1em; }
+        .page-title p { color: #666; font-size: 0.9em; margin: 0; }
+        .group { margin-top: 36px; }
+        .group h2 { font-size: 1.05em; font-weight: normal; text-align: center; letter-spacing: 0.2em; margin: 0 0 18px; color: var(--text-main); }
+        .group h2::after { content: ""; display: block; width: 40px; height: 2px; background: var(--accent-color); margin: 8px auto 0; }
+        .pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 14px; text-align: center; }
+        @media (min-width: 768px) { .pick-grid { grid-template-columns: repeat(3, 1fr); gap: 28px 22px; } }
+        .pick-card { position: relative; display: block; text-decoration: none; color: inherit; }
+        .pick-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; background: #efe8dc; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .pick-name { margin-top: 8px; font-size: 0.92em; font-weight: bold; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+        .pick-price { font-size: 0.85em; color: var(--accent-color); }
+        .pick-desc { font-size: 0.75em; color: #777; line-height: 1.5; margin-top: 2px; }
+        .pick-tag { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,0.92); color: #8a5a2b; font-size: 0.7em; font-weight: bold; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.05em; }
+        .pick-tag.osusume { background: #c4170c; color: #fff; }
+        .pick-tag.ninki { background: #e08a00; color: #fff; }
+        .loading { text-align: center; color: #888; padding: 40px 0; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; margin: 44px auto 10px; }
+        .btn { display: block; padding: 14px 10px; text-align: center; text-decoration: none; border-radius: 4px; font-size: 0.95em; }
+        .btn-menu { border: 1px solid var(--accent-color); color: var(--accent-color); }
+        .btn-reserve { background: var(--accent-color); color: #fff; }
+        footer { text-align: center; padding: 20px; font-size: 13px; background-color: #222; color: #888; }
+        @media (max-width: 767px) { .container { padding: 28px 14px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div style="width: 60px;"></div>
+        <div>Café &amp; Bar Sereness</div>
+        <a href="index.html" style="width: 60px; text-align: right;">Topへ</a>
+    </header>
+
+    <div class="container">
+        <div class="page-title">
+            <h1>Pick up</h1>
+            <p>夜のカフェで楽しむ、セレネスの人気メニュー</p>
+        </div>
+        <div id="groups"><div class="loading">読み込み中...</div></div>
+        <div class="btn-row">
+            <a href="menu.html" class="btn btn-menu">メニュー・料金</a>
+            <a href="reserve.html" class="btn btn-reserve">WEB予約</a>
+        </div>
+    </div>
+    <footer>&copy; Café &amp; Bar Sereness</footer>
+
+    <script src="site-data.js?v=20261130"></script>
+    <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+    // 見出しごとに、写真のある品を並べる（「おすすめ」「人気」を付けた品が先頭）
+    const GROUPS = [
+        { title: '数量限定・期間限定', cats: ['1日数量限定', '期間限定'] },
+        { title: 'スイーツ', cats: ['フルーツサンド', 'スイーツ'] },
+        { title: '焼きたてホットサンド・フード', cats: ['ホットサンド', 'フード'] },
+        { title: 'カフェドリンク', cats: ['コーヒー'] }
+    ];
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const img = u => { const m = u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w500` : u; };
+    const pageOf = i => i.timeMode === 'premium' ? 'menu_drink_premium.html' : 'menu_food.html';
+
+    function render(data) {
+        const menu = (data.menu || []).filter(i => i.image && i.price && ['food', 'sweets', 'night', 'premium'].includes(i.timeMode));
+        const html = GROUPS.map(g => {
+            const items = menu.filter(i => g.cats.includes(i.category))
+                .sort((a, b) => (b.badges || []).length - (a.badges || []).length);
+            if (!items.length) return '';
+            return `<section class="group"><h2>${g.title}</h2><div class="pick-grid">` + items.map(i => {
+                const b = i.badges || [];
+                const tag = b.length ? `<span class="pick-tag ${b[0] === 'おすすめ' ? 'osusume' : 'ninki'}">${b[0]}</span>`
+                          : (/限定/.test(i.category) ? `<span class="pick-tag">${esc(i.category)}</span>` : '');
+                return `<a class="pick-card" href="${pageOf(i)}">${tag}<img class="pick-img" src="${esc(img(i.image))}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer">` +
+                       `<div class="pick-name">${esc(i.name)}</div><div class="pick-price">${esc(i.price)}</div>` +
+                       (i.description ? `<div class="pick-desc">${esc(i.description)}</div>` : '') + `</a>`;
+            }).join('') + `</div></section>`;
+        }).join('');
+        document.getElementById('groups').innerHTML = html || '<div class="loading">ただいま準備中です。</div>';
+    }
+    loadSiteData(GAS_URL, render, () => { document.getElementById('groups').innerHTML = '<div class="loading">読み込みに失敗しました。</div>'; });
+    </script>
+</body>
+</html>
