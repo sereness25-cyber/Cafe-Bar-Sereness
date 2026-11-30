@@ -623,12 +623,12 @@ async function makeImages(kind) {
   };
   row.appendChild(save); box.appendChild(row);
   const hint = document.createElement("p"); hint.className = "hint";
-  hint.textContent = "スマホは「まとめて保存」→「画像を保存」で写真に入ります。1枚ずつなら、画像を長押しして保存できます。順番どおりに選んで投稿してください。";
+  hint.textContent = "「まとめて保存」→「画像を保存」で写真に入ります（1枚ずつは長押し）。";
   box.appendChild(hint);
   if (CAPTIONS[kind]) {
     const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
-    wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:14px">この画像と一緒に投稿する文' + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
-    const ta = document.createElement("textarea"); ta.rows = 12; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta);
+    wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:10px">この画像と一緒に投稿する文' + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
+    const ta = document.createElement("textarea"); ta.rows = 7; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta);
     const r2 = document.createElement("div"); r2.className = "row";
     const cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "文をコピー";
     cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); }); };
@@ -749,9 +749,11 @@ function seoCheck() {
     [!!($("blogPhoto") && $("blogPhoto").files.length), "写真をつけている（ブログ一覧で目立ち、画像検索にも出ます）"]
   ];
   const ok = items.filter(x => x[0]).length;
-  $("seoBox").innerHTML = '<p class="seoHead">SEOチェック　<b>' + ok + " / " + items.length + "</b>" + (ok === items.length ? "　👍 ばっちりです" : "") + "</p>" +
+  const wasOpen = !!$("seoBox").querySelector("details[open]");
+  const ngs = items.filter(x => !x[0]).map(x => x[1].split("（")[0].split("：")[0]);
+  $("seoBox").innerHTML = "<details" + (wasOpen ? " open" : "") + '><summary class="seoHead">SEOチェック ' + ok + "/" + items.length + (ok === items.length ? " 👍" : "　<small style=\"font-weight:normal;color:#B9564A\">△ " + ngs.join("・") + "</small>") + "</summary>" +
     "<ul>" + items.map(([g, txt]) => '<li class="' + (g ? "ok" : "ng") + '">' + (g ? "✓ " : "△ ") + txt + "</li>").join("") + "</ul>" +
-    '<p class="hint">狙う検索の言葉：「' + k.kw + "」</p>";
+    '<p class="hint" style="margin:4px 0 0">狙う検索の言葉：「' + k.kw + "」</p></details>";
 }
 
 /* ===================== つなぎこみ ===================== */
@@ -763,7 +765,7 @@ render = function () {
   $("blogBody").value = seoBody($("blogBody").value, current, $("blogTitle").value);
   seoCheck();
   const o = build(current), x = reelAndStory(current, o);
-  $("extraIg").style.display = x ? "" : "none";
+  $("igSeg").style.display = x ? "" : "none"; if (!x) { $("igPost").hidden = false; $("igReel").hidden = true; $("igStory").hidden = true; }
   if (x) { $("reelBody").value = x.reel; $("storyBody").value = x.story; $("formatLabel").textContent = "おすすめの形：" + x.format; }
   document.querySelectorAll("#imgKinds button").forEach(b => b.classList.toggle("on", b.dataset.kind === IMG_FOR[current]));
 };

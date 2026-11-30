@@ -84,6 +84,47 @@
   .seg button { padding:7px 16px; border:none; background:#fff; color:var(--cocoa); font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
   .seg button + button { border-left:1px solid var(--cocoa); }
   .seg button.on { background:var(--cocoa); color:#FFF7EE; }
+  /* コンパクト表示 */
+  main { padding:10px 12px; }
+  section { padding:12px; margin-bottom:10px; border-radius:12px; }
+  h2 { font-size:14px; margin:0 0 8px; }
+  .out h3 { display:none; }
+  textarea, input[type=text] { font-size:14px; padding:8px; }
+  .row { margin-top:6px; gap:6px; }
+  .btn { padding:7px 12px; font-size:13px; }
+  .hint { font-size:12px; }
+  .week { padding:6px 10px; gap:4px 8px; }
+  .week .wk { width:auto; font-size:11.5px; }
+  .week .wt { font-size:13.5px; }
+  .checks { flex:0 0 auto; gap:3px; }
+  .checks label { font-size:10.5px; padding:2px 4px; }
+  .weeks { gap:6px; }
+  .themes { grid-template-columns:repeat(3,1fr); gap:6px; }
+  .themes button { padding:8px 4px; font-size:12.5px; line-height:1.35; border-radius:8px; }
+  .themes small { font-size:10.5px; }
+  .imgGroup { margin:8px 0 4px; font-size:11.5px; }
+  .freeBox summary { cursor:pointer; }
+  .imgGrid { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:6px; margin-top:8px; }
+  .capBox textarea { min-height:0; }
+  .photoRow { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .photoRow input[type=file] { font-size:12px; max-width:60%; }
+  .photoPv img { max-width:48px; max-height:48px; margin:0; }
+  .formatLabel { margin:0 0 6px; padding:4px 8px; font-size:12.5px; }
+  .subSeg { margin-bottom:6px; display:flex; }
+  .subSeg button { flex:1; padding:6px 4px; font-size:12.5px; }
+  .seoType { margin:0 0 6px; }
+  .seg button { padding:5px 12px; font-size:12.5px; }
+  .seoBox { margin:6px 0; padding:6px 10px; }
+  .seoBox summary { cursor:pointer; font-weight:700; color:var(--accent); font-size:13px; }
+  .seoBox ul { margin-top:4px; }
+  .recFields { grid-template-columns:1fr 1fr; gap:6px; }
+  .recF { font-size:11px; }
+  .recF { min-width:0; }
+  .recF input { padding:6px; font-size:14px; width:100%; min-width:0; box-sizing:border-box; }
+  input[type=month] { max-width:100%; }
+  .hintBox summary { cursor:pointer; }
+  .nowTopic { margin-top:6px; }
+  .goRow .btn { flex:1; text-align:center; }
 </style>
 </head>
 <body>
@@ -104,7 +145,6 @@
   <section data-tab="topic">
     <h2>今月の予定</h2>
     <div class="weeks" id="weeks"></div>
-    <p class="hint">週を押すと、その週の話題で文ができます。チェックは、この端末に保存されます。</p>
   </section>
 
   <section data-tab="topic">
@@ -117,9 +157,9 @@
     <div class="row" id="angleRow" style="align-items:center"><span class="hint" id="angleLabel" style="margin:0"></span><button type="button" class="btn" id="nextAngle">別の切り口にする</button></div>
     <p class="hint" id="dataState">お店のデータを読み込み中…</p>
     <div class="row goRow">
-      <button type="button" class="btn main" data-go="blog">ブログの文を見る</button>
-      <button type="button" class="btn" data-go="gbp">Googleの文</button>
-      <button type="button" class="btn" data-go="ig">Instagramの文</button>
+      <button type="button" class="btn main" data-go="blog">ブログへ</button>
+      <button type="button" class="btn" data-go="gbp">Googleへ</button>
+      <button type="button" class="btn" data-go="ig">インスタへ</button>
     </div>
   </section>
 
@@ -132,46 +172,46 @@
       <label class="hint" for="blogTitle">題名</label>
       <input type="text" id="blogTitle">
       <label class="hint" for="blogBody">本文</label>
-      <textarea id="blogBody" rows="14"></textarea>
+      <textarea id="blogBody" rows="8"></textarea>
       <div class="seoBox" id="seoBox"></div>
-      <label class="hint" for="blogPhoto">写真（1枚・なくてもOK）</label>
-      <input type="file" id="blogPhoto" accept="image/*">
-      <div id="blogPhotoPreview" class="photoPv"></div>
+      <div class="photoRow"><label class="hint" for="blogPhoto" style="margin:0">📷 写真</label><input type="file" id="blogPhoto" accept="image/*"><div id="blogPhotoPreview" class="photoPv"></div></div>
       <div class="row">
-        <button class="btn" data-copy="blogBody">本文をコピー</button>
-        <select id="blogType" class="btn" style="padding-right:8px"><option value="blog">ブログとして</option><option value="news">お知らせ（News）として</option></select>
+        <button class="btn" data-copy="blogBody">コピー</button>
+        <select id="blogType" class="btn" style="padding-right:8px"><option value="blog">ブログ</option><option value="news">News</option></select>
         <button class="btn main" id="postBlog">ホームページに投稿</button>
       </div>
     </div>
     <div class="block" data-tab="gbp">
       <h3><span class="dot" style="background:#4285F4"></span>Googleの投稿（ビジネスプロフィール）</h3>
-      <textarea id="gbpBody" rows="5"></textarea>
+      <textarea id="gbpBody" rows="6"></textarea>
       <div class="row">
         <button class="btn" data-copy="gbpBody">コピー</button>
-        <a class="btn" href="https://business.google.com/" target="_blank" rel="noopener">ビジネスプロフィールを開く</a>
+        <a class="btn" href="https://business.google.com/" target="_blank" rel="noopener">プロフィールを開く</a>
         <span class="count" id="gbpCount"></span>
       </div>
       <p class="hint" id="gbpLink"></p>
     </div>
     <div class="block" data-tab="ig">
-      <h3><span class="dot" style="background:#D6249F"></span>Instagram</h3>
-      <textarea id="igBody" rows="12"></textarea>
-      <div class="row">
-        <button class="btn" data-copy="igBody">コピー</button>
-        <a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagramを開く</a>
-        <span class="count" id="igCount"></span>
-      </div>
-      <p class="hint" id="igPhoto"></p>
-    </div>
-    <div class="block" id="extraIg" data-tab="ig">
-      <h3><span class="dot" style="background:#8A3FC4"></span>Instagram リールの台本・ストーリーズ</h3>
       <p class="formatLabel" id="formatLabel"></p>
-      <label class="hint" for="reelBody">リールの台本（撮る順番と、画面に出す文字）</label>
-      <textarea id="reelBody" rows="12"></textarea>
-      <div class="row"><button class="btn" data-copy="reelBody">台本をコピー</button></div>
-      <label class="hint" for="storyBody">ストーリーズの一言</label>
-      <textarea id="storyBody" rows="9"></textarea>
-      <div class="row"><button class="btn" data-copy="storyBody">コピー</button></div>
+      <div class="seg subSeg" id="igSeg"><button type="button" data-pane="igPost" class="on">投稿文</button><button type="button" data-pane="igReel">リール台本</button><button type="button" data-pane="igStory">ストーリーズ</button></div>
+      <div class="pane" id="igPost">
+        <textarea id="igBody" rows="9"></textarea>
+        <div class="row">
+          <button class="btn" data-copy="igBody">コピー</button>
+          <a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagramを開く</a>
+          <span class="count" id="igCount"></span>
+        </div>
+        <p class="hint" id="igPhoto"></p>
+      </div>
+      <div class="pane" id="igReel" hidden>
+        <textarea id="reelBody" rows="9"></textarea>
+        <div class="row"><button class="btn" data-copy="reelBody">台本をコピー</button></div>
+      </div>
+      <div class="pane" id="igStory" hidden>
+        <textarea id="storyBody" rows="9"></textarea>
+        <div class="row"><button class="btn" data-copy="storyBody">コピー</button></div>
+      </div>
+      <div id="extraIg"></div>
     </div>
   </section>
 
@@ -204,15 +244,16 @@
         <button type="button" data-kind="faq">よくある質問<small>3枚・投稿</small></button>
         <button type="button" data-kind="season">季節のごあいさつ<small>今月の文で</small></button>
       </div>
-      <p class="imgGroup">自由に作る</p>
+      <details class="freeBox"><summary class="imgGroup">自由に作る（題名と文を入れて）</summary>
       <input type="text" id="imgFreeTitle" placeholder="題名（例：新メニューのお知らせ）">
       <textarea id="imgFreeBody" rows="3" placeholder="伝えたいこと（例：いちごのフルーツサンドが登場しました！）" style="margin-top:6px"></textarea>
       <div class="themes" style="margin-top:6px">
         <button type="button" data-kind="free">自由な画像<small>投稿</small></button>
         <button type="button" data-kind="freeStory">自由な画像<small>ストーリーズ</small></button>
       </div>
+      </details>
     </div>
-    <p class="hint">値段・メニュー・営業日は、管理画面のデータから自動で入ります。今の話題に合う画像に色がついています。</p>
+    <p class="hint">値段・メニュー・営業日は管理画面のデータから入ります。</p>
     <div id="imgOut"></div>
   </section>
 
@@ -228,7 +269,7 @@
       <button class="btn main" id="recSave">記録する</button>
       <button class="btn" id="recCsv">表をコピー</button>
     </div>
-    <p class="hint">数字は Instagram の「プロフェッショナルダッシュボード」と、Googleビジネスプロフィールの「パフォーマンス」で見られます。記録はこの端末に保存されます。</p>
+    <details class="hintBox"><summary class="hint">数字はどこで見る？</summary><p class="hint">Instagram の「プロフェッショナルダッシュボード」と、Googleビジネスプロフィールの「パフォーマンス」で見られます。記録はこの端末に保存されます。</p></details>
     <div id="recTable"></div>
   </section>
 </main>
@@ -656,7 +697,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261207"></script>
+<script src="post-tool-extras.js?v=20261208"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -682,6 +723,12 @@ loadSiteData(GAS_URL, d => {
   show(first);
   render();
 })();
+</script>
+<script>
+document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#igSeg button").forEach(x => x.classList.toggle("on", x === b));
+  ["igPost", "igReel", "igStory"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
+}));
 </script>
 </body>
 </html>
