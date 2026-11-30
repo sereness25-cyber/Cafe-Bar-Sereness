@@ -48,6 +48,19 @@
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--cocoa2); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; transition:.25s; pointer-events:none; z-index:10; }
   .toast.show { opacity:1; }
   .loading { color:var(--muted); font-size:13px; }
+  .photoPv img { max-width:160px; max-height:160px; border-radius:8px; margin-top:6px; display:block; }
+  .formatLabel { margin:0 0 8px; padding:6px 10px; border-radius:8px; background:#F4EADF; color:var(--accent); font-weight:700; font-size:13.5px; }
+  .imgGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin-top:12px; }
+  .imgGrid img { width:100%; border-radius:8px; border:1px solid var(--line); display:block; }
+  .recFields { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; }
+  .recF { display:flex; flex-direction:column; font-size:12.5px; color:var(--muted); gap:2px; }
+  .recF input { padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:15px; }
+  .recWrap { overflow-x:auto; margin-top:12px; }
+  table.rec { border-collapse:collapse; font-size:12.5px; min-width:640px; }
+  table.rec th, table.rec td { border:1px solid var(--line); padding:6px 8px; text-align:right; white-space:nowrap; }
+  table.rec th { background:#F4EADF; color:var(--muted); font-weight:700; text-align:center; }
+  table.rec td:first-child { text-align:left; white-space:normal; min-width:150px; }
+  table.rec td.best { background:#FCE7C8; font-weight:700; }
 </style>
 </head>
 <body>
@@ -80,6 +93,9 @@
       <input type="text" id="blogTitle">
       <label class="hint" for="blogBody">本文</label>
       <textarea id="blogBody" rows="14"></textarea>
+      <label class="hint" for="blogPhoto">写真（1枚・なくてもOK）</label>
+      <input type="file" id="blogPhoto" accept="image/*">
+      <div id="blogPhotoPreview" class="photoPv"></div>
       <div class="row">
         <button class="btn" data-copy="blogBody">本文をコピー</button>
         <select id="blogType" class="btn" style="padding-right:8px"><option value="blog">ブログとして</option><option value="news">お知らせ（News）として</option></select>
@@ -106,6 +122,44 @@
       </div>
       <p class="hint" id="igPhoto"></p>
     </div>
+    <div class="block" id="extraIg">
+      <h3><span class="dot" style="background:#8A3FC4"></span>Instagram リールの台本・ストーリーズ</h3>
+      <p class="formatLabel" id="formatLabel"></p>
+      <label class="hint" for="reelBody">リールの台本（撮る順番と、画面に出す文字）</label>
+      <textarea id="reelBody" rows="12"></textarea>
+      <div class="row"><button class="btn" data-copy="reelBody">台本をコピー</button></div>
+      <label class="hint" for="storyBody">ストーリーズの一言</label>
+      <textarea id="storyBody" rows="9"></textarea>
+      <div class="row"><button class="btn" data-copy="storyBody">コピー</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>投稿用の画像をつくる</h2>
+    <div class="themes" id="imgKinds">
+      <button type="button" data-kind="price">料金まとめ<small>5枚・投稿用</small></button>
+      <button type="button" data-kind="menu">メニュー<small>スイーツ・フード</small></button>
+      <button type="button" data-kind="post">営業日<small>投稿用（縦長）</small></button>
+      <button type="button" data-kind="story">営業日<small>ストーリーズ用</small></button>
+    </div>
+    <p class="hint">値段・メニュー・営業日は、管理画面のデータから自動で入ります。今の話題に合う画像に色がついています。</p>
+    <div id="imgOut"></div>
+  </section>
+
+  <section>
+    <h2>効果の記録（月末に1回）</h2>
+    <div class="row" style="align-items:center;margin-top:0">
+      <label class="hint" for="recMonth" style="margin:0">月</label>
+      <input type="month" id="recMonth" style="width:auto;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit">
+    </div>
+    <p class="hint" id="recAngles"></p>
+    <div id="recFields" class="recFields"></div>
+    <div class="row">
+      <button class="btn main" id="recSave">記録する</button>
+      <button class="btn" id="recCsv">表をコピー</button>
+    </div>
+    <p class="hint">数字は Instagram の「プロフェッショナルダッシュボード」と、Googleビジネスプロフィールの「パフォーマンス」で見られます。記録はこの端末に保存されます。</p>
+    <div id="recTable"></div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -477,17 +531,49 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
   const text = ta.value;
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); });
 }));
-$("postBlog").addEventListener("click", () => {
+// ② ブログに写真をつけて投稿（スマホの大きな写真は、長い辺1200pxに縮めて送る）
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    const timer = setTimeout(() => { URL.revokeObjectURL(url); reject(new Error("timeout")); }, 15000);
+    img.onload = () => {
+      clearTimeout(timer);
+      const sc = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { clearTimeout(timer); URL.revokeObjectURL(url); reject(new Error("load")); };
+    img.src = url;
+  });
+}
+$("blogPhoto").addEventListener("change", () => {
+  const f = $("blogPhoto").files[0], pv = $("blogPhotoPreview");
+  if (!f) { pv.innerHTML = ""; return; }
+  pv.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="">';
+});
+$("postBlog").addEventListener("click", async () => {
   const title = $("blogTitle").value.trim(), content = $("blogBody").value.trim(), type = $("blogType").value;
+  const photo = $("blogPhoto").files[0] || null;
   if (!title || !content) { alert("題名と本文を入れてください"); return; }
-  if (!confirm("「" + title + "」を" + (type === "news" ? "お知らせ（News）" : "ブログ") + "としてホームページに投稿します。よろしいですか？\n（写真をつけたいときは、投稿したあと管理画面の「編集」から付けられます）")) return;
+  if (!confirm("「" + title + "」を" + (type === "news" ? "お知らせ（News）" : "ブログ") + "としてホームページに投稿します。" + (photo ? "\n写真：1枚つけます" : "\n写真：なし") + "\nよろしいですか？")) return;
   const d = new Date(), date = d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
-  const btn = $("postBlog"); btn.disabled = true; btn.textContent = "投稿中…";
-  fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({ type: "article_save", articleType: type, date, title, content, oldTitle: "", showImage: false }) })
+  const btn = $("postBlog"); btn.disabled = true; btn.textContent = photo ? "写真を準備中…" : "投稿中…";
+  const payload = { type: "article_save", articleType: type, date, title, content, oldTitle: "", showImage: !!photo };
+  if (photo) {
+    try { payload.image = await shrinkPhoto(photo); payload.mimeType = "image/jpeg"; payload.filename = (photo.name || "photo").replace(/\.[^.]*$/, "") + ".jpg"; }
+    catch (e) {
+      if (!confirm("この写真は読み込めませんでした。写真なしで投稿しますか？")) { btn.disabled = false; btn.textContent = "ホームページに投稿"; return; }
+      payload.showImage = false;
+    }
+    btn.textContent = "投稿中…";
+  }
+  fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload) })
     .then(r => r.json()).then(r => {
-      if (r.status === "success") { toast("ホームページに投稿しました"); try { localStorage.removeItem("sereness_data_cache"); } catch (e) {} }
-      else alert("投稿できませんでした：" + (r.message || ""));
+      if (r.status === "success") {
+        toast("ホームページに投稿しました"); try { localStorage.removeItem("sereness_data_cache"); } catch (e) {}
+        $("blogPhoto").value = ""; $("blogPhotoPreview").innerHTML = "";
+      } else alert("投稿できませんでした：" + (r.message || ""));
     }).catch(() => alert("通信エラーで投稿できませんでした。時間をおいてお試しください。"))
     .finally(() => { btn.disabled = false; btn.textContent = "ホームページに投稿"; });
 });
@@ -500,5 +586,6 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
+<script src="post-tool-extras.js?v=20261201"></script>
 </body>
 </html>
