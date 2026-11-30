@@ -1,0 +1,11 @@
+# 一度だけ使う：.github/tmp/news.json のお知らせを Apps Script に保存する（使い終わったら削除）
+name: お知らせを1件投稿（一時）
+on:
+  workflow_dispatch:
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSL --max-time 60 -H "Content-Type: text/plain" --data-binary @.github/tmp/news.json "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec"; echo
