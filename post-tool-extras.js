@@ -698,32 +698,50 @@ const SEO_KW = {
   notice: { kw: "秋田 カフェ 営業日", must: ["秋田", "夜カフェ"],           lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」の営業日・営業時間のお知らせです。" },
   free:   { kw: "秋田 夜カフェ",      must: ["秋田"],                   lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」からのお知らせです。" }
 };
+// SEOのねらい（業態）：カフェ・飲み屋・BAR で、題名や最初の一文の言葉を変える
+const SEO_TYPES = {
+  cafe:    { label: "カフェ",  word: "夜カフェ", place: "秋田市大町の夜カフェ", short: "秋田の夜カフェ", must: "夜カフェ|カフェ",        kw: "秋田 夜カフェ／秋田 カフェ 夜",   genre: "夜カフェ・カフェバー" },
+  izakaya: { label: "飲み屋",  word: "飲み屋",   place: "秋田市大町の飲み屋",   short: "秋田の飲み屋",   must: "飲み屋|居酒屋|飲み放題", kw: "秋田 飲み屋／秋田 飲み放題 安い", genre: "飲み屋・飲み放題のお店" },
+  bar:     { label: "BAR",     word: "バー",     place: "秋田市大町のバー",     short: "秋田のバー",     must: "バー|BAR",               kw: "秋田 バー／秋田 BAR 一人",        genre: "バー（BAR）・カフェバー" }
+};
+let seoType = "cafe";
+try { seoType = localStorage.getItem("postTool_seoType") || "cafe"; } catch (e) {}
+if (!SEO_TYPES[seoType]) seoType = "cafe";
+function T() { return SEO_TYPES[seoType]; }
+
 function seoTitle(t, id) {
   let x = String(t);
-  if (!/秋田/.test(x)) x = x.replace(/｜Café & Bar Sereness$/, "") + "｜秋田市大町の夜カフェ";
+  const ty = T();
+  if (seoType !== "cafe") x = x.replace(/秋田市大町の夜カフェ/g, ty.place).replace(/秋田の夜カフェ/g, ty.short).replace(/夜カフェ/g, ty.word);
+  if (!/秋田/.test(x)) x = x.replace(/｜Café & Bar Sereness$/, "") + "｜" + ty.place;
+  else if (x.indexOf(ty.word) < 0) x = x.replace(/｜秋田市大町$/, "") + (x.length + ty.word.length < 38 ? "｜" + ty.place : "");
   return x;
 }
 function seoBody(body, id, title) {
-  const S = SHOP, main = String(title || "").split("｜")[0].trim();
+  const S = SHOP, ty = T(), main = String(title || "").split("｜")[0].trim();
   let b = String(body);
   // はじめのあいさつを、検索の説明文になる「どこの・何の店か・何の記事か」の一文に
-  const lead = "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」です。" + (main ? "今回は「" + main + "」をご紹介します。" : "");
+  const lead = ty.place + "「Café & Bar Sereness（セレネス）」です。" + (main ? "今回は「" + main + "」をご紹介します。" : "");
   b = b.replace(/^こんにちは！Café & Bar Serenessです。\n?/, lead + "\n");
   // あいさつのあとに、記事の見出しを入れる
   if (main) b = b.replace(/\n\n/, "\n\n■ " + main + "\n");
   // 文の終わりの営業時間・住所は、下の「店舗情報」にまとめる
   b = b.replace(/\n*🕖 [^\n]*\n📍 [^\n]*/g, "").replace(/\n{3,}/g, "\n\n").trim();
-  b += "\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：" + S.hours.replace("（水曜定休）", "") + "\n定休日：水曜日\n電話：" + S.tel +
+  b += "\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\nジャンル：" + ty.genre + "\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：" + S.hours.replace("（水曜定休）", "") + "\n定休日：水曜日\n電話：" + S.tel +
        "\n\n▼ 料金・メニューはこちら\n" + SITE + "menu.html\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
   return b;
 }
 function seoCheck() {
-  const id = current, k = SEO_KW[id] || SEO_KW.free;
+  const id = current, k0 = SEO_KW[id] || SEO_KW.free, ty = T();
+  // 業態の言葉（夜カフェ／飲み屋／バー）を、検索の言葉にする
+  const k = { must: k0.must.map(w => /夜カフェ/.test(w) ? ty.must : w), kw: ty.kw };
+  if (!k.must.includes(ty.must)) k.must.push(ty.must);
   const t = $("blogTitle").value, b = $("blogBody").value, head = b.slice(0, 110);
   const items = [
     [t.length >= 15 && t.length <= 40, "題名の長さ：" + t.length + "字（15〜40字がおすすめ。長いと検索結果で切れます）"],
     [k.must.every(w => w.split("|").some(x => t.indexOf(x) >= 0 || b.slice(0, 200).indexOf(x) >= 0)), "検索の言葉「" + k.must.map(w => w.split("|")[0]).join("・") + "」が、題名か本文のはじめに入っている"],
     [/秋田/.test(t), "題名に「秋田」が入っている（地域で探す人に届きやすい）"],
+    [ty.must.split("|").some(x => t.indexOf(x) >= 0), "題名に「" + ty.word + "」が入っている（" + ty.label + "で探す人に届きやすい）"],
     [/秋田|大町/.test(head) && /Sereness|セレネス/.test(head), "本文のはじめ（110字）に、場所とお店の名前がある（検索結果の説明文になります）"],
     [b.length >= 500, "本文の長さ：" + b.length + "字（500字以上がおすすめ）"],
     [(b.match(/^■/gm) || []).length >= 2, "見出し（■）が2つ以上ある（記事の組み立てが伝わる）"],
@@ -759,3 +777,12 @@ render();
 ["blogTitle", "blogBody"].forEach(id => $(id).addEventListener("input", seoCheck));
 $("blogPhoto").addEventListener("change", seoCheck);
 seoCheck();
+
+document.querySelectorAll("#seoType button").forEach(b => {
+  b.classList.toggle("on", b.dataset.type === seoType);
+  b.addEventListener("click", () => {
+    seoType = b.dataset.type; try { localStorage.setItem("postTool_seoType", seoType); } catch (e) {}
+    document.querySelectorAll("#seoType button").forEach(x => x.classList.toggle("on", x === b));
+    render();
+  });
+});
