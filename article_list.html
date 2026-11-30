@@ -82,15 +82,15 @@
                 return;
             }
             
-            if (type === 'blog' && window.setPopupArticles) window.setPopupArticles(items);
+            if (window.setPopupArticles) window.setPopupArticles(items);
             items.forEach(article => {
-                const thumbHtml = (type === 'blog' && article.image) ? `<img src="${(u => { const m = u && u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w400` : u; })(article.image)}" class="blog-thumb" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+                const thumbHtml = article.image ? `<img src="${(u => { const m = u && u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w400` : u; })(article.image)}" class="blog-thumb" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
                 list.innerHTML += `
                     <li class="news-item">
                         ${thumbHtml}
                         <div>
                             <span class="news-date">${article.date}</span>
-                            <a href="news.html?id=${article.id}"${type === 'blog' ? ` data-popup-id="${article.id}"` : ''} class="news-title">${article.title}</a>
+                            <a href="news.html?id=${article.id}" data-popup-id="${article.id}" class="news-title">${article.title}</a>
                         </div>
                     </li>
                 `;

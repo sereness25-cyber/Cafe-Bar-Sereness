@@ -100,6 +100,7 @@
         .news-list, .blog-list { text-align: left; list-style: none; padding: 0; margin: 0; }
         .news-list li { border-bottom: 1px dashed #DDD; padding: 12px 0; }
         .news-list li:last-child { border-bottom: none; }
+        .news-list li.blog-item { margin-bottom: 0; padding: 12px 0; }
         .news-date { color: var(--accent-color); font-size: 0.85em; display: block; margin-bottom: 3px; }
         .news-title { color: var(--text-main); text-decoration: none; font-size: 0.95em; transition: color 0.3s; display: block; }
         
@@ -502,10 +503,12 @@
             return;
         }
 
+        if (window.setPopupArticles) window.setPopupArticles(allNews);
         const itemsToShow = allNews.slice(0, 3);
-        newsList.innerHTML = itemsToShow.map(article => 
-            `<li><span class="news-date">${article.date}</span><a href="news.html?id=${article.id}" class="news-title">${article.title}</a></li>`
-        ).join('');
+        newsList.innerHTML = itemsToShow.map(article => {
+            const thumb = article.image ? `<img src="${(u => { const m = u && u.includes('drive.google.com') && u.match(/[-\w]{25,}/); return m ? `https://lh3.googleusercontent.com/d/${m[0]}=w400` : u; })(article.image)}" class="blog-thumb" alt="" loading="lazy" referrerpolicy="no-referrer">` : ``;
+            return `<li class="blog-item">${thumb}<div class="blog-info"><span class="news-date">${article.date}</span><a href="news.html?id=${article.id}" data-popup-id="${article.id}" class="news-title">${article.title}</a></div></li>`;
+        }).join('');
 
         if(btnContainer) btnContainer.style.display = allNews.length > 3 ? 'block' : 'none';
     }
