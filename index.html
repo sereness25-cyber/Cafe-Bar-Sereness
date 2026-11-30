@@ -157,6 +157,14 @@
         .price-list li.pl-cap { border: none; margin: 14px 0 4px; padding: 0; font-size: 0.85em; color: var(--accent-color); font-weight: bold; letter-spacing: 0.08em; }
         .price-list li.pl-cap:first-child { margin-top: 0; }
 
+        .sub-banner { position: relative; display: block; margin: 10px auto 30px; max-width: 640px; min-height: 170px; border-radius: 10px; overflow: hidden; text-decoration: none; color: #fff;
+            background: linear-gradient(90deg, rgba(45,28,18,0.82) 0%, rgba(45,28,18,0.55) 55%, rgba(45,28,18,0.1) 100%), url(img/cafe.webp) center 40% / cover no-repeat; box-shadow: 0 6px 18px rgba(60,35,20,0.18); transition: transform 0.3s, box-shadow 0.3s; }
+        .sub-banner:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(60,35,20,0.25); }
+        .sub-banner-text { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); text-align: left; }
+        .sub-banner-en { display: block; font-family: 'Playfair Display', serif; font-style: italic; font-size: 0.8em; color: #EBD3AE; letter-spacing: 0.08em; }
+        .sub-banner-title { display: block; font-size: 1.35em; letter-spacing: 0.12em; margin: 2px 0 6px; }
+        .sub-banner-desc { display: inline-block; font-size: 0.85em; border-bottom: 1px solid rgba(255,255,255,0.6); padding-bottom: 2px; }
+        .sub-link { display: inline-block; margin-top: 4px; font-size: 0.9em; color: var(--accent-color); text-decoration: none; border-bottom: 1px solid var(--accent-color); padding-bottom: 2px; }
         .concept-text { text-align: left; max-width: 600px; margin: 0 auto; font-size: 0.95em; color: #444; }
 
         .faq-list { text-align: left; }
@@ -281,6 +289,15 @@
                 </p>
             </div>
         </section>
+
+        <!-- サブのホームページ（楽しみ方・店内の雰囲気）への入口 -->
+        <a class="sub-banner" href="https://sereness25-cyber.github.io/sereness.main1/">
+            <span class="sub-banner-text">
+                <span class="sub-banner-en">For first-time guests</span>
+                <span class="sub-banner-title">はじめての方へ</span>
+                <span class="sub-banner-desc">セレネスの楽しみ方・店内の雰囲気を見る <span aria-hidden="true">›</span></span>
+            </span>
+        </a>
     </div>
 
     <div class="enjoy-wrapper">
@@ -355,6 +372,7 @@
             <h2 class="elegant-font" style="font-size: 1.2em; color: var(--text-main); margin-bottom: 10px; letter-spacing: 0.1em; margin-top: 40px;">Official SNS</h2>
             <p style="font-size: 0.9em; color: #666; margin-bottom: 20px;">最新情報や店内の雰囲気はこちらから</p>
             <a href="https://www.instagram.com/cafe_bar.sereness?igsh=dDdoNGk2YWx1cnpz&utm_source=qr" target="_blank" class="btn btn-insta">Instagram を見る</a>
+            <p style="margin: 6px 0 0;"><a href="https://sereness25-cyber.github.io/sereness.main1/" class="sub-link">セレネスの楽しみ方・店内ギャラリーはこちら ›</a></p>
         </div>
     </div>
 
