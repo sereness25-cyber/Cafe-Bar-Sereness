@@ -613,26 +613,50 @@
     }
 
     // 画像を長辺 maxSize px 以下の JPEG に縮小する
+    // 写真を長い辺 maxSize px の JPEG にする。スマホの大きな写真・HEIC でも読めるよう、いくつかの方法を順に試す
     function resizeImage(file, maxSize) {
+        const draw = (src, w, h) => {
+            const scale = Math.min(1, maxSize / Math.max(w, h));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(w * scale));
+            canvas.height = Math.max(1, Math.round(h * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+            const url = canvas.toDataURL('image/jpeg', 0.85);
+            if (!url || url.length < 1000) throw new Error('empty');
+            return url;
+        };
+        const viaImage = src => new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => { try { resolve(draw(img, img.naturalWidth, img.naturalHeight)); } catch (e) { reject(e); } };
+            img.onerror = reject;
+            img.src = src;
+        });
+        const viaObjectUrl = () => {
+            const u = URL.createObjectURL(file);
+            return viaImage(u).finally(() => URL.revokeObjectURL(u));
+        };
+        const viaBitmap = () => {
+            if (!window.createImageBitmap) return Promise.reject(new Error('no bitmap'));
+            return createImageBitmap(file).then(bmp => draw(bmp, bmp.width, bmp.height));
+        };
+        const viaReader = () => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = e => viaImage(e.target.result).then(resolve, reject);
+            reader.readAsDataURL(file);
+        });
+        return viaObjectUrl().catch(viaBitmap).catch(viaReader);
+    }
+
+    // 縮められなかったときは、写真をそのまま送る（大きすぎるときはあきらめる）
+    function readFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onerror = reject;
-            reader.onload = e => {
-                const img = new Image();
-                img.onerror = reject;
-                img.onload = () => {
-                    const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
-                    const ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#fff';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    resolve(canvas.toDataURL('image/jpeg', 0.85));
-                };
-                img.src = e.target.result;
-            };
+            reader.onload = e => resolve(e.target.result);
             reader.readAsDataURL(file);
         });
     }
@@ -1123,8 +1147,18 @@
                     payload.filename = (file.name || 'photo').replace(/\.[^.]*$/, '') + '.jpg';
                     sendDataAsync(payload);
                 }).catch(() => {
+                    // 縮められない写真（HEIC など）は、10MB までならそのまま送る
+                    if (file.size <= 10 * 1024 * 1024) {
+                        readFileAsDataUrl(file).then(dataUrl => {
+                            payload.image = dataUrl;
+                            payload.mimeType = file.type || 'image/jpeg';
+                            payload.filename = file.name || 'photo.jpg';
+                            sendDataAsync(payload);
+                        }).catch(() => { payload.showImage = false; sendDataAsync(payload); });
+                        return;
+                    }
                     hideSyncBadge();
-                    alert("この写真は読み込めませんでした。別の写真（JPEGやPNG）でお試しください。\n記事は写真なしで保存します。");
+                    alert("この写真は大きすぎて読み込めませんでした（" + (file.type || "形式不明") + "、" + Math.round(file.size / 1024 / 1024) + "MB）。\n記事は写真なしで保存します。あとで「編集」から写真を付け直せます。");
                     payload.showImage = false;
                     sendDataAsync(payload);
                 });
