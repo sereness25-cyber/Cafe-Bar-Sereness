@@ -125,6 +125,13 @@
   .hintBox summary { cursor:pointer; }
   .nowTopic { margin-top:6px; }
   .goRow .btn { flex:1; text-align:center; }
+  /* 横にぶれないように：ページの横の動きを止める・入力欄を押してもiPhoneが拡大しないよう文字を16pxに */
+  html, body { max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  @supports (overflow:clip) { html, body { overflow-x:clip; } }
+  textarea, input, select { font-size:16px !important; max-width:100%; }
+  .tabs { overflow-x:hidden; }
+  main, section, .block, .pane { max-width:100%; min-width:0; }
+  .imgGrid img, .photoPv img { max-width:100%; }
 </style>
 </head>
 <body>
