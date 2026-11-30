@@ -410,13 +410,149 @@ function slidesFree(story) {
   return [cv];
 }
 
+/* ---------- 営業カレンダー（月の表） ---------- */
+function dayInfo(d) {
+  const e = ((DATA && DATA.calendar) || []).find(x => x.date === ymd(d));
+  const late = d.getDay() === 5 || d.getDay() === 6;
+  const note = e ? String(e.note || "").replace(/~/g, "〜") : "";
+  const close = s => { const m = String(s).match(/〜\s*(\d{1,2}:\d{2})/); return m ? "〜" + m[1] : ""; };
+  if (!e) return d.getDay() === 3 ? { kind: "closed", label: "定休日" } : { kind: "open", label: late ? "〜3:00" : "〜1:00", late };
+  if (e.type === "休業日") return { kind: "closed", label: /定休/.test(note) ? "定休日" : "お休み" };
+  if (e.type === "貸切") return { kind: "special", label: "貸切", sub: note };
+  if (e.type === "短縮営業") return { kind: "special", label: close(note) || "短縮", sub: "短縮営業" };
+  if (e.type === "イベント") return { kind: "event", label: late ? "〜3:00" : "〜1:00", sub: "イベント", late };
+  const c = close(note) || (late ? "〜3:00" : "〜1:00");
+  return { kind: "open", label: c, late: c === "〜3:00" || c === "〜27:00" };
+}
+function slidesCalendar(offset, story) {
+  const W = 1080, H = story ? 1920 : 1350, [cv, ctx] = newCanvas(W, H);
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const y0 = first.getFullYear(), m0 = first.getMonth(), days = new Date(y0, m0 + 1, 0).getDate();
+  let y = heading(ctx, "Schedule", (m0 + 1) + "月の営業カレンダー", story ? 360 : 120);
+  const rows = Math.ceil((first.getDay() + days) / 7), cw = 920 / 7, ch = story ? 170 : (rows > 5 ? 118 : 138);
+  // 曜日
+  ["日", "月", "火", "水", "木", "金", "土"].forEach((w, i) => {
+    ctx.fillStyle = i === 0 ? "#C0506A" : i === 6 ? "#4F6F95" : "#7A5A44"; ctx.font = "bold 34px " + SANS; ctx.textAlign = "center";
+    ctx.fillText(w, 80 + cw * i + cw / 2, y + 20); ctx.textAlign = "left";
+  });
+  y += 44;
+  card(ctx, 70, y - 10, 940, rows * ch + 20);
+  for (let dnum = 1; dnum <= days; dnum++) {
+    const d = new Date(y0, m0, dnum), idx = first.getDay() + dnum - 1, col = idx % 7, row = Math.floor(idx / 7);
+    const x = 80 + col * cw, yy = y + row * ch, info = dayInfo(d);
+    if (info.kind === "closed") { ctx.fillStyle = "#F6E3E0"; rr(ctx, x + 4, yy + 4, cw - 8, ch - 8, 14); ctx.fill(); }
+    else if (info.kind === "special") { ctx.fillStyle = "#FBEBD3"; rr(ctx, x + 4, yy + 4, cw - 8, ch - 8, 14); ctx.fill(); }
+    else if (info.late) { ctx.fillStyle = "#F3EDE4"; rr(ctx, x + 4, yy + 4, cw - 8, ch - 8, 14); ctx.fill(); }
+    if (ymd(d) === ymd(now)) { ctx.strokeStyle = C.accent; ctx.lineWidth = 4; rr(ctx, x + 4, yy + 4, cw - 8, ch - 8, 14); ctx.stroke(); }
+    ctx.fillStyle = col === 0 ? "#C0506A" : col === 6 ? "#4F6F95" : C.text; ctx.font = "bold 40px " + SERIF; ctx.textAlign = "center";
+    ctx.fillText(String(dnum), x + cw / 2, yy + (story ? 62 : 52));
+    ctx.font = (story ? "bold 28px " : "bold 24px ") + SANS;
+    ctx.fillStyle = info.kind === "closed" ? "#B9564A" : info.kind === "special" ? "#B86E1F" : info.late ? C.accent : "#8A6A50";
+    ctx.fillText(info.label, x + cw / 2, yy + (story ? 112 : 92));
+    if (info.sub && info.kind !== "special") { ctx.fillStyle = "#6F8FB5"; ctx.font = "bold 20px " + SANS; ctx.fillText("★" + info.sub, x + cw / 2, yy + (story ? 146 : 112)); }
+    ctx.textAlign = "left";
+  }
+  y += rows * ch + 50;
+  // 凡例
+  const legend = [["#F6E3E0", "お休み"], ["#F3EDE4", "3:00まで"], ["#FBEBD3", "貸切・短縮"]];
+  let lx = 80; ctx.font = "30px " + SANS;
+  legend.forEach(([c, t]) => { ctx.fillStyle = c; rr(ctx, lx, y - 28, 40, 36, 8); ctx.fill(); ctx.strokeStyle = C.cardLine; ctx.lineWidth = 2; rr(ctx, lx, y - 28, 40, 36, 8); ctx.stroke(); ctx.fillStyle = C.text; ctx.fillText(t, lx + 52, y); lx += 70 + ctx.measureText(t).width + 30; });
+  ctx.fillStyle = "#7A5A44"; ctx.font = "32px " + SANS; ctx.fillText("いつも19:00オープン／" + SHOP.address, 80, y + 66);
+  footer(ctx, W, H, 1, 1);
+  return [cv];
+}
+
+/* ---------- メニュー表（ジャンルごと） ---------- */
+const MENU_PAGES = [
+  { en: "FOOD & SWEETS", ja: "フード＆スイーツ", modes: ["sweets", "food", "night"], order: ["1日数量限定", "期間限定", "フルーツサンド", "スイーツ", "ホットサンド", "フード", "缶"] },
+  { en: "CAFE PLAN DRINK", ja: "カフェプランのドリンク", modes: ["cafe"], order: ["ノンアルコール", "アルコール"] },
+  { en: "BAR PLAN DRINK", ja: "飲み放題のドリンク", modes: ["drink", "day"], order: ["飲み放題（ノンアルコール）", "飲み放題（アルコール）", ""] },
+  { en: "A LA CARTE", ja: "単品ドリンク", modes: ["premium"], order: ["コーヒー", "スムージー", "アルコール"] }
+];
+function boardBase(W, H) {
+  const [cv, ctx] = newCanvas(W, H);
+  ctx.fillStyle = "#5E4A42"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#FBF4EA"; rr(ctx, 40, 40, W - 80, H - 80, 28); ctx.fill();
+  ctx.strokeStyle = "#C9A468"; ctx.lineWidth = 3; rr(ctx, 58, 58, W - 116, H - 116, 20); ctx.stroke();
+  return [cv, ctx];
+}
+function boardTitle(ctx, en, ja, cont) {
+  centerText(ctx, en, 150, "italic 44px Georgia," + SERIF, C.gold);
+  const t = ja + (cont ? "（つづき）" : ""); let fs = 64;
+  ctx.font = "bold " + fs + "px " + SERIF; while (ctx.measureText(t).width > 860 && fs > 40) { fs -= 2; ctx.font = "bold " + fs + "px " + SERIF; }
+  centerText(ctx, t, 225, "bold " + fs + "px " + SERIF, C.text);
+  ctx.fillStyle = "#C9A468"; rr(ctx, 480, 252, 120, 5, 3); ctx.fill();
+  return 320;
+}
+function slidesMenuBoard() {
+  const W = 1080, H = 1350, out = [], all = (DATA && DATA.menu) || [];
+  MENU_PAGES.forEach(pg => {
+    const items = all.filter(i => pg.modes.includes(i.timeMode));
+    if (!items.length) return;
+    const cats = pg.order.filter(c => items.some(i => (i.category || "") === c));
+    items.forEach(i => { const c = i.category || ""; if (!cats.includes(c)) cats.push(c); });
+    // 区切り（見出し＋品）を高さで計算して、ページに分ける
+    const blocks = cats.map(c0 => {
+      const list = items.filter(i => (i.category || "") === c0), c = c0 || "その他";
+      const twoCol = list.every(i => !i.price) && list.length > 4;
+      const rowsN = twoCol ? Math.ceil(list.length / 2) : list.length;
+      return { c, list, twoCol, h: (c ? 70 : 10) + rowsN * 56 + 30 };
+    });
+    let page = [], used = 0; const pages = [];
+    blocks.forEach(b => {
+      // 1つの区切りが長すぎるときは、途中で分ける
+      let rest = b;
+      while (used + rest.h > 900) {
+        const room = Math.floor((900 - used - (rest.c ? 70 : 10) - 30) / 56) * (rest.twoCol ? 2 : 1);
+        if (room >= 2) {
+          page.push(Object.assign({}, rest, { list: rest.list.slice(0, room), h: 0 }));
+          const left = rest.list.slice(room), rn = rest.twoCol ? Math.ceil(left.length / 2) : left.length;
+          rest = Object.assign({}, rest, { list: left, h: (rest.c ? 70 : 10) + rn * 56 + 30 });
+        }
+        pages.push(page); page = []; used = 0;
+        if (!rest.list.length) break;
+      }
+      if (rest.list.length) { page.push(rest); used += rest.h; }
+    });
+    if (page.length) pages.push(page);
+    pages.forEach((p, pi) => {
+      const [cv, ctx] = boardBase(W, H);
+      let y = boardTitle(ctx, pg.en, pg.ja, pi > 0);
+      p.forEach(b => {
+        if (b.c) {
+          ctx.fillStyle = C.accent; ctx.font = "bold 38px " + SANS; ctx.fillText(b.c.replace(/^飲み放題/, ""), 110, y + 30);
+          ctx.fillStyle = C.line; ctx.fillRect(110, y + 46, 860, 2); y += 70;
+        } else y += 10;
+        b.list.forEach((it, k) => {
+          const colX = b.twoCol ? (k % 2 ? 560 : 110) : 110, row = b.twoCol ? Math.floor(k / 2) : k, yy = y + row * 56 + 36;
+          ctx.fillStyle = C.text; ctx.font = "38px " + SERIF;
+          let nm = it.name; const maxW = b.twoCol ? 400 : (it.price ? 640 : 860);
+          while (ctx.measureText(nm).width > maxW && nm.length > 2) nm = nm.slice(0, -1);
+          ctx.fillText(nm + (nm !== it.name ? "…" : ""), colX, yy);
+          if (it.price && !b.twoCol) {
+            const nw = ctx.measureText(nm).width; ctx.font = "bold 38px " + SERIF; const pw = ctx.measureText(it.price).width;
+            ctx.strokeStyle = "rgba(160,101,43,.45)"; ctx.setLineDash([3, 9]); ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(colX + nw + 16, yy - 10); ctx.lineTo(970 - pw - 16, yy - 10); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = "#8A4B22"; ctx.textAlign = "right"; ctx.fillText(it.price, 970, yy); ctx.textAlign = "left";
+          }
+        });
+        y += (b.twoCol ? Math.ceil(b.list.length / 2) : b.list.length) * 56 + 30;
+      });
+      centerText(ctx, "Café & Bar Sereness", H - 90, "italic 36px Georgia," + SERIF, "#8A6A50");
+      out.push(cv);
+    });
+  });
+  return out;
+}
+
 async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const MAKERS = { price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
-    free: () => slidesFree(false), freeStory: () => slidesFree(true) };
+    free: () => slidesFree(false), freeStory: () => slidesFree(true),
+    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
   const cvs = (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (i + 1) + ".png", { type: "image/png" }));

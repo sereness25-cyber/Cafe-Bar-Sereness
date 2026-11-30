@@ -170,6 +170,7 @@
         <button type="button" data-kind="point">料金ワンポイント<small>女性向け・男性向け</small></button>
         <button type="button" data-kind="menu">メニュー<small>スイーツ・フード</small></button>
         <button type="button" data-kind="limited">限定メニュー<small>投稿＋ストーリーズ</small></button>
+        <button type="button" data-kind="board">メニュー表<small>全ジャンル・お店の黒板風</small></button>
       </div>
       <p class="imgGroup">お知らせ</p>
       <div class="themes">
@@ -177,6 +178,12 @@
         <button type="button" data-kind="post">営業日<small>投稿</small></button>
         <button type="button" data-kind="story">営業日<small>ストーリーズ</small></button>
         <button type="button" data-kind="event">イベント<small>カレンダーから</small></button>
+      </div>
+      <p class="imgGroup">営業カレンダー</p>
+      <div class="themes">
+        <button type="button" data-kind="cal">今月<small>投稿</small></button>
+        <button type="button" data-kind="calNext">来月<small>投稿</small></button>
+        <button type="button" data-kind="calStory">今月<small>ストーリーズ</small></button>
       </div>
       <p class="imgGroup">はじめての方へ・季節</p>
       <div class="themes">
@@ -635,7 +642,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261202"></script>
+<script src="post-tool-extras.js?v=20261203"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
