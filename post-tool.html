@@ -72,6 +72,8 @@
   section.out { padding-top:4px; }
   section.out .block { margin-bottom:6px; }
   .goRow { margin-top:12px; }
+  .imgGroup { margin:12px 0 6px; font-size:12.5px; font-weight:700; color:var(--muted); }
+  .imgGroup:first-child { margin-top:0; }
 </style>
 </head>
 <body>
@@ -161,11 +163,33 @@
 
   <section data-tab="img">
     <h2>投稿用の画像をつくる</h2>
-    <div class="themes" id="imgKinds">
-      <button type="button" data-kind="price">料金まとめ<small>5枚・投稿用</small></button>
-      <button type="button" data-kind="menu">メニュー<small>スイーツ・フード</small></button>
-      <button type="button" data-kind="post">営業日<small>投稿用（縦長）</small></button>
-      <button type="button" data-kind="story">営業日<small>ストーリーズ用</small></button>
+    <div id="imgKinds">
+      <p class="imgGroup">料金・メニュー</p>
+      <div class="themes">
+        <button type="button" data-kind="price">料金まとめ<small>5枚・投稿</small></button>
+        <button type="button" data-kind="point">料金ワンポイント<small>女性向け・男性向け</small></button>
+        <button type="button" data-kind="menu">メニュー<small>スイーツ・フード</small></button>
+        <button type="button" data-kind="limited">限定メニュー<small>投稿＋ストーリーズ</small></button>
+      </div>
+      <p class="imgGroup">お知らせ</p>
+      <div class="themes">
+        <button type="button" data-kind="today">今夜の営業<small>ストーリーズ</small></button>
+        <button type="button" data-kind="post">営業日<small>投稿</small></button>
+        <button type="button" data-kind="story">営業日<small>ストーリーズ</small></button>
+        <button type="button" data-kind="event">イベント<small>カレンダーから</small></button>
+      </div>
+      <p class="imgGroup">はじめての方へ・季節</p>
+      <div class="themes">
+        <button type="button" data-kind="faq">よくある質問<small>3枚・投稿</small></button>
+        <button type="button" data-kind="season">季節のごあいさつ<small>今月の文で</small></button>
+      </div>
+      <p class="imgGroup">自由に作る</p>
+      <input type="text" id="imgFreeTitle" placeholder="題名（例：新メニューのお知らせ）">
+      <textarea id="imgFreeBody" rows="3" placeholder="伝えたいこと（例：いちごのフルーツサンドが登場しました！）" style="margin-top:6px"></textarea>
+      <div class="themes" style="margin-top:6px">
+        <button type="button" data-kind="free">自由な画像<small>投稿</small></button>
+        <button type="button" data-kind="freeStory">自由な画像<small>ストーリーズ</small></button>
+      </div>
     </div>
     <p class="hint">値段・メニュー・営業日は、管理画面のデータから自動で入ります。今の話題に合う画像に色がついています。</p>
     <div id="imgOut"></div>
@@ -611,7 +635,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261201"></script>
+<script src="post-tool-extras.js?v=20261202"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

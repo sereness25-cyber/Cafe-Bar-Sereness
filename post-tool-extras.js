@@ -229,11 +229,195 @@ function slidesSchedule(story) {
   return [cv];
 }
 
+
+/* ---------- 追加の画像 ---------- */
+// 写真を背景に敷く（上の部分だけ／全体）
+function photoBg(ctx, w, h, alpha, topOnly) {
+  ctx.fillStyle = "#3E2E27"; ctx.fillRect(0, 0, w, topOnly || h);
+  if (cafePhoto) {
+    const H = topOnly || h, s = Math.max(w / cafePhoto.width, H / cafePhoto.height), iw = cafePhoto.width * s, ih = cafePhoto.height * s;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, H); ctx.clip();
+    ctx.globalAlpha = alpha; ctx.drawImage(cafePhoto, (w - iw) / 2, (H - ih) / 2, iw, ih); ctx.globalAlpha = 1; ctx.restore();
+  }
+}
+function centerText(ctx, text, y, font, color) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.fillText(text, 540, y); ctx.textAlign = "left"; }
+
+// 今夜の営業（ストーリーズ）
+function slidesToday() {
+  const W = 1080, H = 1920, [cv, ctx] = newCanvas(W, H);
+  photoBg(ctx, W, H, 0.55);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(50,34,26,.35)"); g.addColorStop(0.6, "rgba(50,34,26,.7)"); g.addColorStop(1, "rgba(50,34,26,.95)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const cal = (DATA && DATA.calendar) || [], d = new Date(), e = cal.find(x => x.date === ymd(d));
+  const closed = (e && e.type === "休業日") || (!e && d.getDay() === 3);
+  const normal = (d.getDay() === 5 || d.getDay() === 6) ? "19:00〜3:00" : "19:00〜1:00";
+  const hours = e && /\d/.test(e.note || "") ? String(e.note).replace(/~/g, "〜") : normal;
+  centerText(ctx, (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）", 700, "bold 64px " + SANS, "#EBCB92");
+  if (closed) {
+    centerText(ctx, "本日はお休みです", 860, "bold 104px " + SERIF, "#FFF7EE");
+    centerText(ctx, (e && e.note && e.note !== "定休日") ? e.note : "またのご来店をお待ちしています", 960, "44px " + SANS, "#F3DFC6");
+  } else {
+    centerText(ctx, "Tonight", 840, "italic 120px Georgia," + SERIF, "#EBCB92");
+    centerText(ctx, "今夜も営業します", 980, "bold 96px " + SERIF, "#FFF7EE");
+    centerText(ctx, hours, 1110, "bold 110px " + SERIF, "#FFF7EE");
+    if (e && e.type === "貸切") centerText(ctx, "※ " + String(e.note || "").replace(/~/g, "〜") + " は貸切です", 1200, "40px " + SANS, "#F3DFC6");
+    centerText(ctx, "コーヒーとスイーツで、ほっとひと息☕️", 1300, "44px " + SANS, "#F3DFC6");
+  }
+  centerText(ctx, "秋田市大町5-2-7 SCビル2F", 1700, "36px " + SANS, "#E8D3BA");
+  centerText(ctx, "Café & Bar Sereness", 1780, "italic 44px Georgia," + SERIF, "#EBCB92");
+  return [cv];
+}
+
+// 限定メニュー（投稿＋ストーリーズ）
+function slidesLimited() {
+  const items = menuOf(i => i.timeMode === "sweets" && /限定/.test(i.category));
+  const list = items.length ? items : menuOf(i => i.timeMode === "sweets" && i.category === "フルーツサンド");
+  const out = [];
+  [[1080, 1350], [1080, 1920]].forEach(([W, H]) => {
+    const [cv, ctx] = newCanvas(W, H);
+    const top = H === 1920 ? 760 : 560;
+    photoBg(ctx, W, H, 0.6, top);
+    const g = ctx.createLinearGradient(0, 0, 0, top); g.addColorStop(0, "rgba(50,34,26,.1)"); g.addColorStop(1, "rgba(50,34,26,.85)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, top);
+    ctx.fillStyle = "#EBCB92"; ctx.font = "italic 54px Georgia," + SERIF; ctx.fillText("Limited", 80, top - 170);
+    ctx.fillStyle = "#FFF7EE"; ctx.font = "bold 88px " + SERIF; ctx.fillText(items.length ? "今だけの限定メニュー" : "おすすめスイーツ", 80, top - 60);
+    let y = top + 60;
+    list.slice(0, 4).forEach(it => {
+      card(ctx, 80, y, 920, 150);
+      if (/限定/.test(it.category)) pill(ctx, 120, y + 62, it.category, "#B9786F");
+      ctx.fillStyle = C.text; ctx.font = "bold 50px " + SERIF;
+      let nm = it.name; while (ctx.measureText(nm).width > 650 && nm.length > 2) nm = nm.slice(0, -1);
+      ctx.fillText(nm + (nm !== it.name ? "…" : ""), 120, y + 122);
+      ctx.textAlign = "right"; ctx.font = "bold 56px " + SERIF; ctx.fillStyle = C.accent; ctx.fillText(it.price || "", 954, y + 122); ctx.textAlign = "left";
+      y += 178;
+    });
+    ctx.fillStyle = "#7A5A44"; ctx.font = "36px " + SANS; ctx.fillText("なくなり次第終了です。お取り置きはDMでも🙆", 80, y + 30);
+    footer(ctx, W, H, 1, 1); out.push(cv);
+  });
+  return out;
+}
+
+// よくある質問（3枚）
+function slidesFaq() {
+  const W = 1080, H = 1350, out = [], S = SHOP;
+  const qa = [
+    ["ひとりでも大丈夫？", "もちろんです。\nおひとりで来られる方も多いです。"],
+    ["お酒を飲まなくてもいい？", "はい。ソフトドリンク飲み放題の\nカフェプランがあります（女性 " + S.cafe.softFemale + "）。"],
+    ["予約はいる？", "なくても大丈夫です。\nグループの方は予約がおすすめです。"],
+    ["いくらかかる？", "男性はワンドリンク制\n（" + S.cafe.oneDrinkMale + "）から楽しめます。"]
+  ];
+  let [cv, ctx] = newCanvas(W, H); cover(ctx, W, H, "Q&A", "はじめての方へ\nよくある質問", "保存して来店前にチェック📌", 1, 3); out.push(cv);
+  [qa.slice(0, 2), qa.slice(2)].forEach((pair, pi) => {
+    [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Q&A", "よくある質問", 130);
+    pair.forEach(([q, a]) => {
+      card(ctx, 80, y, 920, 420);
+      ctx.fillStyle = C.accent; ctx.font = "bold 64px Georgia," + SERIF; ctx.fillText("Q.", 126, y + 100);
+      ctx.fillStyle = C.text; ctx.font = "bold 50px " + SERIF; ctx.fillText(q, 220, y + 100);
+      ctx.fillStyle = "#C9A468"; ctx.fillRect(126, y + 140, 828, 3);
+      ctx.fillStyle = "#6F8FB5"; ctx.font = "bold 64px Georgia," + SERIF; ctx.fillText("A.", 126, y + 240);
+      ctx.fillStyle = C.text; ctx.font = "42px " + SANS;
+      const al = []; a.split("\n").forEach(p => wrap(ctx, p, 730).forEach(l => al.push(l)));
+      al.slice(0, 3).forEach((l, i) => ctx.fillText(l, 220, y + 236 + i * 62));
+      y += 460;
+    });
+    footer(ctx, W, H, pi + 2, 3); out.push(cv);
+  });
+  return out;
+}
+
+// 料金ワンポイント（女性向け・男性向けの2枚）
+function slidesPoint() {
+  const W = 1080, H = 1350, S = SHOP, out = [];
+  [["For Ladies", "女性は", "時間無制限", "550", "円", "ソフトドリンク飲み放題", "時間を気にせず、のんびりおしゃべりや女子会を☕️", "#C0506A"],
+   ["For Men", "男性は", "ワンドリンク制 30分", "330", "円＋ドリンク", "仕事帰りに、ちょっと寄り道", "もっといたい日は、飲み放題プランもあります🍸", "#4F6F95"]].forEach(([en, who, sub, num, unit, plan, msg, col]) => {
+    const [cv, ctx] = newCanvas(W, H);
+    photoBg(ctx, W, H, 0.5, 520);
+    const g = ctx.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, "rgba(50,34,26,.2)"); g.addColorStop(1, "rgba(50,34,26,.85)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 520);
+    ctx.fillStyle = "#EBCB92"; ctx.font = "italic 56px Georgia," + SERIF; ctx.fillText(en, 80, 400);
+    ctx.fillStyle = "#FFF7EE"; ctx.font = "bold 60px " + SANS; ctx.fillText(plan, 80, 478);
+    card(ctx, 80, 580, 920, 460);
+    centerText(ctx, who + "　" + sub, 690, "bold 54px " + SANS, C.text);
+    ctx.textAlign = "center"; ctx.fillStyle = col; ctx.font = "bold 220px " + SERIF;
+    const nw = ctx.measureText(num).width; ctx.font = "bold 60px " + SERIF; const uw = ctx.measureText(unit).width;
+    const x0 = 540 - (nw + uw + 10) / 2; ctx.textAlign = "left"; ctx.font = "bold 220px " + SERIF; ctx.fillText(num, x0, 920);
+    ctx.font = "bold 60px " + SERIF; ctx.fillText(unit, x0 + nw + 10, 920);
+    centerText(ctx, msg, 1120, "40px " + SANS, "#7A5A44");
+    footer(ctx, W, H, 1, 1); out.push(cv);
+  });
+  return out;
+}
+
+// 季節のごあいさつ
+function slidesSeason() {
+  const W = 1080, H = 1350, se = season(), m = new Date().getMonth() + 1, [cv, ctx] = newCanvas(W, H);
+  photoBg(ctx, W, H, 0.55);
+  ctx.fillStyle = "rgba(50,34,26,.55)"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(235,203,146,.7)"; ctx.lineWidth = 4; rr(ctx, 60, 60, W - 120, H - 120, 30); ctx.stroke();
+  centerText(ctx, "Season's Greetings", 300, "italic 60px Georgia," + SERIF, "#EBCB92");
+  centerText(ctx, m + "月のごあいさつ", 420, "bold 84px " + SERIF, "#FFF7EE");
+  ctx.font = "48px " + SERIF;
+  const lines = []; se.greet.split("\n").forEach(p => wrap(ctx, p, 820).forEach(l => lines.push(l)));
+  lines.forEach((l, i) => centerText(ctx, l, 600 + i * 80, "48px " + SERIF, "#FFF7EE"));
+  const y = 600 + lines.length * 80 + 60;
+  ctx.font = "44px " + SANS; wrap(ctx, se.invite, 820).forEach((l, i) => centerText(ctx, l, y + i * 68, "44px " + SANS, "#F3DFC6"));
+  centerText(ctx, "🕖 19:00〜（金・土・祝前日は3:00まで）", H - 230, "38px " + SANS, "#E8D3BA");
+  centerText(ctx, "Café & Bar Sereness", H - 150, "italic 48px Georgia," + SERIF, "#EBCB92");
+  return [cv];
+}
+
+// イベントのお知らせ（カレンダーの「イベント」から）
+function slidesEvent() {
+  const W = 1080, H = 1350, [cv, ctx] = newCanvas(W, H), today = ymd(new Date());
+  const evs = ((DATA && DATA.calendar) || []).filter(e => e.type === "イベント" && e.date >= today).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 6);
+  let y = heading(ctx, "Event", "イベントのお知らせ", 130);
+  if (!evs.length) {
+    card(ctx, 80, y, 920, 260); ctx.fillStyle = C.text; ctx.font = "44px " + SANS;
+    ctx.fillText("イベントの予定は、準備中です。", 126, y + 110); ctx.fillStyle = "#7A5A44"; ctx.font = "34px " + SANS;
+    ctx.fillText("管理画面のカレンダーで「イベント」を登録すると", 126, y + 180); ctx.fillText("ここに自動で入ります。", 126, y + 226);
+  } else {
+    evs.forEach(e => {
+      const d = new Date(e.date + "T00:00:00");
+      card(ctx, 80, y, 920, 150);
+      ctx.fillStyle = C.accent; ctx.font = "bold 48px " + SERIF; ctx.fillText((d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）", 120, y + 92);
+      ctx.fillStyle = C.text; ctx.font = "42px " + SANS;
+      let nt = String(e.note || "イベント").replace(/~/g, "〜"); while (ctx.measureText(nt).width > 560 && nt.length > 2) nt = nt.slice(0, -1);
+      ctx.fillText(nt, 420, y + 92); y += 175;
+    });
+  }
+  ctx.fillStyle = C.cocoa; rr(ctx, 80, H - 330, 920, 170, 34); ctx.fill();
+  centerText(ctx, "ご予約・お問い合わせはDM・お電話で", H - 260, "40px " + SANS, "#FFF7EE");
+  centerText(ctx, "📞 " + SHOP.tel, H - 196, "bold 44px " + SANS, "#EBCB92");
+  footer(ctx, W, H, 1, 1);
+  return [cv];
+}
+
+// 自由に作る（題名と本文を入れて）
+function slidesFree(story) {
+  const W = 1080, H = story ? 1920 : 1350, [cv, ctx] = newCanvas(W, H);
+  const title = ($("imgFreeTitle").value.trim() || "お知らせ"), body = ($("imgFreeBody").value.trim() || "ここに伝えたいことを入れてください");
+  const top = story ? 700 : 480;
+  photoBg(ctx, W, H, 0.6, top);
+  const g = ctx.createLinearGradient(0, 0, 0, top); g.addColorStop(0, "rgba(50,34,26,.1)"); g.addColorStop(1, "rgba(50,34,26,.85)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, top);
+  ctx.font = "bold 76px " + SERIF; const tl = wrap(ctx, title, 920).slice(0, 2);
+  tl.forEach((l, i) => { ctx.fillStyle = "#FFF7EE"; ctx.font = "bold 76px " + SERIF; ctx.fillText(l, 80, top - 60 - (tl.length - 1 - i) * 96); });
+  ctx.font = "44px " + SANS; const bl = []; body.split("\n").forEach(p => (p ? wrap(ctx, p, 828) : [""]).forEach(l => bl.push(l)));
+  const max = Math.floor((H - top - 300) / 68), show = bl.slice(0, max);
+  card(ctx, 80, top + 50, 920, 80 + show.length * 68);
+  show.forEach((l, i) => { ctx.fillStyle = C.text; ctx.font = "44px " + SANS; ctx.fillText(l, 126, top + 140 + i * 68); });
+  footer(ctx, W, H, 1, 1);
+  return [cv];
+}
+
 async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  const cvs = kind === "price" ? slidesPrice() : kind === "menu" ? slidesMenu() : slidesSchedule(kind === "story");
+  const MAKERS = { price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
+    today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
+    free: () => slidesFree(false), freeStory: () => slidesFree(true) };
+  const cvs = (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (i + 1) + ".png", { type: "image/png" }));
   box.innerHTML = "";
@@ -308,7 +492,7 @@ function setupRecs() {
 }
 
 /* ===================== つなぎこみ ===================== */
-const IMG_FOR = { price: "price", sweets: "menu", style: "price", notice: "post", free: "menu" };
+const IMG_FOR = { price: "price", sweets: "limited", style: "today", notice: "post", free: "free" };
 const _render = render;
 render = function () {
   _render();
