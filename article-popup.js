@@ -44,7 +44,15 @@
     document.addEventListener('click', function (e) {
         var link = e.target.closest && e.target.closest('a[data-popup-id]');
         if (!link) return;
-        var a = articles[link.getAttribute('data-popup-id')];
+        var id = link.getAttribute('data-popup-id');
+        var a = articles[id];
+        if (!a) {   // ページが先にデータを読んでいた場合は、端末に保存されたデータから探す
+            try {
+                var d = JSON.parse(localStorage.getItem('sereness_data_cache') || 'null');
+                if (d) window.setPopupArticles((d.blog || []).concat(d.news || []));
+                a = articles[id];
+            } catch (err) {}
+        }
         if (!a) return;   // データがまだなら、ふつうに記事ページを開く
         e.preventDefault();
         window.openArticlePopup(a);
