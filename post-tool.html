@@ -273,6 +273,8 @@
         <a class="btn" href="https://www.google.com/search?q=Cafe%20%26%20Bar%20Sereness%20%E7%A7%8B%E7%94%B0%E5%B8%82%E5%A4%A7%E7%94%BA" target="_blank" rel="noopener">プロフィールを開く</a>
         <span class="count" id="gbpCount"></span>
       </div>
+      <p class="hint" id="gbpPhoto" style="margin:6px 0 0"></p>
+      <div class="row"><button type="button" class="btn main" id="gbpMakeImg">📷 Google用の画像を作る（横長）</button></div>
       <p class="hint" id="gbpLink"></p>
     </div>
     <div class="block" data-tab="ig">
@@ -302,6 +304,10 @@
   <section data-tab="img">
     <h2>投稿用の画像をつくる</h2>
     <div id="imgKinds">
+      <p class="imgGroup">Google の投稿用</p>
+      <div class="themes">
+        <button type="button" data-kind="gbp">Google用（横長）<small>今の話題の題名で</small></button>
+      </div>
       <p class="imgGroup">料金・メニュー</p>
       <div class="themes">
         <button type="button" data-kind="price">料金まとめ<small>5枚・投稿</small></button>
@@ -781,7 +787,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261211"></script>
+<script src="post-tool-extras.js?v=20261212"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -816,5 +822,11 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 </script>
 <script src="post-tool-schedule.js?v=20261203"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
+<script>
+document.getElementById("gbpMakeImg").addEventListener("click", () => {
+  document.querySelector('#tabs button[data-tab="img"]').click();
+  document.querySelector('#imgKinds button[data-kind="gbp"]').click();
+});
+</script>
 </body>
 </html>

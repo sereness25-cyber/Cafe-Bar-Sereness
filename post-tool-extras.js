@@ -545,6 +545,34 @@ function slidesMenuBoard() {
   return out;
 }
 
+/* ---------- Googleの投稿用（横長 1200×900） ---------- */
+const GBP_PHOTO = {
+  price:  "店内やカウンターの雰囲気（ドリンクを手前に）。横長で撮るか、下の「Google用の画像を作る」を使う",
+  sweets: "フルーツサンドの断面・ホットサンド・コーヒーを横長で。実際の料理の写真がいちばん反応がよいです",
+  style:  "ボードゲームやグラスで乾杯する手元（お客さんの顔は写さないか、許可を取って）",
+  notice: "お店の入口や灯り、コーヒー。営業日の文字は画像より文で伝えるのがおすすめ",
+  free:   "伝えたいものがよく分かる写真を横長で1枚"
+};
+function slidesGbp() {
+  const W = 1200, H = 900, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#3E2E27"; ctx.fillRect(0, 0, W, H);
+  if (cafePhoto) { const sc = Math.max(W / cafePhoto.width, H / cafePhoto.height), iw = cafePhoto.width * sc, ih = cafePhoto.height * sc; ctx.globalAlpha = 0.85; ctx.drawImage(cafePhoto, (W - iw) / 2, (H - ih) / 2 - 40, iw, ih); ctx.globalAlpha = 1; }
+  const g = ctx.createLinearGradient(0, H, 0, H * 0.35); g.addColorStop(0, "rgba(45,30,22,.94)"); g.addColorStop(1, "rgba(45,30,22,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 今の話題の題名（場所の言葉は外して短く）
+  const parts = String($("blogTitle").value || "").split("｜").map(x => x.trim()).filter(Boolean);
+  let title = parts.find(x => !/^秋田(市川反)?の/.test(x)) || parts[0] || "Café & Bar Sereness";
+  title = title.replace(/（.*?）$/, "");
+  ctx.fillStyle = "#EBCB92"; ctx.font = "italic 44px Georgia," + SERIF; ctx.fillText("Café & Bar Sereness", 70, H - 250);
+  ctx.fillStyle = "#FFF7EE"; let fs = 76; ctx.font = "bold " + fs + "px " + SERIF;
+  while (ctx.measureText(title).width > W - 140 && fs > 48) { fs -= 4; ctx.font = "bold " + fs + "px " + SERIF; }
+  const lines = wrap(ctx, title, W - 140).slice(0, 2);
+  lines.forEach((l, i) => ctx.fillText(l, 70, H - 160 + (i - lines.length + 1) * (fs + 14)));
+  ctx.fillStyle = "#F3DFC6"; ctx.font = "34px " + SANS; ctx.fillText("秋田市川反の夜カフェ｜19:00〜（金・土・祝前日は3:00まで）", 70, H - 70);
+  return [cv];
+}
+
 /* ---------- 画像と一緒に投稿する文 ---------- */
 function calCaption(offset, story) {
   const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -590,6 +618,7 @@ function menuCaption(full) {
   return L.join("\n");
 }
 const CAPTIONS = {
+  gbp: () => $("gbpBody").value,
   cal: () => calCaption(0, false), calNext: () => calCaption(1, false), calStory: () => calCaption(0, true),
   board: () => menuCaption(true), menu: () => menuCaption(false)
 };
@@ -598,7 +627,7 @@ async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  const MAKERS = { price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
+  const MAKERS = { gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
     cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
@@ -641,8 +670,10 @@ async function makeImages(kind) {
     const r2 = document.createElement("div"); r2.className = "row";
     const cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "文をコピー";
     cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); }); };
-    const ig = document.createElement("a"); ig.className = "btn"; ig.href = "https://www.instagram.com/"; ig.target = "_blank"; ig.rel = "noopener"; ig.textContent = "Instagramを開く";
-    const cnt = document.createElement("span"); cnt.className = "count"; const upd = () => cnt.textContent = ta.value.length + " / 2200字"; ta.oninput = upd; upd();
+    const ig = document.createElement("a"); ig.className = "btn"; ig.target = "_blank"; ig.rel = "noopener";
+    if (kind === "gbp") { ig.href = "https://www.google.com/search?q=" + encodeURIComponent("Cafe & Bar Sereness 秋田市大町"); ig.textContent = "プロフィールを開く"; }
+    else { ig.href = "https://www.instagram.com/"; ig.textContent = "Instagramを開く"; }
+    const cnt = document.createElement("span"); cnt.className = "count"; const upd = () => cnt.textContent = ta.value.length + " / " + (kind === "gbp" ? "1500" : "2200") + "字"; ta.oninput = upd; upd();
     r2.appendChild(cp); r2.appendChild(ig); r2.appendChild(cnt); wrapEl.appendChild(r2);
     box.appendChild(wrapEl);
   }
@@ -775,6 +806,7 @@ render = function () {
   $("blogBody").value = seoBody($("blogBody").value, current, $("blogTitle").value);
   seoCheck();
   const o = build(current), x = reelAndStory(current, o);
+  if ($("gbpPhoto")) $("gbpPhoto").textContent = "写真のおすすめ：" + (GBP_PHOTO[current] || GBP_PHOTO.free);
   $("igSeg").style.display = x ? "" : "none"; if (!x) { $("igPost").hidden = false; $("igReel").hidden = true; $("igStory").hidden = true; }
   if (x) { $("reelBody").value = x.reel; $("storyBody").value = x.story; $("formatLabel").textContent = "おすすめの形：" + x.format; }
   document.querySelectorAll("#imgKinds button").forEach(b => b.classList.toggle("on", b.dataset.kind === IMG_FOR[current]));
