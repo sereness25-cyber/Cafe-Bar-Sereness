@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
+<meta name="tool-version" content="20261201-2">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -242,12 +243,17 @@
   .recChart { margin-top:10px; }
   .chartSel { width:100%; padding:7px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); margin-bottom:4px; }
   .chartSvg { width:100%; height:auto; display:block; background:#FFFCF8; border:1px solid var(--line); border-radius:10px; }
+  .hdBtns { display:flex; align-items:center; gap:10px; }
+  .hdReload { padding:4px 10px; border:1px solid rgba(235,203,146,.6); border-radius:999px; background:transparent; color:#EBCB92; font:inherit; font-size:12.5px; cursor:pointer; }
+  .updBar { max-width:760px; margin:6px auto 0; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#E8F0FE; color:#1A57C8; border-radius:10px; font-size:13px; font-weight:700; }
+  .updBar[hidden] { display:none; }
+  .updBar button { padding:5px 12px; border:none; border-radius:999px; background:#1A57C8; color:#fff; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
 </style>
 </head>
 <body>
 <header>
   <h1>投稿づくりツール</h1>
-  <a href="admin.html">← 管理画面へ</a>
+  <span class="hdBtns"><button type="button" id="toolReload" class="hdReload" aria-label="最新にする">↻ 更新</button><a href="admin.html">← 管理画面へ</a></span>
 </header>
 <nav class="tabs" id="tabs">
   <button type="button" data-tab="sched">配信</button>
@@ -258,6 +264,7 @@
   <button type="button" data-tab="img">画像</button>
   <button type="button" data-tab="rec">記録</button>
 </nav>
+<div class="updBar" id="updBar" hidden>✨ 新しい版があります <button type="button" id="updGo">押して更新</button></div>
 <div class="nowTopic" id="nowTopic"></div>
 <div class="todayBox" id="todayBox" hidden></div>
 <main>
@@ -896,6 +903,19 @@ document.getElementById("gbpMakeImg").addEventListener("click", () => {
   document.querySelector('#tabs button[data-tab="img"]').click();
   document.querySelector('#imgKinds button[data-kind="gbp"]').click();
 });
+</script>
+<script>
+// 最新にする：保存されている古い版を使わず、いちばん新しい版を読み込み直す（ホーム画面から開いたときにも使える）
+(function(){
+  const fresh = () => { location.replace(location.pathname + "?r=" + Date.now() + location.hash); };
+  document.getElementById("toolReload").onclick = fresh;
+  document.getElementById("updGo").onclick = fresh;
+  const mine = (document.querySelector('meta[name="tool-version"]') || {}).content || "";
+  fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+    const m = t.match(/name="tool-version" content="([^"]+)"/);
+    if (m && m[1] !== mine) document.getElementById("updBar").hidden = false;
+  }).catch(() => {});
+})();
 </script>
 </body>
 </html>
