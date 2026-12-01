@@ -738,7 +738,7 @@ function seoBody(body, id, title) {
   // 文の終わりの営業時間・住所は、下の「店舗情報」にまとめる
   b = b.replace(/\n*🕖 [^\n]*\n📍 [^\n]*/g, "").replace(/\n{3,}/g, "\n\n").trim();
   b += "\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\nジャンル：" + ty.genre + "\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：" + S.hours.replace("（水曜定休）", "") + "\n定休日：水曜日\n電話：" + S.tel +
-       "\n\n▼ 料金・メニューはこちら\n" + SITE + "menu.html\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
+       "\n\n▼ 料金はこちら\n" + SITE + "menu.html\n▼ メニューはこちら\n" + SITE + "menu_food.html\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
   return b;
 }
 function seoCheck() {
@@ -755,7 +755,7 @@ function seoCheck() {
     [/秋田|大町/.test(head) && /Sereness|セレネス/.test(head), "本文のはじめ（110字）に、場所とお店の名前がある（検索結果の説明文になります）"],
     [b.length >= 500, "本文の長さ：" + b.length + "字（500字以上がおすすめ）"],
     [(b.match(/^■/gm) || []).length >= 2, "見出し（■）が2つ以上ある（記事の組み立てが伝わる）"],
-    [/menu\.html|reserve\.html/.test(b), "料金・メニュー・予約のページへのリンクがある"],
+    [/menu(_food)?\.html|reserve\.html/.test(b), "料金・メニュー・予約のページへのリンクがある"],
     [!!($("blogPhoto") && $("blogPhoto").files.length), "写真をつけている（ブログ一覧で目立ち、画像検索にも出ます）"]
   ];
   const ok = items.filter(x => x[0]).length;
