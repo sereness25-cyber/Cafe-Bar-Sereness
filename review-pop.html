@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>口コミのお願いPOP｜セレネス</title>
+<style>
+  :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
+  * { box-sizing:border-box; }
+  html, body { max-width:100%; overflow-x:hidden; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; }
+  header { background:var(--cocoa); color:#FFF7EE; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:17px; }
+  header a { color:#EBCB92; font-size:13px; text-decoration:none; }
+  .ctl { max-width:760px; margin:0 auto; padding:12px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .box h2 { margin:0 0 6px; font-size:14px; color:var(--accent); }
+  .hint { font-size:12px; color:var(--muted); margin:4px 0 0; line-height:1.6; }
+  input[type=url] { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-size:16px; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { padding:7px 12px; border:1px solid var(--cocoa); border-radius:999px; background:#fff; color:var(--cocoa); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .seg button.on { background:var(--cocoa); color:#FFF7EE; }
+  .print { width:100%; padding:12px; border:none; border-radius:999px; background:var(--cocoa); color:#FFF7EE; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .sheet { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:0 12px 24px; }
+  /* POP（A6・はがき 105×148mm） */
+  .pop { width:105mm; height:148mm; position:relative; overflow:hidden; border-radius:3mm; box-shadow:0 4px 14px rgba(60,35,20,.18);
+         background:radial-gradient(circle at 50% 25%, #7A6158 0%, #5E4A42 55%, #4E3E37 100%); color:#FFF7EE; text-align:center; padding:9mm 8mm 7mm; display:flex; flex-direction:column; align-items:center; font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; }
+  .pop.light { background:linear-gradient(#FFF9F1,#F3E6D6); color:#4A3226; }
+  .pop .frame { position:absolute; inset:4mm; border:0.5mm solid rgba(220,197,144,.75); border-radius:2mm; pointer-events:none; }
+  .pop .en { font-family:Georgia,serif; font-style:italic; color:#EBCB92; font-size:4.2mm; letter-spacing:.05em; }
+  .pop.light .en { color:#B98543; }
+  .pop h3 { margin:2mm 0 3mm; font-size:6.2mm; line-height:1.45; font-weight:700; letter-spacing:.03em; }
+  .pop p { margin:0; font-size:3.6mm; line-height:1.75; }
+  .pop .qr { margin:4mm auto 2mm; width:34mm; height:34mm; background:#fff; border-radius:2mm; padding:2mm; display:flex; align-items:center; justify-content:center; }
+  .pop .qr img, .pop .qr svg { width:100%; height:100%; display:block; }
+  .pop .qr .none { color:#B9564A; font-family:sans-serif; font-size:3mm; line-height:1.5; }
+  .pop .qrcap { font-size:3.2mm; color:#EBCB92; font-family:sans-serif; font-weight:700; }
+  .pop.light .qrcap { color:#A0652B; }
+  .pop .shop { margin-top:auto; font-family:Georgia,serif; font-style:italic; font-size:4mm; color:#EBCB92; }
+  .pop.light .shop { color:#B98543; }
+  .pop .sub { font-size:2.8mm; opacity:.8; font-family:sans-serif; margin-top:.5mm; }
+  @media print {
+    @page { size:A4 portrait; margin:0; }
+    html, body { margin:0; background:#fff; }
+    header, .ctl { display:none !important; }
+    .sheet { padding:0; gap:0; width:210mm; display:grid; grid-template-columns:105mm 105mm; }
+    .pop { box-shadow:none; border-radius:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; break-inside:avoid; outline:0.2mm dashed rgba(150,150,150,.6); outline-offset:-0.1mm; }
+    .pop + .pop:nth-child(4n+1) { break-before:page; }
+  }
+</style>
+</head>
+<body>
+<header><h1>口コミのお願いPOP</h1><a href="post-tool.html">投稿ツールへ →</a></header>
+<div class="ctl">
+  <div class="box">
+    <h2>1. 口コミの依頼リンクを貼る</h2>
+    <input type="url" id="url" placeholder="https://g.page/r/…/review">
+    <p class="hint">ビジネスプロフィールの「レビューを依頼」（またはクチコミを増やす）で出てくるリンクです。貼ると、下のPOPにQRコードが入ります。この端末に保存されます。</p>
+  </div>
+  <div class="box">
+    <h2>2. 文と色をえらぶ</h2>
+    <div class="seg" id="textSel"><button data-v="a" class="on">やわらかめ</button><button data-v="b">短め</button><button data-v="c">はじめての方へ</button></div>
+    <div class="seg" id="colorSel" style="margin-top:8px"><button data-v="dark" class="on">ココア</button><button data-v="light">クリーム</button></div>
+    <div class="seg" id="countSel" style="margin-top:8px"><button data-v="1">1枚</button><button data-v="4" class="on">A4に4枚</button></div>
+  </div>
+  <button class="print" id="printBtn">🖨 印刷する（A4）</button>
+  <p class="hint" style="text-align:center">A6（はがきサイズ）。A4に4枚ならべて印刷して、線で切ってください。</p>
+</div>
+<div class="sheet" id="sheet"></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+const TEXTS = {
+  a: { en: "Thank you", h: "ご来店<br>ありがとうございます", p: "今日の時間が、ほっとひと息に<br>なっていたら嬉しいです。<br>よかったら、Googleマップに<br>ひとこと感想をお聞かせください。", cap: "▲ QRコードから書けます", sub: "いただいた声は、スタッフみんなで読んでいます🌙" },
+  b: { en: "Review", h: "あなたの「よかった」を<br>次のお客さんに", p: "Googleマップに<br>ひとこと残していただけると<br>とても励みになります☺️", cap: "▲ Googleの口コミはこちら", sub: "" },
+  c: { en: "For next guests", h: "「どんなお店だろう？」", p: "はじめての方は、口コミを見て<br>来てくださいます。<br>よかったら、今日の感想を<br>Googleマップに残していただけませんか？☕️", cap: "▲ QRコードから書けます", sub: "" }
+};
+let st = { text: "a", color: "dark", count: 4, url: "" };
+try { Object.assign(st, JSON.parse(localStorage.getItem("reviewPop") || "{}")); } catch (e) {}
+const $ = id => document.getElementById(id);
+function qrSvg(url) {
+  try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  catch (e) { return ""; }
+}
+function render() {
+  try { localStorage.setItem("reviewPop", JSON.stringify(st)); } catch (e) {}
+  const t = TEXTS[st.text], ok = /^https?:\/\//.test(st.url);
+  const qr = ok ? qrSvg(st.url) : '<div class="none">ここに<br>QRコード<br>（上にリンクを貼る）</div>';
+  const one = '<div class="pop ' + (st.color === "light" ? "light" : "") + '"><div class="frame"></div><div class="en">' + t.en + "</div><h3>" + t.h + "</h3><p>" + t.p + '</p><div class="qr">' + qr + '</div><div class="qrcap">' + t.cap + "</div>" +
+    '<div class="shop">Café &amp; Bar Sereness</div>' + (t.sub ? '<div class="sub">' + t.sub + "</div>" : "") + "</div>";
+  $("sheet").innerHTML = one.repeat(st.count);
+  document.querySelectorAll("#textSel button").forEach(b => b.classList.toggle("on", b.dataset.v === st.text));
+  document.querySelectorAll("#colorSel button").forEach(b => b.classList.toggle("on", b.dataset.v === st.color));
+  document.querySelectorAll("#countSel button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === st.count));
+}
+$("url").value = st.url;
+$("url").addEventListener("input", () => { st.url = $("url").value.trim(); render(); });
+$("textSel").onclick = e => { const b = e.target.closest("button"); if (b) { st.text = b.dataset.v; render(); } };
+$("colorSel").onclick = e => { const b = e.target.closest("button"); if (b) { st.color = b.dataset.v; render(); } };
+$("countSel").onclick = e => { const b = e.target.closest("button"); if (b) { st.count = Number(b.dataset.v); render(); } };
+$("printBtn").onclick = () => { if (!/^https?:\/\//.test(st.url) && !confirm("QRコードのリンクがまだ入っていません。このまま印刷しますか？")) return; window.print(); };
+render();
+</script>
+</body>
+</html>
