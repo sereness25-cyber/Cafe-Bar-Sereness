@@ -183,6 +183,12 @@
   .tplBar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px; padding:4px 8px; border-radius:8px; background:#FFF3E2; font-size:11.5px; color:#8A5A2B; }
   .tplBar[hidden] { display:none; }
   .tplBar button { padding:3px 10px; border:1px solid #C9A468; border-radius:999px; background:#fff; color:#8A5A2B; font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  #gbpLink { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#F4F7FD; }
+  #gbpLink .gbpBtn { font-size:13px; color:var(--text); }
+  #gbpLink .gbpBtn b { display:inline-block; padding:1px 10px; border-radius:999px; background:#4285F4; color:#fff; font-size:12.5px; }
+  #gbpLink .gbpUrl { flex:1 1 100%; font-size:11.5px; color:var(--muted); word-break:break-all; }
+  #gbpLink .gbpWhy { flex:1 1 100%; font-size:11.5px; color:var(--muted); }
+  #gbpLink .btn { padding:4px 10px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -787,7 +793,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261212"></script>
+<script src="post-tool-extras.js?v=20261213"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

@@ -807,6 +807,17 @@ render = function () {
   seoCheck();
   const o = build(current), x = reelAndStory(current, o);
   if ($("gbpPhoto")) $("gbpPhoto").textContent = "写真のおすすめ：" + (GBP_PHOTO[current] || GBP_PHOTO.free);
+  // Googleの投稿のボタン：話題・切り口に合わせて「予約」「今すぐ電話」「詳細」を出し分ける
+  (function () {
+    const link = o.gbpLink || SITE, v = ANGLES[current] ? angleOf(current) : -1;
+    let btn, url = link, why;
+    if (/reserve\.html$/.test(link)) { btn = "予約"; why = "予約のページに進めます"; }
+    else if (current === "notice" && v >= 0 && v <= 2) { btn = "今すぐ電話"; url = ""; why = "営業日のお知らせを見た人が、そのまま電話できます"; }
+    else { btn = "詳細"; why = /menu_food/.test(link) ? "メニューのページに進めます" : /menu\.html/.test(link) ? "料金のページに進めます" : /events/.test(link) ? "イベントのページに進めます" : "ホームページに進めます"; }
+    $("gbpLink").innerHTML = '<span class="gbpBtn">ボタン：<b>' + btn + "</b></span>" + (url ? '<span class="gbpUrl">' + url + '</span><button type="button" class="btn" id="gbpUrlCopy">URLをコピー</button>' : '<span class="gbpUrl">URLはいりません（プロフィールの電話番号にかかります）</span>') + '<span class="gbpWhy">' + why + "</span>";
+    const cp = $("gbpUrlCopy");
+    if (cp) cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("URLをコピーしました"), () => prompt("このURLをコピーしてください", url)); };
+  })();
   $("igSeg").style.display = x ? "" : "none"; if (!x) { $("igPost").hidden = false; $("igReel").hidden = true; $("igStory").hidden = true; }
   if (x) { $("reelBody").value = x.reel; $("storyBody").value = x.story; $("formatLabel").textContent = "おすすめの形：" + x.format; }
   document.querySelectorAll("#imgKinds button").forEach(b => b.classList.toggle("on", b.dataset.kind === IMG_FOR[current]));
