@@ -807,16 +807,38 @@ render = function () {
   seoCheck();
   const o = build(current), x = reelAndStory(current, o);
   if ($("gbpPhoto")) $("gbpPhoto").textContent = "写真のおすすめ：" + (GBP_PHOTO[current] || GBP_PHOTO.free);
-  // Googleの投稿のボタン：話題・切り口に合わせて「予約」「今すぐ電話」「詳細」を出し分ける
+  // Googleの投稿のボタン：話題・切り口に合わせて「おすすめ」と「ほかの候補」を出す（つけられるのは1つ）
   (function () {
     const link = o.gbpLink || SITE, v = ANGLES[current] ? angleOf(current) : -1;
-    let btn, url = link, why;
-    if (/reserve\.html$/.test(link)) { btn = "予約"; why = "予約のページに進めます"; }
-    else if (current === "notice" && v >= 0 && v <= 2) { btn = "今すぐ電話"; url = ""; why = "営業日のお知らせを見た人が、そのまま電話できます"; }
-    else { btn = "詳細"; why = /menu_food/.test(link) ? "メニューのページに進めます" : /menu\.html/.test(link) ? "料金のページに進めます" : /events/.test(link) ? "イベントのページに進めます" : "ホームページに進めます"; }
-    $("gbpLink").innerHTML = '<span class="gbpBtn">ボタン：<b>' + btn + "</b></span>" + (url ? '<span class="gbpUrl">' + url + '</span><button type="button" class="btn" id="gbpUrlCopy">URLをコピー</button>' : '<span class="gbpUrl">URLはいりません（プロフィールの電話番号にかかります）</span>') + '<span class="gbpWhy">' + why + "</span>";
-    const cp = $("gbpUrlCopy");
-    if (cp) cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("URLをコピーしました"), () => prompt("このURLをコピーしてください", url)); };
+    const B = {
+      reserve: { btn: "予約", url: SITE + "reserve.html", why: "WEB予約のページに進めます" },
+      call:    { btn: "今すぐ電話", url: "", why: "プロフィールの電話番号にかかります" },
+      price:   { btn: "詳細", url: SITE + "menu.html", why: "料金のページに進めます" },
+      menu:    { btn: "詳細", url: SITE + "menu_food.html", why: "メニューのページに進めます" },
+      events:  { btn: "詳細", url: SITE + "events.html", why: "イベントのページに進めます" },
+      top:     { btn: "詳細", url: SITE, why: "ホームページに進めます" }
+    };
+    const byLink = l => /reserve\.html$/.test(l) ? "reserve" : /menu_food/.test(l) ? "menu" : /menu\.html/.test(l) ? "price" : /events/.test(l) ? "events" : "top";
+    let rec = (current === "notice" && v >= 0 && v <= 2) ? "call" : byLink(link);
+    const others = {
+      price:  ["reserve", "call", "menu"],
+      sweets: ["call", "reserve", "price"],
+      style:  ["reserve", "call", "top"],
+      notice: ["reserve", "top", "call"],
+      free:   ["reserve", "call", "price"]
+    }[current] || ["reserve", "call", "top"];
+    const list = [rec].concat(others.filter(k => k !== rec)).slice(0, 3);
+    const note = { call: { sweets: "（限定スイーツのお取り置きの電話に）", notice: "", price: "（料金の問い合わせに）", style: "（当日の空き状況の問い合わせに）" } };
+    $("gbpLink").innerHTML = '<p class="gbpHead">ボタン（1つ選んで追加）</p>' + list.map((k, i) => {
+      const x = B[k], extra = (note[k] && note[k][current]) || "";
+      return '<div class="gbpOpt' + (i === 0 ? " rec" : "") + '"><div class="gbpTop">' + (i === 0 ? '<span class="gbpRec">おすすめ</span>' : '<span class="gbpAlt">ほかの候補</span>') +
+        '<b class="gbpB">' + x.btn + '</b><span class="gbpWhy">' + x.why + extra + "</span></div>" +
+        (x.url ? '<div class="gbpUrlRow"><span class="gbpUrl">' + x.url + '</span><button type="button" class="btn" data-gurl="' + x.url + '">URLをコピー</button></div>' : '<div class="gbpUrlRow"><span class="gbpUrl">URLはいりません</span></div>') + "</div>";
+    }).join("");
+    $("gbpLink").querySelectorAll("[data-gurl]").forEach(bt => bt.onclick = () => {
+      const u = bt.dataset.gurl;
+      (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("URLをコピーしました"), () => prompt("このURLをコピーしてください", u));
+    });
   })();
   $("igSeg").style.display = x ? "" : "none"; if (!x) { $("igPost").hidden = false; $("igReel").hidden = true; $("igStory").hidden = true; }
   if (x) { $("reelBody").value = x.reel; $("storyBody").value = x.story; $("formatLabel").textContent = "おすすめの形：" + x.format; }
