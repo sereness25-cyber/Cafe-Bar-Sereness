@@ -170,6 +170,16 @@
   .sBtns button { width:30px; height:30px; font-size:13px; }
   .sMemo { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
   .sItem:active .sMemo, .sItem:hover .sMemo { -webkit-line-clamp:unset; }
+  /* 画像を1枚ずつ保存 */
+  .imgCell { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .imgCell img { -webkit-touch-callout:default; -webkit-user-select:none; user-select:none; }
+  .imgSave { padding:5px 2px; border:1px solid var(--cocoa); border-radius:999px; background:#fff; color:var(--cocoa); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* iPhone で横に動かないように：横向きの指の動きを止める（表の横スクロールはそのまま使える）・日付や時間の入力欄が幅を広げないように */
+  html, body { touch-action:pan-y pinch-zoom; }
+  .recWrap { touch-action:pan-x pan-y; }
+  input[type=date], input[type=time], input[type=month], select { -webkit-appearance:none; appearance:none; min-width:0; max-width:100%; display:block; }
+  select { background-image:linear-gradient(45deg,transparent 50%,#8A6A55 50%),linear-gradient(135deg,#8A6A55 50%,transparent 50%); background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%; background-size:5px 5px; background-repeat:no-repeat; padding-right:22px !important; }
+  #blogType { display:inline-block; }
 </style>
 </head>
 <body>
@@ -481,11 +491,11 @@ function buildBase(id) {
   if (id === "price") {
     const plans = "■ カフェプラン（お酒なし）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です";
     return [
-      { title: "秋田市大町の夜カフェ｜はじめてでも安心な料金のご案内",
+      { title: "秋田市川反の夜カフェ｜はじめてでも安心な料金のご案内",
         blog: hi + "「夜カフェって、いくらくらいかかるの？」\nはじめての方からよくいただく質問に、お答えします☕️\n\n" + plans + "\n\nどのプランでも、カラオケやボードゲーム、ダーツを楽しめます🎤🎲\n\nお酒を飲まない方も、おひとり様も大歓迎です。\nコーヒーやスイーツで、ゆっくりしていってくださいね🌙" + foot,
         gbp: "はじめての方へ、料金のご案内です☕️\n女性はソフトドリンク飲み放題が" + fem + "。\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から気軽にどうぞ。",
         gbpLink: SITE + "menu.html",
-        ig: "秋田市大町の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ カフェプラン\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題",
+        ig: "秋田市川反の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ カフェプラン\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題",
         photo: "料金まとめの画像（5枚）を投稿して、プロフィールに固定" },
       { title: "女性は時間無制限550円｜秋田の夜カフェの料金と過ごし方",
         blog: hi + "「お酒は飲まないけど、夜にゆっくりおしゃべりしたい」\nそんな女性のお客様に、カフェプランが人気です☕️\n\n■ 女性のソフトドリンク飲み放題\n" + S.cafe.softFemale + "\n時間を気にせず、好きなだけゆっくりしていってください。\n\n■ こんな過ごし方がおすすめ\n・仕事帰りに、コーヒーとスイーツでひと息\n・友だちと、夜カフェで女子会\n・ひとりで、のんびり読書や考えごと\n\nお酒を飲みたい日は、バープラン（女性 " + S.bar.female + "）もあります🍸" + foot,
@@ -493,13 +503,13 @@ function buildBase(id) {
         gbpLink: SITE + "menu.html",
         ig: "女性は、時間無制限で550円☕️\n\nソフトドリンク飲み放題で、\n時間を気にせずのんびり過ごせます🌙\n\n仕事帰りのひと息にも、\n友だちとの夜カフェ女子会にも。\n\n" + S.tags + " #秋田女子会 #おひとり様カフェ",
         photo: "ソフトドリンクのグラスとスイーツ、女性の手元（顔なしでOK）" },
-      { title: "男性は30分330円から｜仕事帰りに寄れる秋田市大町の夜カフェ",
+      { title: "男性は30分330円から｜仕事帰りに寄れる秋田市川反の夜カフェ",
         blog: hi + "「仕事帰りに、少しだけ寄り道したい」\nそんな男性のお客様には、ワンドリンク制がおすすめです☕️\n\n■ ワンドリンク制（男性）\n" + S.cafe.oneDrinkMale + "\nコーヒー1杯で、30分だけほっとひと息。\n\n■ ゆっくりしたい日は\n・ソフトドリンク飲み放題 " + S.cafe.softMale + "\n・お酒の飲み放題 " + S.bar.male + "\n※" + S.extend + "です\n\nおひとりでも、お気軽にどうぞ🌙" + foot,
         gbp: "仕事帰りに、30分だけ寄り道☕️\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）で気軽に立ち寄れます。",
         gbpLink: SITE + "menu.html",
         ig: "仕事帰りに、30分だけ。☕️\n\n男性はワンドリンク制\n" + S.cafe.oneDrinkMale + "\n\nコーヒー1杯で、ほっとひと息。\nもう少しいたくなったら、飲み放題プランもあります🍸\n\n" + S.tags + " #仕事帰り",
         photo: "ロゴ入りのコーヒーカップと、カウンター席" },
-      { title: "90分でこんなに楽しめる｜秋田市大町の夜カフェの過ごし方と料金",
+      { title: "90分でこんなに楽しめる｜秋田市川反の夜カフェの過ごし方と料金",
         blog: hi + "飲み放題プランの90分で、どんなことができるかご紹介します⏰\n\n■ はじめの30分\nドリンクを選んで、ほっとひと息☕️🍸\n\n■ 次の30分\nボードゲームやダーツで、ゆるっと遊ぶ🎲🎯\n\n■ 最後の30分\nカラオケで1曲、またはおしゃべりでのんびり🎤\n\n■ 料金（90分）\n・ソフトドリンク飲み放題 男性 " + S.cafe.softMale + "\n・お酒の飲み放題 男性 " + S.bar.male + "\n※女性はどちらも時間無制限です\n※" + S.extend + "です" + foot,
         gbp: "90分で、飲んで・遊んで・歌える夜カフェです⏰\nソフトドリンク飲み放題は男性" + S.cafe.softMale + "、女性は時間無制限" + S.cafe.softFemale.replace("時間無制限 ", "") + "。",
         gbpLink: SITE + "menu.html",
@@ -525,31 +535,31 @@ function buildBase(id) {
     const reco = picks.length ? picks : limited.concat(sand).slice(0, 3);
     const lim = limited.length ? limited : sand;
     return [
-      { title: "夜に食べたいフルーツサンドとスイーツ｜秋田市大町の夜カフェ",
+      { title: "夜に食べたいフルーツサンドとスイーツ｜秋田市川反の夜カフェ",
         blog: hi + "夜になると、甘いものが食べたくなりませんか？🍓\nセレネスでは、夜でも楽しめるスイーツをご用意しています。" + sec("フルーツサンド", sand) + sec("スイーツ", sweets) + "\n\nあたたかい" + coffeeLine() + "と一緒に、\n夜のスイーツタイムをどうぞ☕️",
         gbp: "夜でもスイーツを楽しめます🍓\n" + short(sand.concat(sweets)),
         gbpLink: SITE + "menu_food.html",
         ig: "夜に食べる、ご褒美スイーツ🍓\n\n" + list(sand.concat(sweets)) + "\n\nあたたかいコーヒーと一緒に、\n今日一日の自分をねぎらう時間を☕️\n\n" + S.tags + " #秋田スイーツ #フルーツサンド",
         photo: "フルーツサンドの断面のアップ（斜め上から・暖かい照明で）" },
-      { title: "今だけの限定スイーツ｜秋田市大町の夜カフェ",
+      { title: "今だけの限定スイーツ｜秋田市川反の夜カフェ",
         blog: hi + "今だけ・数量限定のスイーツをご紹介します✨" + sec("限定メニュー", lim) + "\n\n数に限りがあるので、なくなり次第終了です。\nお取り置きは、お電話・Instagram・LINEでも承っています。\n📞 " + S.tel + foot,
         gbp: "今だけの限定スイーツ✨\n" + short(lim) + "\nなくなり次第終了です。",
         gbpLink: SITE + "menu_food.html",
         ig: "今だけの限定スイーツ✨\n\n" + list(lim) + "\n\nなくなり次第、終了です。\nお取り置きはDMでも🙆\n\n" + S.tags + " #秋田スイーツ #数量限定",
         photo: "限定スイーツのアップ＋「数量限定」の文字（ストーリーズにも）" },
-      { title: "夕食後の小腹に、焼きたてホットサンド｜秋田市大町の夜カフェ",
+      { title: "夕食後の小腹に、焼きたてホットサンド｜秋田市川反の夜カフェ",
         blog: hi + "「夜、ちょっとだけお腹がすいた」\nそんなときは、焼きたてのホットサンドはいかがですか？🥪" + sec("焼きたてホットサンド", hot) + sec("軽食", food) + "\n\n夕食後の小腹にも、お酒のおともにもぴったりです。",
         gbp: "焼きたてのホットサンド、あります🥪\n" + short(hot),
         gbpLink: SITE + "menu_food.html",
         ig: "焼きたて、ザクッ🥪\n\n" + list(hot.concat(food)) + "\n\n夕食後の小腹にちょうどいい軽食です☕️\n\n" + S.tags + " #ホットサンド #秋田グルメ",
         photo: "リール：ホットサンドを切る瞬間・チーズや卵のアップ" },
-      { title: "コーヒーとスイーツの、おすすめの組み合わせ｜秋田市大町の夜カフェ",
+      { title: "コーヒーとスイーツの、おすすめの組み合わせ｜秋田市川反の夜カフェ",
         blog: hi + "スイーツと一緒に飲みたい、おすすめの組み合わせをご紹介します☕️🍓\n\n" + (sand[0] ? "■ " + sand[0].name + " × " + (coffee[0] ? coffee[0].name : "コーヒー") + "\n甘いクリームに、すっきりしたコーヒーがよく合います。\n\n" : "") + (sweets[0] ? "■ " + sweets[0].name + " × " + (coffee[1] ? coffee[1].name : "カフェオレ") + "\nやさしい甘さ同士で、ほっとする組み合わせです。\n\n" : "") + "あなたのお気に入りの組み合わせも、ぜひ見つけてください☺️" + sec("コーヒー", coffee),
         gbp: "スイーツとコーヒーの組み合わせ、試してみませんか？☕️🍓\n" + short(coffee),
         gbpLink: SITE + "menu_food.html",
         ig: "スイーツ × コーヒー☕️🍓\n\n" + (sand[0] ? sand[0].name + " × " + (coffee[0] ? coffee[0].name : "コーヒー") + "\n" : "") + (sweets[0] ? sweets[0].name + " × " + (coffee[1] ? coffee[1].name : "カフェオレ") + "\n" : "") + "\nあなたのお気に入りの組み合わせは？☺️\n\n" + S.tags + " #カフェ好きな人と繋がりたい",
         photo: "スイーツとコーヒーを並べた写真（真上から）" },
-      { title: "お酒のおともに、気軽な軽食｜秋田市大町の夜カフェ",
+      { title: "お酒のおともに、気軽な軽食｜秋田市川反の夜カフェ",
         blog: hi + "お酒と一緒に楽しめる、気軽な軽食をご紹介します🍸" + sec("おすすめの軽食", food.concat(hot).slice(0, 6)) + "\n\nハイボールやサワーと一緒に、つまみながらゆっくりどうぞ。\nもちろん、ソフトドリンクとの組み合わせもおすすめです☕️",
         gbp: "お酒のおともに、気軽な軽食をどうぞ🍸\n" + short(food),
         gbpLink: SITE + "menu_food.html",
@@ -565,37 +575,37 @@ function buildBase(id) {
   }
 
   if (id === "style") return [
-    { title: "ひとりでも入りやすい夜カフェ｜秋田市大町でゆっくり過ごす夜",
+    { title: "ひとりでも入りやすい夜カフェ｜秋田市川反でゆっくり過ごす夜",
       blog: hi + "「ひとりでカフェやバーに入るのは、ちょっと緊張する」\nそんな方にこそ、セレネスに来てほしいと思っています☕️\n\n■ ひとりでの過ごし方\n・" + coffeeLine() + "とスイーツで、ほっとひと息\n・カウンターで、マスターとおしゃべり\n・気が向いたら、ほかのお客さんとボードゲーム\n\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）、女性はソフトドリンク飲み放題が" + fem + "です。" + foot,
       gbp: "ひとりでも入りやすい夜カフェです☕️\nカウンターでおしゃべりも、のんびり過ごすのも自由です。",
       gbpLink: SITE,
       ig: "ひとりの夜も、ここなら大丈夫。☕️\n\nコーヒーとスイーツで、ほっとひと息。\nカウンターでおしゃべりするのも、\nのんびり過ごすのも、自由です🌙\n\n" + S.tags + " #おひとり様カフェ",
       photo: "カウンター席とコーヒー、灯り（人がいない時間に）" },
-    { title: "女子会・グループにおすすめ｜秋田市大町の夜カフェ",
+    { title: "女子会・グループにおすすめ｜秋田市川反の夜カフェ",
       blog: hi + "友だちとの集まりや女子会に、セレネスを使ってみませんか？🥂\n\n■ おすすめの理由\n・お酒を飲む人と飲まない人が、一緒に楽しめる\n・女性はソフトドリンク飲み放題が" + fem + "\n・カラオケやボードゲームで、自然と盛り上がれる\n・フルーツサンドなどのスイーツもあります🍓\n\n誕生日会や二次会、貸切のご相談も承っています。\n📞 " + S.tel + foot,
       gbp: "女子会・グループのご予約受付中です🥂\nお酒を飲む人も飲まない人も一緒に楽しめます。",
       gbpLink: SITE + "reserve.html",
       ig: "女子会するなら、夜カフェで🥂\n\nお酒を飲む人も、飲まない人も一緒に。\nスイーツをつまみながら、\nカラオケやボードゲームで盛り上がれます🎤🎲\n\n" + S.tags + " #秋田女子会",
       photo: "グループでテーブルを囲む様子（手元やグラス中心で）" },
-    { title: "ボードゲームもカラオケも｜秋田市大町の遊べる夜カフェ",
+    { title: "ボードゲームもカラオケも｜秋田市川反の遊べる夜カフェ",
       blog: hi + "セレネスは、カフェで過ごしながら遊べるお店です🎲\n\n■ 料金の中で楽しめること\n・ボードゲーム 遊び放題\n・カラオケ 歌い放題\n・ダーツ\n・スポーツ観戦\n※テレビゲームは30分100円です\n\n初めて会う人同士でも、ゲームを通して自然と打ち解けられます☺️" + foot,
       gbp: "ボードゲーム・カラオケ・ダーツが楽しめる夜カフェです🎲\n初めて会う人同士でも、自然と打ち解けられます。",
       gbpLink: SITE,
       ig: "カフェで、遊ぶ夜。🎲🎤\n\nボードゲーム遊び放題\nカラオケ歌い放題\nダーツもできます🎯\n\n" + S.tags + " #ボードゲームカフェ #秋田カラオケ",
       photo: "リール：サイコロを振る・笑う手元・マイクのアップ" },
-    { title: "仕事帰りに、ちょっと寄り道｜秋田市大町の夜カフェ",
+    { title: "仕事帰りに、ちょっと寄り道｜秋田市川反の夜カフェ",
       blog: hi + "「まっすぐ帰るのは、なんだかもったいない」\nそんな夜は、セレネスで少しだけ寄り道しませんか？🌙\n\n19時から開いているので、仕事帰りにちょうどいい時間です。\n" + coffeeLine() + "で、今日一日をリセット☕️\n\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）なので、30分だけの寄り道も気軽にどうぞ。" + foot,
       gbp: "仕事帰りに、ちょっと寄り道🌙\n19時から開いています。コーヒー1杯で、今日一日をリセット☕️",
       gbpLink: SITE,
       ig: "まっすぐ帰るのは、もったいない夜に。🌙\n\n仕事帰りに、ちょっと寄り道☕️\n19時から開いています。\n\n" + S.tags + " #仕事帰り #寄り道",
       photo: "入口や看板の灯り、夜の街の雰囲気" },
-    { title: "誕生日会・お祝いに｜秋田市大町の夜カフェ",
+    { title: "誕生日会・お祝いに｜秋田市川反の夜カフェ",
       blog: hi + "誕生日や記念日のお祝いに、セレネスを使ってみませんか？🎂\n\n・カラオケでお祝いの歌を🎤\n・みんなでボードゲームで盛り上がる🎲\n・お酒を飲む人も、飲まない人も一緒に🥂☕️\n\nケーキの持ち込みや、貸切のご相談もお気軽にどうぞ。\n📞 " + S.tel + foot,
       gbp: "誕生日会・お祝いのご予約を承っています🎂\nカラオケやボードゲームで、みんなで盛り上がれます。",
       gbpLink: SITE + "reserve.html",
       ig: "誕生日のお祝いは、セレネスで🎂\n\nカラオケでハッピーバースデー🎤\nボードゲームでわいわい🎲\n\n貸切のご相談もDMへ📩\n\n" + S.tags + " #誕生日会 #秋田誕生日",
       photo: "ケーキやグラスで乾杯する手元（お客さんの許可を取って）" },
-    { title: "スポーツ観戦もできる夜カフェ｜秋田市大町",
+    { title: "スポーツ観戦もできる夜カフェ｜秋田市川反",
       blog: hi + "好きなチームの試合を、みんなで観て応援しませんか？📺\n\nセレネスでは、Jリーグや野球、日本代表の試合などを観戦できます⚽️⚾️\n勝った夜は乾杯、悔しい夜は語り合いましょう🥂\n\n観たい試合がある日は、お気軽にご連絡ください。\n📞 " + S.tel + foot,
       gbp: "スポーツ観戦もできます📺\n好きなチームの試合を、みんなで応援しましょう⚽️⚾️",
       gbpLink: SITE,
@@ -616,7 +626,7 @@ function buildBase(id) {
         gbpLink: SITE,
         ig: "🗓 営業日のお知らせ\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています☕️\n\n" + S.tags,
         photo: "コーヒーやお店の灯りの写真＋営業日を書いた画像（ストーリーズにも）" },
-      { title: "今月の営業カレンダー｜秋田市大町の夜カフェ",
+      { title: "今月の営業カレンダー｜秋田市川反の夜カフェ",
         blog: hi + "今月の営業カレンダーをお知らせします🗓\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています。\n最新の営業日は、ホームページのカレンダーでご確認ください。" + foot,
         gbp: "今月の営業カレンダーです🗓\n" + spText,
         gbpLink: SITE,
@@ -628,19 +638,19 @@ function buildBase(id) {
         gbpLink: SITE,
         ig: "ご来店前にチェック☕️\n\n" + spText + "\n\n🕖 " + S.hours + "\n📍 " + S.address + "\n\n" + S.tags,
         photo: "建物の入口や、2階への行き方の写真" },
-      { title: "新メニュー・限定メニューのお知らせ｜秋田市大町の夜カフェ",
+      { title: "新メニュー・限定メニューのお知らせ｜秋田市川反の夜カフェ",
         blog: hi + "新しいメニュー・限定メニューのお知らせです✨" + sec("おすすめの新作・限定", lim) + "\n\nなくなり次第終了のものもあります。お早めにどうぞ☺️" + foot,
         gbp: "新メニュー・限定メニューのお知らせ✨\n" + short(lim),
         gbpLink: SITE + "menu_food.html",
         ig: "新メニュー・限定メニュー✨\n\n" + list(lim) + "\n\nぜひ食べに来てください☺️\n\n" + S.tags + " #新メニュー",
         photo: "新メニューのアップ＋「NEW」の文字" },
-      { title: "イベントのお知らせ｜秋田市大町の夜カフェ",
+      { title: "イベントのお知らせ｜秋田市川反の夜カフェ",
         blog: hi + "イベントのお知らせです🎉\n\n" + (events.length ? events.join("\n") : "（ここにイベントの日にちと内容を書く）") + "\n\nくわしくは、ホームページのイベントのページをご覧ください。\nご予約・お問い合わせはお気軽にどうぞ。\n📞 " + S.tel + foot,
         gbp: "イベントのお知らせです🎉\n" + (events.length ? events.join("\n") : "（イベントの日にちと内容）"),
         gbpLink: SITE + "events.html",
         ig: "イベントのお知らせ🎉\n\n" + (events.length ? events.join("\n") : "（イベントの日にちと内容）") + "\n\nご予約はプロフィールのリンク・DMから📩\n\n" + S.tags + " #秋田イベント",
         photo: "イベントの告知画像や、前回の様子" },
-      { title: "お客さまの声｜秋田市大町の夜カフェ",
+      { title: "お客さまの声｜秋田市川反の夜カフェ",
         blog: hi + "うれしいお声をいただきました☺️\n\n「（ここに口コミやお客さまの言葉を入れる）」\n\nいつも本当にありがとうございます。\nこれからも、ほっとひと息つける場所でいられるよう、心を込めてお迎えします☕️\n\nGoogleマップへの口コミも、励みになっています🌙" + foot,
         gbp: "うれしいお声をいただきました☺️\n「（口コミの一文）」\nいつもありがとうございます。",
         gbpLink: SITE,
@@ -652,7 +662,7 @@ function buildBase(id) {
   // 自由に書く
   const t = $("fTitle").value.trim() || "お知らせ", b = $("fBody").value.trim() || "（ここに伝えたいことを書く）";
   return {
-    title: t + "｜秋田市大町の夜カフェ",
+    title: t + "｜秋田市川反の夜カフェ",
     blog: hi + b + "\n\nお酒を飲まない方も、おひとり様も大歓迎です☕️" + foot,
     gbp: b.slice(0, 200),
     gbpLink: SITE,
@@ -768,7 +778,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261208"></script>
+<script src="post-tool-extras.js?v=20261209"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

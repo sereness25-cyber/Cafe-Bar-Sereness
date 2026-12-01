@@ -47,7 +47,7 @@ function reelAndStory(id, o) {
     scenes.push([(2 + i * 3) + "〜" + (5 + i * 3) + "秒", hit ? "「" + hit + "」のアップ（湯気・断面・切る瞬間など）" : shots[(i + 1) % shots.length], l]);
   });
   const end = 2 + lines.length * 3;
-  scenes.push([end + "〜" + (end + 3) + "秒", "お店の灯りを引きで", "秋田市大町の夜カフェ｜19:00〜"]);
+  scenes.push([end + "〜" + (end + 3) + "秒", "お店の灯りを引きで", "秋田市川反の夜カフェ｜19:00〜"]);
   const reel = scenes.map(s => "【" + s[0] + "】\n映すもの：" + s[1] + "\n画面の文字：" + s[2]).join("\n\n") +
     "\n\n※1カットは1〜2秒。音なしでも伝わるように、文字は大きく真ん中に。";
   const story = [
@@ -186,7 +186,7 @@ function slidesMenu() {
   groups.forEach(g => { const need = 104 + g[1].length * 64 + 28; if (used + need > 950 && cur.length) { pages.push(cur); cur = []; used = 0; } cur.push(g); used += need; });
   if (cur.length) pages.push(cur);
   const T = pages.length + 1;
-  let [cv, ctx] = newCanvas(W, H); cover(ctx, W, H, "Food & Sweets", "夜カフェの\nスイーツ＆フード", "秋田市大町｜19:00〜", 1, T); out.push(cv);
+  let [cv, ctx] = newCanvas(W, H); cover(ctx, W, H, "Food & Sweets", "夜カフェの\nスイーツ＆フード", "秋田市川反｜19:00〜", 1, T); out.push(cv);
   pages.forEach((pg, pi) => {
     [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Menu", pi === 0 ? "メニュー" : "メニュー（つづき）", 130);
     pg.forEach(([name, items]) => {
@@ -607,10 +607,19 @@ async function makeImages(kind) {
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (i + 1) + ".png", { type: "image/png" }));
   box.innerHTML = "";
   const grid = document.createElement("div"); grid.className = "imgGrid";
-  files.forEach(f => {
+  // 1枚ずつ保存：スマホは「画像を保存」の画面（写真に入る）、パソコンはダウンロード
+  async function saveOne(f) {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  files.forEach((f, i) => {
     const url = URL.createObjectURL(f);
-    const a = document.createElement("a"); a.href = url; a.download = f.name; a.title = "押すと保存";
-    const im = document.createElement("img"); im.src = url; im.alt = f.name; a.appendChild(im); grid.appendChild(a);
+    const cell = document.createElement("div"); cell.className = "imgCell";
+    const im = document.createElement("img"); im.src = url; im.alt = (i + 1) + "枚目"; cell.appendChild(im);   // 画像を長押し →「写真に追加」でも保存できる
+    const bt = document.createElement("button"); bt.type = "button"; bt.className = "imgSave"; bt.textContent = (files.length > 1 ? (i + 1) + "枚目を" : "") + "保存";
+    bt.onclick = () => saveOne(f); cell.appendChild(bt); grid.appendChild(cell);
   });
   box.appendChild(grid);
   const row = document.createElement("div"); row.className = "row";
@@ -623,7 +632,7 @@ async function makeImages(kind) {
   };
   row.appendChild(save); box.appendChild(row);
   const hint = document.createElement("p"); hint.className = "hint";
-  hint.textContent = "「まとめて保存」→「画像を保存」で写真に入ります（1枚ずつは長押し）。";
+  hint.textContent = "「保存」→「画像を保存」で写真に入ります。画像を長押しして「写真に追加」でも保存できます。";
   box.appendChild(hint);
   if (CAPTIONS[kind]) {
     const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
@@ -692,17 +701,17 @@ function setupRecs() {
 /* ===================== ブログを SEO 向けに整える ===================== */
 // 話題ごとの「狙う検索の言葉」（題名と、本文のはじめに入れる）
 const SEO_KW = {
-  price:  { kw: "秋田 夜カフェ 料金", must: ["秋田", "夜カフェ", "料金|円"], lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」の料金を、はじめての方にもわかりやすくご紹介します。" },
-  sweets: { kw: "秋田 スイーツ 夜",   must: ["秋田", "スイーツ|フード|ホットサンド|軽食|メニュー"],       lead: "秋田市大町で、夜でもスイーツや軽食を楽しめる夜カフェ「Café & Bar Sereness（セレネス）」のメニューをご紹介します。" },
-  style:  { kw: "秋田 夜カフェ",      must: ["秋田", "夜カフェ"],       lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」での過ごし方をご紹介します。お酒を飲まない方も、おひとり様も楽しめるお店です。" },
-  notice: { kw: "秋田 カフェ 営業日", must: ["秋田", "夜カフェ"],           lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」の営業日・営業時間のお知らせです。" },
-  free:   { kw: "秋田 夜カフェ",      must: ["秋田"],                   lead: "秋田市大町の夜カフェ「Café & Bar Sereness（セレネス）」からのお知らせです。" }
+  price:  { kw: "秋田 夜カフェ 料金", must: ["秋田", "夜カフェ", "料金|円"], lead: "秋田市川反の夜カフェ「Café & Bar Sereness（セレネス）」の料金を、はじめての方にもわかりやすくご紹介します。" },
+  sweets: { kw: "秋田 スイーツ 夜",   must: ["秋田", "スイーツ|フード|ホットサンド|軽食|メニュー"],       lead: "秋田市川反で、夜でもスイーツや軽食を楽しめる夜カフェ「Café & Bar Sereness（セレネス）」のメニューをご紹介します。" },
+  style:  { kw: "秋田 夜カフェ",      must: ["秋田", "夜カフェ"],       lead: "秋田市川反の夜カフェ「Café & Bar Sereness（セレネス）」での過ごし方をご紹介します。お酒を飲まない方も、おひとり様も楽しめるお店です。" },
+  notice: { kw: "秋田 カフェ 営業日", must: ["秋田", "夜カフェ"],           lead: "秋田市川反の夜カフェ「Café & Bar Sereness（セレネス）」の営業日・営業時間のお知らせです。" },
+  free:   { kw: "秋田 夜カフェ",      must: ["秋田"],                   lead: "秋田市川反の夜カフェ「Café & Bar Sereness（セレネス）」からのお知らせです。" }
 };
 // SEOのねらい（業態）：カフェ・飲み屋・BAR で、題名や最初の一文の言葉を変える
 const SEO_TYPES = {
-  cafe:    { label: "カフェ",  word: "夜カフェ", place: "秋田市大町の夜カフェ", short: "秋田の夜カフェ", must: "夜カフェ|カフェ",        kw: "秋田 夜カフェ／秋田 カフェ 夜",   genre: "夜カフェ・カフェバー" },
-  izakaya: { label: "飲み屋",  word: "飲み屋",   place: "秋田市大町の飲み屋",   short: "秋田の飲み屋",   must: "飲み屋|居酒屋|飲み放題", kw: "秋田 飲み屋／秋田 飲み放題 安い", genre: "飲み屋・飲み放題のお店" },
-  bar:     { label: "BAR",     word: "バー",     place: "秋田市大町のバー",     short: "秋田のバー",     must: "バー|BAR",               kw: "秋田 バー／秋田 BAR 一人",        genre: "バー（BAR）・カフェバー" }
+  cafe:    { label: "カフェ",  word: "夜カフェ", place: "秋田市川反の夜カフェ", short: "秋田の夜カフェ", must: "夜カフェ|カフェ",        kw: "秋田 夜カフェ／秋田 カフェ 夜",   genre: "夜カフェ・カフェバー" },
+  izakaya: { label: "飲み屋",  word: "飲み屋",   place: "秋田市川反の飲み屋",   short: "秋田の飲み屋",   must: "飲み屋|居酒屋|飲み放題", kw: "秋田 飲み屋／秋田 飲み放題 安い", genre: "飲み屋・飲み放題のお店" },
+  bar:     { label: "BAR",     word: "バー",     place: "秋田市川反のバー",     short: "秋田のバー",     must: "バー|BAR",               kw: "秋田 バー／秋田 BAR 一人",        genre: "バー（BAR）・カフェバー" }
 };
 let seoType = "cafe";
 try { seoType = localStorage.getItem("postTool_seoType") || "cafe"; } catch (e) {}
@@ -712,13 +721,14 @@ function T() { return SEO_TYPES[seoType]; }
 function seoTitle(t, id) {
   let x = String(t);
   const ty = T();
-  if (seoType !== "cafe") x = x.replace(/秋田市大町の夜カフェ/g, ty.place).replace(/秋田の夜カフェ/g, ty.short).replace(/夜カフェ/g, ty.word);
+  if (seoType !== "cafe") x = x.replace(/秋田市川反の夜カフェ/g, ty.place).replace(/秋田の夜カフェ/g, ty.short).replace(/夜カフェ/g, ty.word);
   if (!/秋田/.test(x)) x = x.replace(/｜Café & Bar Sereness$/, "") + "｜" + ty.place;
-  else if (x.indexOf(ty.word) < 0) x = x.replace(/｜秋田市大町$/, "") + (x.length + ty.word.length < 38 ? "｜" + ty.place : "");
+  else if (x.indexOf(ty.word) < 0) x = x.replace(/｜秋田市川反$/, "") + (x.length + ty.word.length < 38 ? "｜" + ty.place : "");
   return x;
 }
 function seoBody(body, id, title) {
-  const S = SHOP, ty = T(), main = String(title || "").split("｜")[0].trim();
+  const S = SHOP, ty = T(), parts = String(title || "").split("｜").map(x => x.trim()).filter(Boolean);
+  const main = parts.find(x => !/^秋田(市川反)?の/.test(x)) || parts[0] || "";
   let b = String(body);
   // はじめのあいさつを、検索の説明文になる「どこの・何の店か・何の記事か」の一文に
   const lead = ty.place + "「Café & Bar Sereness（セレネス）」です。" + (main ? "今回は「" + main + "」をご紹介します。" : "");

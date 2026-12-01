@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>お知らせ｜Café &amp; Bar Sereness（秋田市大町）</title>
-    <meta name="description" content="秋田市大町のCafé & Bar Serenessからのお知らせ。">
+    <title>お知らせ｜Café &amp; Bar Sereness（秋田市川反）</title>
+    <meta name="description" content="秋田市川反のCafé & Bar Serenessからのお知らせ。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Café &amp; Bar Sereness">
-    <meta property="og:title" content="お知らせ｜Café &amp; Bar Sereness（秋田市大町）">
+    <meta property="og:title" content="お知らせ｜Café &amp; Bar Sereness（秋田市川反）">
     <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg">
     <meta property="og:locale" content="ja_JP">
-    <meta property="og:description" content="秋田市大町のCafé & Bar Serenessからのお知らせ。">
+    <meta property="og:description" content="秋田市川反のCafé & Bar Serenessからのお知らせ。">
     <style>
         :root { --primary-bg: #FAFAFA; --text-main: #333333; --accent-color: #A68B5B; }
         body { font-family: "Noto Serif JP", serif; color: var(--text-main); background-color: var(--primary-bg); line-height: 1.8; margin: 0; padding: 0; }
@@ -91,7 +91,7 @@
                 }).join('');
                 
                 shownArticle = true;
-                document.title = `${article.title}｜Café & Bar Sereness（秋田市大町）`;
+                document.title = `${article.title}｜Café & Bar Sereness（秋田市川反）`;
                 const plain = String(article.content || '').replace(/<[^>]*>/g, '').replace(/[■▼]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 110);
                 let md = document.querySelector('meta[name="description"]');
                 if (md) md.setAttribute('content', plain || article.title);
