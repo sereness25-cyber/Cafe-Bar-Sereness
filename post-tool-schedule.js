@@ -119,7 +119,6 @@
         '<div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
         '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
         '<div class="sBtns">' + (x.topic ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
-        (!x.done ? '<button type="button" data-act="cal" aria-label="カレンダーに入れる" title="カレンダーに入れる">📅</button>' : "") +
         '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
     });
     box.innerHTML = html;
