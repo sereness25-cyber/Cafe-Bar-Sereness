@@ -147,15 +147,29 @@
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   // iPhone：予定ファイルを Safari で直接開く →「カレンダーに追加」の画面が出る
   // パソコンなど：ファイルをダウンロード（開くとカレンダーに入る）
-  function openIcs(text, name) {
-    if (isIOS) {
-      const url = "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
-      const w = window.open(url, "_blank");
-      if (!w) location.href = url;
+  // iPhone：予定ファイルをお店の Apps Script に一時保存して、そのURLを Safari で開く →「カレンダーに追加」の画面が出る
+  // パソコンなど：ファイルをダウンロード（開くとカレンダーに入る）
+  const GAS = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+  async function openIcs(text, name) {
+    if (!isIOS) {
+      const file = new File([text], name, { type: "text/calendar" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
       return;
     }
-    const file = new File([text], name, { type: "text/calendar" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    // 押したすぐあとに窓を開いておく（あとから開くと iPhone にブロックされるため）
+    let w = null; try { w = window.open("", "_blank"); } catch (e) {}
+    if (w) { try { w.document.write('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">カレンダーの準備中です…</p>'); } catch (e) {} }
+    if (window.toast) toast("カレンダーの準備中…");
+    try {
+      const r = await fetch(GAS, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ type: "ics_save", ics: text }) });
+      const j = await r.json();
+      if (j.status !== "success" || !j.id) throw new Error(j.message || "ng");
+      const url = GAS + "?ics=" + encodeURIComponent(j.id);
+      if (w) w.location.href = url; else location.href = url;
+    } catch (e) {
+      if (w) try { w.close(); } catch (er) {}
+      alert("カレンダーに入れられませんでした。\n\nお店の Apps Script に「カレンダー連携」のコードが入っていないか、新しいバージョンでデプロイされていない可能性があります。\n（入れ方は、チャットでお送りした手順を見てください）");
+    }
   }
   function exportIcs() {
     const today = ymdS(new Date());
