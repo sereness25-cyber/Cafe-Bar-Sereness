@@ -93,6 +93,7 @@
         '<div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
         '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
         '<div class="sBtns">' + (x.topic ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
+        (!x.done ? '<button type="button" data-act="cal" aria-label="カレンダーに入れる" title="カレンダーに入れる">📅</button>' : "") +
         '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
     });
     box.innerHTML = html;
@@ -143,16 +144,28 @@
     L.push("END:VCALENDAR");
     return L.join("\r\n");
   }
-  async function exportIcs() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // iPhone：予定ファイルを Safari で直接開く →「カレンダーに追加」の画面が出る
+  // パソコンなど：ファイルをダウンロード（開くとカレンダーに入る）
+  function openIcs(text, name) {
+    if (isIOS) {
+      const url = "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
+      const w = window.open(url, "_blank");
+      if (!w) location.href = url;
+      return;
+    }
+    const file = new File([text], name, { type: "text/calendar" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function exportIcs() {
     const today = ymdS(new Date());
     const items = load().filter(x => !x.done && x.date >= today);
     if (!items.length) { alert("これからの予定がありません"); return; }
-    if (!confirm("これからの予定 " + items.length + " 件を、カレンダーに入れます。\n予定の時間（時間がない予定は10:00）に通知が来ます。\n\n※同じ予定をもう一度入れると、カレンダーに2つずつ並ぶことがあります。")) return;
-    const file = new File([icsText(items)], "sereness-schedule.ics", { type: "text/calendar" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "セレネス 配信スケジュール" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
-    }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    if (!confirm("これからの予定 " + items.length + " 件を、カレンダーに入れます。\n予定の時間（時間がない予定は10:00）に通知が来ます。\n\n次の画面で「すべて追加」を押してください。\n※同じ予定をもう一度入れると、2つずつ並ぶことがあります。")) return;
+    openIcs(icsText(items), "sereness-schedule.ics");
+  }
+  function exportOne(x) {
+    openIcs(icsText([x]), "sereness-" + x.date + ".ics");
   }
 
   function openForm(item) {
@@ -195,6 +208,7 @@
       if (act === "done") { x.done = el.checked; save(a); render(); }
       else if (act === "toggle") { x.done = !x.done; save(a); render(); if (window.toast && x.done) toast("おつかれさまです☕️"); }
       else if (act === "edit") openForm(x);
+      else if (act === "cal") exportOne(x);
       else if (act === "del") { if (confirm("「" + x.title + "」を削除しますか？")) { save(a.filter(y => y.id !== id)); render(); } }
       else if (act === "make") {
         if (typeof current !== "undefined" && x.topic) {
