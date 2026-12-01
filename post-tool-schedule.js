@@ -45,9 +45,9 @@
       ["2026-12-21", "", "prep", "撮影：コーヒー・灯り・カウンター（イブのリール用）", "", ""],
       ["2026-12-22", "", "blog", "ブログ：今年もありがとうございました（年末年始の営業）", "", "notice"],
       ["2026-12-22", "", "gbp", "Google：年内は12/30まで・新年は1/4から", "「特別営業時間」に12/31〜1/3も入れる", "notice"],
-      ["2026-12-22", "18:30", "igp", "インスタ：クリスマスの営業日（12/23水も営業・24/25は3時まで）", "クリスマス④（訂正版）", "notice"],
+      ["2026-12-22", "18:30", "igp", "インスタ：クリスマスの営業日（12/23水も営業・24/25は1時まで）", "クリスマス④（訂正版）", "notice"],
       ["2026-12-24", "18:00", "reel", "リール：イブの夜（コーヒー・灯り・スイーツ）", "クリスマス⑤", "style"],
-      ["2026-12-25", "17:00", "story", "ストーリーズ：今夜は3時まで営業", "", "notice"],
+      ["2026-12-25", "17:00", "story", "ストーリーズ：今夜は1時まで営業（クリスマス）", "", "notice"],
       ["2026-12-26", "18:30", "igp", "インスタ：クリスマスのお礼", "クリスマス⑥", "free"],
       ["2026-12-28", "", "gbp", "Google：特別営業時間（12/31〜1/3）を確認", "", ""],
       ["2026-12-29", "18:30", "igp", "インスタ：1月の営業カレンダー", "画像タブ「営業カレンダー 来月」＋一緒に投稿する文", "notice"],
@@ -62,7 +62,7 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return addKaitei(a); } catch (e) {}
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return fixXmasHours(addKaitei(a)); } catch (e) {}
     const a = seed(); save(a); return addKaitei(a);
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
@@ -83,6 +83,15 @@
     { id: "kaitei-st3", date: "2026-12-10", time: "17:00", ch: "story", title: "ストーリーズ：本日から男性のワンドリンク制スタート", memo: "", topic: "price", text: { storyBody: KT_ST_DAY } }
   ];
   // まだ入っていなければ、一度だけ足す（ほかの予定はそのまま。消した予定は戻さない）
+  function fixXmasHours(a) {
+    let ch = false;
+    a.forEach(x => {
+      if (/24\/25は3時まで/.test(x.title)) { x.title = x.title.replace("24/25は3時まで", "24/25は1時まで"); ch = true; }
+      if (x.date === "2026-12-25" && /今夜は3時まで営業/.test(x.title)) { x.title = "ストーリーズ：今夜は1時まで営業（クリスマス）"; ch = true; }
+    });
+    if (ch) save(a);
+    return a;
+  }
   function addKaitei(a) {
     let added = false;
     try { if (localStorage.getItem("postTool_kaiteiAdded")) return a; } catch (e) {}
