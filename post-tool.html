@@ -132,6 +132,14 @@
   .tabs { overflow-x:hidden; }
   main, section, .block, .pane { max-width:100%; min-width:0; }
   .imgGrid img, .photoPv img { max-width:100%; }
+  /* はみ出しを画面のはしで切る（iPhone は body だけでは止まらないため、各部分でも切る） */
+  body > header, body > nav, body > main, body > .nowTopic, main > section, .block, .pane, .row, .themes, .weeks, .imgGrid, .seoBox, .capBox { overflow-x:clip; }
+  @supports not (overflow:clip) { body > main, main > section { overflow:hidden; } }
+  .tabs button { overflow:hidden; text-overflow:clip; }
+  .row > * { max-width:100%; }
+  .toast { max-width:calc(100vw - 32px); white-space:normal; text-align:center; }
+  img, canvas, table { max-width:100%; }
+  .recWrap table { max-width:none; }
 </style>
 </head>
 <body>
