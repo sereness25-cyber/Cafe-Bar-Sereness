@@ -215,8 +215,8 @@
             
             <label>ジャンル</label>
             <select id="timeMode">
-                <option value="drink">ドリンク（Bar PLANS）</option>
-                <option value="cafe">ドリンク（Cafe PLANS）</option>
+                <option value="drink">ドリンク（Bar Plan）</option>
+                <option value="cafe">ドリンク（Cafe Plan）</option>
                 <option value="premium">ドリンク（単品メニュー）</option>
                 <option value="food">フード</option>
                 <option value="sweets">スイーツ</option>
@@ -338,8 +338,8 @@
             <input type="text" id="searchMenu" placeholder="商品名で検索..." oninput="renderMenuList()">
             <select id="filterTime" onchange="renderMenuList()">
                 <option value="all">全ジャンル</option>
-                <option value="drink">ドリンク（Bar PLANS）</option>
-                <option value="cafe">ドリンク（Cafe PLANS）</option>
+                <option value="drink">ドリンク（Bar Plan）</option>
+                <option value="cafe">ドリンク（Cafe Plan）</option>
                 <option value="premium">ドリンク（単品）</option>
                 <option value="food">フード</option>
                 <option value="sweets">スイーツ</option>
@@ -698,8 +698,8 @@
         html += `<details class="genre-group" data-genre="${g.key}" ${filtering || openGenres.has(g.key) ? 'open' : ''}><summary>${GENRE_LABELS[g.key]}<small>${g.items.length}件</small></summary><div class="card-list">`;
         g.items.forEach((m, i) => {
             let badge = '';
-            if(m.timeMode === 'drink') badge = '<span class="badge-drink">Bar PLANS</span>';
-            else if(m.timeMode === 'cafe') badge = '<span class="badge-drink" style="background:#5ba68c;">Cafe PLANS</span>';
+            if(m.timeMode === 'drink') badge = '<span class="badge-drink">Bar Plan</span>';
+            else if(m.timeMode === 'cafe') badge = '<span class="badge-drink" style="background:#5ba68c;">Cafe Plan</span>';
             else if(m.timeMode === 'premium') badge = '<span class="badge-drink" style="background:#8C7042;">単品</span>';
             else if(m.timeMode === 'food') badge = '<span class="badge-food">フード</span>';
             else if(m.timeMode === 'sweets') badge = '<span class="badge-sweets">スイーツ</span>';
@@ -804,7 +804,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    const GENRE_LABELS = { drink: 'ドリンク（Bar PLANS）', cafe: 'ドリンク（Cafe PLANS）', premium: 'ドリンク（単品）', food: 'フード', sweets: 'スイーツ', nightcafe: '夜カフェ', other: 'その他・ジャンル未設定' };
+    const GENRE_LABELS = { drink: 'ドリンク（Bar Plan）', cafe: 'ドリンク（Cafe Plan）', premium: 'ドリンク（単品）', food: 'フード', sweets: 'スイーツ', nightcafe: '夜カフェ', other: 'その他・ジャンル未設定' };
     const GENRE_ORDER = ['drink', 'cafe', 'premium', 'food', 'sweets', 'nightcafe', 'other'];
     const openGenres = new Set();
     const genreOf = (m) => GENRE_LABELS[m.timeMode] ? m.timeMode : 'other';

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261201-8">
+<meta name="tool-version" content="20261201-9">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -618,16 +618,16 @@ function buildBase(id) {
   const short = a => a.slice(0, 3).map(i => i.name + " " + i.price).join("\n");
 
   if (id === "price") {
-    const plans = "■ カフェプラン（お酒なし）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です";
+    const plans = "■ Cafe Plan（お酒なし）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ Bar Plan（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です";
     return [
       { title: "秋田市川反の夜カフェ｜はじめてでも安心な料金のご案内",
         blog: hi + "「夜カフェって、いくらくらいかかるの？」\nはじめての方からよくいただく質問に、お答えします☕️\n\n" + plans + "\n\nどのプランでも、カラオケやボードゲーム、ダーツを楽しめます🎤🎲\n\nお酒を飲まない方も、おひとり様も大歓迎です。\nコーヒーやスイーツで、ゆっくりしていってくださいね🌙" + foot,
         gbp: "はじめての方へ、料金のご案内です☕️\n女性はソフトドリンク飲み放題が" + fem + "。\n男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から気軽にどうぞ。",
         gbpLink: SITE + "menu.html",
-        ig: "秋田市川反の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ カフェプラン\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 バープラン（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題",
+        ig: "秋田市川反の夜カフェ、料金まとめ☕️🌙\n来店前に【保存】しておくと便利です📌\n\n☕ Cafe Plan\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n🍸 Bar Plan（お酒の飲み放題）\n・男性 " + S.bar.male + "／女性 " + S.bar.female + "\n\n🎤 カラオケ・🎲 ボードゲーム・🎯 ダーツも楽しめます\nご予約・メニューはプロフィールのリンクから。\n\n" + S.tags + " #秋田飲み放題",
         photo: "料金まとめの画像（5枚）を投稿して、プロフィールに固定" },
       { title: "女性は時間無制限550円｜秋田の夜カフェの料金と過ごし方",
-        blog: hi + "「お酒は飲まないけど、夜にゆっくりおしゃべりしたい」\nそんな女性のお客様に、カフェプランが人気です☕️\n\n■ 女性のソフトドリンク飲み放題\n" + S.cafe.softFemale + "\n時間を気にせず、好きなだけゆっくりしていってください。\n\n■ こんな過ごし方がおすすめ\n・仕事帰りに、コーヒーとスイーツでひと息\n・友だちと、夜カフェで女子会\n・ひとりで、のんびり読書や考えごと\n\nお酒を飲みたい日は、バープラン（女性 " + S.bar.female + "）もあります🍸" + foot,
+        blog: hi + "「お酒は飲まないけど、夜にゆっくりおしゃべりしたい」\nそんな女性のお客様に、Cafe Planが人気です☕️\n\n■ 女性のソフトドリンク飲み放題\n" + S.cafe.softFemale + "\n時間を気にせず、好きなだけゆっくりしていってください。\n\n■ こんな過ごし方がおすすめ\n・仕事帰りに、コーヒーとスイーツでひと息\n・友だちと、夜カフェで女子会\n・ひとりで、のんびり読書や考えごと\n\nお酒を飲みたい日は、Bar Plan（女性 " + S.bar.female + "）もあります🍸" + foot,
         gbp: "女性はソフトドリンク飲み放題が" + fem + "☕️\n時間を気にせず、ゆっくりおしゃべりや女子会をどうぞ。",
         gbpLink: SITE + "menu.html",
         ig: "女性は、時間無制限で550円☕️\n\nソフトドリンク飲み放題で、\n時間を気にせずのんびり過ごせます🌙\n\n仕事帰りのひと息にも、\n友だちとの夜カフェ女子会にも。\n\n" + S.tags + " #秋田女子会 #おひとり様カフェ",
@@ -645,16 +645,16 @@ function buildBase(id) {
         ig: "90分で、こんなに楽しめます⏰\n\n☕ ドリンクでひと息\n🎲 ボードゲーム・ダーツ\n🎤 カラオケで1曲\n\nソフトドリンク飲み放題\n男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n" + S.tags + " #秋田遊び",
         photo: "リール：ドリンク → ゲーム → カラオケを、時計の数字と一緒に" },
       { title: "飲む人も飲まない人も一緒に｜秋田の夜カフェのプラン別料金",
-        blog: hi + "「友だちはお酒を飲むけど、自分は飲まない」\nそんな組み合わせでも、セレネスなら一緒に楽しめます🥂☕️\n\n■ お酒を飲む人は\nバープラン（男性 " + S.bar.male + "／女性 " + S.bar.female + "）\n\n■ お酒を飲まない人は\nカフェプラン（男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "）\n\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。\nカラオケやボードゲームは、どのプランでも一緒に楽しめます🎤🎲" + foot,
+        blog: hi + "「友だちはお酒を飲むけど、自分は飲まない」\nそんな組み合わせでも、セレネスなら一緒に楽しめます🥂☕️\n\n■ お酒を飲む人は\nBar Plan（男性 " + S.bar.male + "／女性 " + S.bar.female + "）\n\n■ お酒を飲まない人は\nCafe Plan（男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "）\n\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。\nカラオケやボードゲームは、どのプランでも一緒に楽しめます🎤🎲" + foot,
         gbp: "お酒を飲む人も、飲まない人も一緒に楽しめます🥂☕️\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。",
         gbpLink: SITE + "menu.html",
-        ig: "お酒を飲む人も、飲まない人も。🥂☕️\n\nプランは一人ずつ選べます。\n🍸 バープラン（お酒の飲み放題）\n☕ カフェプラン（ソフトドリンク飲み放題）\n\n無理に合わせず、一緒に楽しめる夜カフェです🌙\n\n" + S.tags + " #ノンアル",
+        ig: "お酒を飲む人も、飲まない人も。🥂☕️\n\nプランは一人ずつ選べます。\n🍸 Bar Plan（お酒の飲み放題）\n☕ Cafe Plan（ソフトドリンク飲み放題）\n\n無理に合わせず、一緒に楽しめる夜カフェです🌙\n\n" + S.tags + " #ノンアル",
         photo: "カクテルとソフトドリンクのグラスで乾杯している手元" },
       { title: "秋田の夜カフェ よくある質問｜料金・予約・ひとりでもOK？",
-        blog: hi + "はじめての方から、よくいただく質問をまとめました☺️\n\nQ. ひとりでも大丈夫ですか？\nA. もちろんです。おひとりで来られる方も多いです。\n\nQ. お酒を飲まなくてもいいですか？\nA. はい。ソフトドリンク飲み放題のカフェプランがあります（女性 " + S.cafe.softFemale + "）。\n\nQ. 予約は必要ですか？\nA. なくても大丈夫です。グループの方は、予約をおすすめしています。\n\nQ. 料金はいくらですか？\nA. 男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から楽しめます。くわしくはホームページの料金のページをご覧ください。" + foot,
+        blog: hi + "はじめての方から、よくいただく質問をまとめました☺️\n\nQ. ひとりでも大丈夫ですか？\nA. もちろんです。おひとりで来られる方も多いです。\n\nQ. お酒を飲まなくてもいいですか？\nA. はい。ソフトドリンク飲み放題のCafe Planがあります（女性 " + S.cafe.softFemale + "）。\n\nQ. 予約は必要ですか？\nA. なくても大丈夫です。グループの方は、予約をおすすめしています。\n\nQ. 料金はいくらですか？\nA. 男性はワンドリンク制（" + S.cafe.oneDrinkMale + "）から楽しめます。くわしくはホームページの料金のページをご覧ください。" + foot,
         gbp: "よくある質問☺️\n・ひとりでもOK\n・お酒を飲まなくてもOK（女性 " + S.cafe.softFemale + "）\n・予約なしでもOK（グループは予約がおすすめ）",
         gbpLink: SITE + "menu.html",
-        ig: "はじめての方へ、よくある質問☺️\n\nQ. ひとりでも大丈夫？\n→ もちろんです🙆\n\nQ. お酒を飲まなくてもいい？\n→ カフェプランがあります☕️\n\nQ. 予約はいる？\n→ なくてもOK！グループは予約がおすすめです📅\n\n" + S.tags + " #はじめての方へ",
+        ig: "はじめての方へ、よくある質問☺️\n\nQ. ひとりでも大丈夫？\n→ もちろんです🙆\n\nQ. お酒を飲まなくてもいい？\n→ Cafe Planがあります☕️\n\nQ. 予約はいる？\n→ なくてもOK！グループは予約がおすすめです📅\n\n" + S.tags + " #はじめての方へ",
         photo: "Q&Aを1枚ずつ画像にした投稿（スライド）" }
     ][v];
   }
@@ -907,7 +907,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261221"></script>
+<script src="post-tool-extras.js?v=20261222"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -942,7 +942,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 </script>
 <script src="post-tool-schedule.js?v=20261207"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
-<script src="post-tool-stickers.js?v=20261201"></script>
+<script src="post-tool-stickers.js?v=20261202"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {

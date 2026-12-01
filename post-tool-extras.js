@@ -53,7 +53,7 @@ function reelAndStory(id, o) {
   const story = [
     "【当日の朝・夕方】\n" + todayLine() + "\n" + hook,
     "【投稿をシェアするとき】\n新しい投稿をアップしました👆\n" + hook,
-    "【アンケートのスタンプ】\n" + ({ price: "はじめてならどっち？\nカフェプラン ／ バープラン", sweets: "今夜はどっち？\nスイーツ ／ ホットサンド", style: "今夜の過ごし方は？\nのんびり ／ わいわい", notice: "今週、来れそう？\n行きたい！ ／ また今度" })[id]
+    "【アンケートのスタンプ】\n" + ({ price: "はじめてならどっち？\nCafe Plan ／ Bar Plan", sweets: "今夜はどっち？\nスイーツ ／ ホットサンド", style: "今夜の過ごし方は？\nのんびり ／ わいわい", notice: "今週、来れそう？\n行きたい！ ／ また今度" })[id]
   ].join("\n\n");
   return { reel, story, format: FORMAT[id][v] };
 }
@@ -134,7 +134,7 @@ function infoCard(ctx, x, y, w) {
 function slidesPrice() {
   const W = 1080, H = 1350, S = SHOP, out = [], T = 5;
   let [cv, ctx] = newCanvas(W, H); cover(ctx, W, H, "Price Guide", "秋田の夜カフェ\nいくらで遊べる？", "料金まとめ｜保存して来店前にチェック📌", 1, T); out.push(cv);
-  [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Café Plan", "カフェプラン", 130);
+  [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Cafe Plan", "Cafe Plan", 130);
   card(ctx, 80, y, 920, 250); ctx.fillStyle = C.accent; ctx.font = "bold 40px " + SANS; ctx.fillText("☕ ワンドリンク制", 126, y + 70);
   priceRow(ctx, 126, y + 160, 828, "男性", C.male, "30分", "330円");
   ctx.fillStyle = "#7A5A44"; ctx.font = "30px " + SANS; ctx.fillText("＋ドリンク1杯", 126, y + 220);
@@ -144,7 +144,7 @@ function slidesPrice() {
   priceRow(ctx, 126, y + 270, 828, "女性", C.female, "時間無制限", "550円", "#C0506A");
   ctx.fillStyle = "#7A5A44"; ctx.font = "30px " + SANS; ctx.fillText(S.extend, 126, y + 340);
   footer(ctx, W, H, 2, T); out.push(cv);
-  [cv, ctx] = newCanvas(W, H); y = heading(ctx, "Bar Plan", "バープラン", 130);
+  [cv, ctx] = newCanvas(W, H); y = heading(ctx, "Bar Plan", "Bar Plan", 130);
   card(ctx, 80, y, 920, 380); ctx.fillStyle = C.accent; ctx.font = "bold 40px " + SANS; ctx.fillText("🍸 お酒の飲み放題", 126, y + 70);
   priceRow(ctx, 126, y + 165, 828, "男性", C.male, "90分", "2,650円");
   ctx.strokeStyle = C.line; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(126, y + 205); ctx.lineTo(954, y + 205); ctx.stroke(); ctx.setLineDash([]);
@@ -302,7 +302,7 @@ function slidesFaq() {
   const W = 1080, H = 1350, out = [], S = SHOP;
   const qa = [
     ["ひとりでも大丈夫？", "もちろんです。\nおひとりで来られる方も多いです。"],
-    ["お酒を飲まなくてもいい？", "はい。ソフトドリンク飲み放題の\nカフェプランがあります（女性 " + S.cafe.softFemale + "）。"],
+    ["お酒を飲まなくてもいい？", "はい。ソフトドリンク飲み放題の\nCafe Planがあります（女性 " + S.cafe.softFemale + "）。"],
     ["予約はいる？", "なくても大丈夫です。\nグループの方は予約がおすすめです。"],
     ["いくらかかる？", "男性はワンドリンク制\n（" + S.cafe.oneDrinkMale + "）から楽しめます。"]
   ];
@@ -465,8 +465,8 @@ function slidesCalendar(offset, story) {
 /* ---------- メニュー表（ジャンルごと） ---------- */
 const MENU_PAGES = [
   { en: "FOOD & SWEETS", ja: "フード＆スイーツ", modes: ["sweets", "food", "night"], order: ["1日数量限定", "期間限定", "フルーツサンド", "スイーツ", "ホットサンド", "フード", "缶"] },
-  { en: "CAFE PLAN DRINK", ja: "カフェプランのドリンク", modes: ["cafe"], order: ["ノンアルコール", "アルコール"] },
-  { en: "BAR PLAN DRINK", ja: "飲み放題のドリンク", modes: ["drink", "day"], order: ["飲み放題（ノンアルコール）", "飲み放題（アルコール）", ""] },
+  { en: "Cafe Plan Drink", ja: "Cafe Planのドリンク", modes: ["cafe"], order: ["ノンアルコール", "アルコール"] },
+  { en: "Bar Plan Drink", ja: "飲み放題のドリンク", modes: ["drink", "day"], order: ["飲み放題（ノンアルコール）", "飲み放題（アルコール）", ""] },
   { en: "A LA CARTE", ja: "単品ドリンク", modes: ["premium"], order: ["コーヒー", "スムージー", "アルコール"] }
 ];
 function boardBase(W, H) {
@@ -646,7 +646,7 @@ function menuCaption(full) {
   if (lim) L.push("✨ 限定メニュー\n" + lim, "");
   if (sand) L.push("🍓 フルーツサンド\n" + sand, "");
   if (hot) L.push("🥪 焼きたてホットサンド\n" + hot, "");
-  if (full) L.push("☕ カフェプラン・🍸 飲み放題・単品ドリンクのメニューも載せています。", "");
+  if (full) L.push("☕ Cafe Plan・🍸 飲み放題・単品ドリンクのメニューも載せています。", "");
   L.push("お酒を飲まない方も、おひとり様も大歓迎です☕️", "メニュー・料金はプロフィールのリンクからも見られます。", "", "🕖 " + SHOP.hours, "📍 " + SHOP.address, "", SHOP.tags + " #秋田スイーツ #メニュー " + season().tags);
   return L.join("\n");
 }
@@ -719,7 +719,7 @@ async function capturePage(page, label) {
   } finally { fr.remove(); }
 }
 async function slidesMenuBoardPrint() {
-  const pages = [["menu_food.html", "フード＆スイーツ"], ["menu_cafe.html", "カフェプラン"], ["menu_drink.html", "飲み放題"], ["menu_drink_premium.html", "単品ドリンク"]];
+  const pages = [["menu_food.html", "フード＆スイーツ"], ["menu_cafe.html", "Cafe Plan"], ["menu_drink.html", "飲み放題"], ["menu_drink_premium.html", "単品ドリンク"]];
   const out = [];
   for (const [pg, lb] of pages) { try { out.push(await capturePage(pg, lb)); } catch (e) { console.error(e); } }
   return out.length ? out : slidesMenuBoard();

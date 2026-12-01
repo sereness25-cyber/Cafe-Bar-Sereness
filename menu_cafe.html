@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>カフェプランメニュー｜Café &amp; Bar Sereness（秋田市川反の夜カフェ）</title>
-    <meta name="description" content="お酒を飲まない方も楽しめる、秋田市川反の夜カフェ Café & Bar Serenessのカフェプラン（ソフトドリンク飲み放題）のメニュー。">
+    <title>Cafe Plan メニュー｜Café &amp; Bar Sereness（秋田市川反の夜カフェ）</title>
+    <meta name="description" content="お酒を飲まない方も楽しめる、秋田市川反の夜カフェ Café & Bar SerenessのCafe Plan（ソフトドリンク飲み放題）のメニュー。">
     <link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu_cafe.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Café &amp; Bar Sereness">
-    <meta property="og:title" content="カフェプランメニュー｜Café &amp; Bar Sereness（秋田市川反の夜カフェ）">
+    <meta property="og:title" content="Cafe Plan メニュー｜Café &amp; Bar Sereness（秋田市川反の夜カフェ）">
     <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/sereness_logo_2026.jpg">
     <meta property="og:locale" content="ja_JP">
-    <meta property="og:description" content="お酒を飲まない方も楽しめる、秋田市川反の夜カフェ Café & Bar Serenessのカフェプラン（ソフトドリンク飲み放題）のメニュー。">
+    <meta property="og:description" content="お酒を飲まない方も楽しめる、秋田市川反の夜カフェ Café & Bar SerenessのCafe Plan（ソフトドリンク飲み放題）のメニュー。">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,7 +84,7 @@
         <div class="menu-inner-border" id="inner-border">
             <div class="header">
                 <div class="logo-text">Café <span class="normal-amp">&</span> Bar Sereness</div>
-                <div class="mode-title">CAFE PLANS DRINK MENU</div>
+                <div class="mode-title">Cafe Plan Drink Menu</div>
             </div>
             
             <div id="menu-content">
@@ -115,7 +115,7 @@
         });
 
         function renderMenu(data) {
-            // ▼ 管理画面で「ドリンク（Cafe PLANS）」に設定されたものを取得 ▼
+            // ▼ 管理画面で「ドリンク（Cafe Plan）」に設定されたものを取得 ▼
             const drinks = data.menu.filter(i => i.timeMode === 'cafe');
             const container = document.getElementById('menu-content');
             
@@ -137,7 +137,7 @@
             }
 
             if (col1Html === '' && col2Html === '') {
-                container.innerHTML = "<div style='text-align:center; width: 100%; color:#999; font-size:16px; padding:40px;'>現在Cafe PLANSメニューは準備中です。<br>（管理画面のジャンルから「ドリンク（Cafe PLANS）」を選んで追加してください）</div>";
+                container.innerHTML = "<div style='text-align:center; width: 100%; color:#999; font-size:16px; padding:40px;'>現在Cafe Planメニューは準備中です。<br>（管理画面のジャンルから「ドリンク（Cafe Plan）」を選んで追加してください）</div>";
             } else {
                 container.innerHTML = `
                     <div class="menu-columns">
