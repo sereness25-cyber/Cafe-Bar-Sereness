@@ -341,6 +341,11 @@
   <section data-tab="img">
     <h2>投稿用の画像をつくる</h2>
     <div id="imgKinds">
+      <p class="imgGroup">Instagram ハイライトのカバー</p>
+      <div class="themes">
+        <button type="button" data-kind="hlDark">カバー（ココア）<small>9種類</small></button>
+        <button type="button" data-kind="hlLight">カバー（クリーム）<small>9種類</small></button>
+      </div>
       <p class="imgGroup">Google の投稿用</p>
       <div class="themes">
         <button type="button" data-kind="gbp">Google用（横長）<small>今の話題の題名で</small></button>
@@ -824,7 +829,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261214"></script>
+<script src="post-tool-extras.js?v=20261216"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

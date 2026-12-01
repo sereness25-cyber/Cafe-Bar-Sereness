@@ -573,6 +573,38 @@ function slidesGbp() {
   return [cv];
 }
 
+/* ---------- Instagram ハイライトのカバー（1080×1920・まん中に丸いアイコン） ---------- */
+const HL_ICONS = [
+  ["料金",   "M100 38a62 62 0 1 1 0 124a62 62 0 1 1 0-124z|M76 66l24 34 24-34M100 100v44M78 108h44M78 126h44"],
+  ["メニュー", "M58 40h84a8 8 0 0 1 8 8v104a8 8 0 0 1-8 8H58a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8z|M72 70h56M72 96h56M72 122h36"],
+  ["営業日", "M54 52h92a10 10 0 0 1 10 10v84a10 10 0 0 1-10 10H54a10 10 0 0 1-10-10V62a10 10 0 0 1 10-10z|M44 84h112M74 38v28M126 38v28|M72 110h4M98 110h4M124 110h4M72 134h4M98 134h4"],
+  ["アクセス", "M100 164s-48-50-48-86a48 48 0 0 1 96 0c0 36-48 86-48 86z|M100 61a17 17 0 1 1 0 34a17 17 0 1 1 0-34z"],
+  ["楽しみ方", "M52 76h72v38a26 26 0 0 1-26 26H78a26 26 0 0 1-26-26z|M124 86h10a16 16 0 0 1 0 32h-10|M74 34c-6 8 6 14 0 24M98 34c-6 8 6 14 0 24|M46 158h96"],
+  ["ボードゲーム", "M44 74h64a8 8 0 0 1 8 8v64a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V82a8 8 0 0 1 8-8z|M58 96h2M92 96h2M75 113h2M58 130h2M92 130h2|M118 58l44 12a8 8 0 0 1 6 10l-12 44a8 8 0 0 1-10 6l-30-8|M140 84h2M150 108h2"],
+  ["キャンペーン", "M46 86h108v24H46z|M54 110h92v50H54z|M100 86v74|M100 86c-10-24-40-30-40-12 0 10 22 12 40 12zM100 86c10-24 40-30 40-12 0 10-22 12-40 12z"],
+  ["イベント", "M100 36l14 36 38 2-30 24 10 37-32-21-32 21 10-37-30-24 38-2z"],
+  ["その他", "M60 100h4M98 100h4M136 100h4|M100 30a70 70 0 1 1 0 140a70 70 0 1 1 0-140z"]
+];
+function slidesHighlight(light) {
+  return HL_ICONS.map(([label, d]) => {
+    const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    const g = ctx.createRadialGradient(540, 860, 60, 540, 960, 1100);
+    if (light) { g.addColorStop(0, "#FFF9F1"); g.addColorStop(0.6, "#F6EADB"); g.addColorStop(1, "#EAD9C2"); }
+    else { g.addColorStop(0, "#7A6158"); g.addColorStop(0.55, "#5E4A42"); g.addColorStop(1, "#4E3E37"); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const line = light ? "#6A4A3A" : "#FFF7EE", ring = light ? "rgba(185,133,67,.85)" : "rgba(220,197,144,.8)";
+    ctx.strokeStyle = ring; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(540, 960, 450, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = light ? "rgba(185,133,67,.15)" : "rgba(220,197,144,.12)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(540, 960, 425, 0, Math.PI * 2); ctx.stroke();
+    ctx.save(); ctx.translate(540 - 260, 960 - 260); ctx.scale(2.6, 2.6);
+    ctx.strokeStyle = line; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    d.split("|").forEach(p => ctx.stroke(new Path2D(p)));
+    ctx.restore();
+    cv.dataset.label = label;
+    return cv;
+  });
+}
+
 /* ---------- 画像と一緒に投稿する文 ---------- */
 function calCaption(offset, story) {
   const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -627,13 +659,13 @@ async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  const MAKERS = { gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
+  const MAKERS = { hlDark: () => slidesHighlight(false), hlLight: () => slidesHighlight(true), gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
     cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
   const cvs = (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
-  const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (i + 1) + ".png", { type: "image/png" }));
+  const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
   box.innerHTML = "";
   const grid = document.createElement("div"); grid.className = "imgGrid";
   // 1枚ずつ保存：スマホは「画像を保存」の画面（写真に入る）、パソコンはダウンロード
@@ -647,7 +679,7 @@ async function makeImages(kind) {
     const url = URL.createObjectURL(f);
     const cell = document.createElement("div"); cell.className = "imgCell";
     const im = document.createElement("img"); im.src = url; im.alt = (i + 1) + "枚目"; cell.appendChild(im);   // 画像を長押し →「写真に追加」でも保存できる
-    const bt = document.createElement("button"); bt.type = "button"; bt.className = "imgSave"; bt.textContent = (files.length > 1 ? (i + 1) + "枚目を" : "") + "保存";
+    const bt = document.createElement("button"); bt.type = "button"; bt.className = "imgSave"; bt.textContent = cvs[i].dataset.label ? "「" + cvs[i].dataset.label + "」を保存" : (files.length > 1 ? (i + 1) + "枚目を" : "") + "保存";
     bt.onclick = () => saveOne(f); cell.appendChild(bt); grid.appendChild(cell);
   });
   box.appendChild(grid);
