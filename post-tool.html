@@ -2,8 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="post-tool.webmanifest">
+<link rel="apple-touch-icon" href="img/post-tool-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="投稿ツール">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5E4A42">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -219,6 +226,22 @@
   .stCapBtns { display:flex; gap:6px; margin-top:6px; }
   .stCapBtns .btn { padding:3px 10px; font-size:11.5px; }
   .subSeg button { font-size:11.5px; padding:6px 2px; }
+  /* 今日やること */
+  .todayBox { max-width:760px; margin:6px auto 0; padding:0 12px; }
+  .todayBox details { background:#FFF7EA; border:1px solid #E9CFA6; border-radius:12px; padding:6px 10px; }
+  .todayBox .tdHead { cursor:pointer; font-size:13.5px; font-weight:700; color:var(--accent); padding:2px 0; }
+  .todayBox .tdHead b { font-size:16px; }
+  .tdItem { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px dashed #E9CFA6; }
+  .tdItem.done .sTitle { text-decoration:line-through; color:#A99484; }
+  .tdLate { font-size:11px; font-weight:700; color:#B9564A; }
+  .tdBtns { display:flex; flex-direction:column; gap:4px; flex:0 0 auto; }
+  .tdBtns .btn { padding:4px 10px; font-size:12px; white-space:nowrap; }
+  .icsBtn { width:100%; margin:2px 0 6px; }
+  /* ホーム画面から開いたとき（上の時計の部分に重ならないように） */
+  @media (display-mode: standalone) { header { padding-top:calc(14px + env(safe-area-inset-top)); } }
+  .recChart { margin-top:10px; }
+  .chartSel { width:100%; padding:7px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); margin-bottom:4px; }
+  .chartSvg { width:100%; height:auto; display:block; background:#FFFCF8; border:1px solid var(--line); border-radius:10px; }
 </style>
 </head>
 <body>
@@ -236,6 +259,7 @@
   <button type="button" data-tab="rec">記録</button>
 </nav>
 <div class="nowTopic" id="nowTopic"></div>
+<div class="todayBox" id="todayBox" hidden></div>
 <main>
   <section data-tab="sched">
     <div class="sHead">
@@ -244,6 +268,7 @@
     </div>
     <div class="seg subSeg" id="schedView" style="margin-top:8px"><button type="button" data-view="soon" class="on">2週間</button><button type="button" data-view="future">これから</button><button type="button" data-view="todo">まだの分</button><button type="button" data-view="all">すべて</button></div>
     <p class="hint" id="schedSummary" style="margin:4px 0 6px"></p>
+    <button type="button" class="btn icsBtn" id="schedIcs">📅 iPhoneのカレンダーに入れる（通知つき）</button>
     <div id="schedForm" class="sForm" hidden>
       <p class="sfHead" id="sfHead">予定を追加</p>
       <div class="sfRow"><label>日にち<input type="date" id="sfDate"></label><label>時間<input type="time" id="sfTime"></label></div>
@@ -402,6 +427,7 @@
       <button class="btn" id="recCsv">表をコピー</button>
     </div>
     <details class="hintBox"><summary class="hint">数字はどこで見る？</summary><p class="hint">Instagram の「プロフェッショナルダッシュボード」と、Googleビジネスプロフィールの「パフォーマンス」で見られます。記録はこの端末に保存されます。</p></details>
+    <div id="recChart" class="recChart"></div>
     <div id="recTable"></div>
   </section>
 </main>
@@ -829,7 +855,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261216"></script>
+<script src="post-tool-extras.js?v=20261218"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -862,7 +888,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory", "igSticker"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
-<script src="post-tool-schedule.js?v=20261203"></script>
+<script src="post-tool-schedule.js?v=20261205"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
 <script src="post-tool-stickers.js?v=20261201"></script>
 <script>

@@ -79,7 +79,7 @@
     const box = $("schedList");
     const late = all.filter(x => !x.done && x.date < today).length;
     $("schedSummary").innerHTML = "全" + all.length + "件・済み " + all.filter(x => x.done).length + "件" + (late ? '　<b style="color:#B9564A">期限すぎ ' + late + "件</b>" : "");
-    if (!list.length) { box.innerHTML = '<p class="hint">' + (view === "soon" ? "2週間以内の予定はありません。" : "予定はありません。") + "「＋ 追加」で入れてください。</p>"; return; }
+    if (!list.length) { box.innerHTML = '<p class="hint">' + (view === "soon" ? "2週間以内の予定はありません。" : "予定はありません。") + "「＋ 追加」で入れてください。</p>"; renderToday(); return; }
     let html = "", lastDate = "";
     list.forEach(x => {
       if (x.date !== lastDate) {
@@ -96,6 +96,63 @@
         '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
     });
     box.innerHTML = html;
+    renderToday();
+  }
+
+  // ===== ① 今日やること（今日の予定＋過ぎたのにまだの予定） =====
+  let todayOpenedOnce = false;
+  function renderToday() {
+    const box = $("todayBox"); if (!box) return;
+    const today = ymdS(new Date());
+    const all = load().sort((a, b) => (a.date + (a.time || "99")) < (b.date + (b.time || "99")) ? -1 : 1);
+    const items = all.filter(x => x.date === today || (x.date < today && !x.done));
+    const rest = items.filter(x => !x.done).length;
+    if (!items.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const det = box.querySelector("details"), wasOpen = det ? det.open : null;
+    const open = wasOpen === null ? rest > 0 : wasOpen;
+    box.innerHTML = "<details" + (open ? " open" : "") + '><summary class="tdHead">📌 今日やること <b>' + rest + "</b>件" + (items.length > rest ? "（済み " + (items.length - rest) + "）" : "") + (rest === 0 ? "　👍 ぜんぶ済みました" : "") + "</summary>" +
+      items.map(x => {
+        const c = CH[x.ch] || CH.other, late = x.date < today;
+        const d = new Date(x.date + "T00:00:00");
+        return '<div class="tdItem' + (x.done ? " done" : "") + '" data-id="' + x.id + '"><div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" +
+          (late ? '<span class="tdLate">' + (d.getMonth() + 1) + "/" + d.getDate() + "の分</span>" : "") + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
+          '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div></div>" +
+          '<div class="tdBtns">' + (x.topic && !x.done ? '<button type="button" class="btn" data-act="make">✍️ 文を作る</button>' : "") +
+          '<button type="button" class="btn' + (x.done ? "" : " main") + '" data-act="toggle">' + (x.done ? "戻す" : "✓ やった") + "</button></div></div>";
+      }).join("") + "</details>";
+  }
+
+  // ===== ② iPhone のカレンダーに入れる（.ics・通知つき） =====
+  function icsText(items) {
+    const pad = n => String(n).padStart(2, "0");
+    const stamp = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
+    const escI = t => String(t || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, m => "\\" + m);
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sereness//PostTool//JA", "CALSCALE:GREGORIAN", "X-WR-CALNAME:セレネス 配信スケジュール"];
+    const now = new Date();
+    items.forEach(x => {
+      const [y, m, d] = x.date.split("-").map(Number), [hh, mm] = (x.time || "10:00").split(":").map(Number);
+      const st = new Date(y, m - 1, d, hh, mm), en = new Date(st.getTime() + 30 * 60000);
+      const c = CH[x.ch] || CH.other;
+      L.push("BEGIN:VEVENT", "UID:" + x.id + "@sereness-post-tool", "DTSTAMP:" + stamp(now), "DTSTART:" + stamp(st), "DTEND:" + stamp(en),
+        "SUMMARY:" + escI("【" + c.label + "】" + String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")),
+        "DESCRIPTION:" + escI((x.memo ? x.memo + "\n" : "") + "投稿づくりツール：https://sereness25-cyber.github.io/Cafe-Bar-Sereness/post-tool.html"),
+        "URL:https://sereness25-cyber.github.io/Cafe-Bar-Sereness/post-tool.html",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + escI(c.label + "の時間です"), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    return L.join("\r\n");
+  }
+  async function exportIcs() {
+    const today = ymdS(new Date());
+    const items = load().filter(x => !x.done && x.date >= today);
+    if (!items.length) { alert("これからの予定がありません"); return; }
+    if (!confirm("これからの予定 " + items.length + " 件を、カレンダーに入れます。\n予定の時間（時間がない予定は10:00）に通知が来ます。\n\n※同じ予定をもう一度入れると、カレンダーに2つずつ並ぶことがあります。")) return;
+    const file = new File([icsText(items)], "sereness-schedule.ics", { type: "text/calendar" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "セレネス 配信スケジュール" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   }
 
   function openForm(item) {
@@ -130,12 +187,13 @@
     document.querySelectorAll("#schedView button").forEach(b => b.onclick = () => {
       view = b.dataset.view; document.querySelectorAll("#schedView button").forEach(x => x.classList.toggle("on", x === b)); render();
     });
-    $("schedList").addEventListener("click", e => {
+    const onAct = e => {
       const el = e.target.closest("[data-act]"); if (!el) return;
-      const row = e.target.closest(".sItem"), id = row && row.dataset.id, a = load(), x = a.find(y => y.id === id);
+      const row = e.target.closest(".sItem, .tdItem"), id = row && row.dataset.id, a = load(), x = a.find(y => y.id === id);
       if (!x) return;
       const act = el.dataset.act;
       if (act === "done") { x.done = el.checked; save(a); render(); }
+      else if (act === "toggle") { x.done = !x.done; save(a); render(); if (window.toast && x.done) toast("おつかれさまです☕️"); }
       else if (act === "edit") openForm(x);
       else if (act === "del") { if (confirm("「" + x.title + "」を削除しますか？")) { save(a.filter(y => y.id !== id)); render(); } }
       else if (act === "make") {
@@ -146,7 +204,10 @@
           if (go === "ig") { const pane = x.ch === "reel" ? "igReel" : x.ch === "story" ? "igStory" : "igPost"; const pb = document.querySelector('#igSeg button[data-pane="' + pane + '"]'); if (pb) pb.click(); }
         }
       }
-    });
+    };
+    $("schedList").addEventListener("click", onAct);
+    if ($("todayBox")) $("todayBox").addEventListener("click", onAct);
+    if ($("schedIcs")) $("schedIcs").onclick = exportIcs;
     $("schedReset").onclick = () => {
       if (!confirm("相談して決めた配信スケジュールに入れ直します。いまの予定（追加・編集した分も）は消えます。よろしいですか？")) return;
       save(seed()); render(); if (window.toast) toast("入れ直しました");

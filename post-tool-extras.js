@@ -724,9 +724,39 @@ function monthAngles(ym) {
   const k = (y * 12 + (m - 1)) - (2026 * 12 + 11);
   return Object.keys(ANGLES).map(id => ANGLES[id][((k % N) + N) % N]).join("／");
 }
+// 月ごとの数字を折れ線グラフに
+let chartKey = "igReach";
+try { chartKey = localStorage.getItem("postTool_chartKey") || "igReach"; } catch (e) {}
+function renderChart(recsAsc) {
+  const box = $("recChart"); if (!box) return;
+  const f = REC_FIELDS.find(x => x[0] === chartKey) || REC_FIELDS[0];
+  const pts = recsAsc.filter(r => r[f[0]] !== "" && r[f[0]] != null).map(r => ({ m: r.month, v: Number(r[f[0]]) || 0, a: r.angles || monthAngles(r.month) }));
+  const sel = '<select id="chartSel" class="chartSel">' + REC_FIELDS.map(([k, l]) => '<option value="' + k + '"' + (k === f[0] ? " selected" : "") + ">" + l + "</option>").join("") + "</select>";
+  if (pts.length < 1) { box.innerHTML = sel + '<p class="hint">この数字の記録がまだありません。</p>'; }
+  else {
+    const W = 340, H = 180, L = 40, R = 14, T = 22, B = 30;
+    const max = Math.max.apply(null, pts.map(p => p.v)) || 1, min = 0;
+    const x = i => pts.length === 1 ? (L + (W - L - R) / 2) : L + i * (W - L - R) / (pts.length - 1);
+    const y = v => T + (H - T - B) * (1 - (v - min) / (max - min || 1));
+    const best = pts.reduce((a, b) => b.v > a.v ? b : a, pts[0]);
+    let svg = '<svg viewBox="0 0 ' + W + " " + H + '" class="chartSvg" role="img" aria-label="' + f[1] + 'のグラフ">';
+    [0, 0.5, 1].forEach(r => { const yy = T + (H - T - B) * (1 - r); svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#EAD9C2" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10" fill="#8A6A55">' + Math.round(max * r).toLocaleString() + "</text>"; });
+    if (pts.length > 1) svg += '<polyline fill="none" stroke="#A0652B" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map((p, i) => x(i) + "," + y(p.v)).join(" ") + '"/>';
+    pts.forEach((p, i) => {
+      const isBest = p === best;
+      svg += '<circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="' + (isBest ? 5.5 : 4) + '" fill="' + (isBest ? "#E08A00" : "#A0652B") + '"><title>' + p.m + "：" + p.v.toLocaleString() + "（" + p.a + "）</title></circle>";
+      svg += '<text x="' + x(i) + '" y="' + (y(p.v) - 9) + '" text-anchor="middle" font-size="10" fill="#4A3226" font-weight="700">' + p.v.toLocaleString() + "</text>";
+      svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#8A6A55">' + Number(p.m.split("-")[1]) + "月</text>";
+    });
+    svg += "</svg>";
+    box.innerHTML = sel + svg + '<p class="hint" style="margin:2px 0 0">いちばん多い月：<b>' + Number(best.m.split("-")[1]) + "月（" + best.v.toLocaleString() + "）</b>　切り口：" + best.a + "</p>";
+  }
+  $("chartSel").onchange = e => { chartKey = e.target.value; try { localStorage.setItem("postTool_chartKey", chartKey); } catch (er) {} renderChart(recsAsc); };
+}
 function renderRecs() {
   const recs = loadRecs().sort((a, b) => a.month < b.month ? 1 : -1);
   const t = $("recTable");
+  renderChart(recs.slice().reverse());
   if (!recs.length) { t.innerHTML = '<p class="hint">まだ記録がありません。月末に数字を入れてみてください。</p>'; return; }
   const best = {}; REC_FIELDS.forEach(([k]) => { best[k] = Math.max.apply(null, recs.map(r => Number(r[k]) || 0)); });
   t.innerHTML = '<div class="recWrap"><table class="rec"><thead><tr><th>月</th>' + REC_FIELDS.map(f => "<th>" + f[1].replace(/^(Instagram|Google) /, "$1<br>") + "</th>").join("") + "<th></th></tr></thead><tbody>" +
