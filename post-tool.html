@@ -140,6 +140,36 @@
   .toast { max-width:calc(100vw - 32px); white-space:normal; text-align:center; }
   img, canvas, table { max-width:100%; }
   .recWrap table { max-width:none; }
+  /* 配信スケジュール */
+  .sHead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .sDate { margin:12px 0 4px; font-size:12.5px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:2px; }
+  .sDate.today { color:var(--accent); }
+  .sItem { display:flex; align-items:flex-start; gap:8px; padding:7px 4px; border-bottom:1px dashed var(--line); }
+  .sItem.done .sTitle { text-decoration:line-through; color:#A99484; }
+  .sItem.done .sCh { opacity:.5; }
+  .sItem.late { background:#FBEDEA; border-radius:8px; }
+  .sCheck input { width:20px; height:20px; margin:2px 0 0; accent-color:var(--cocoa); }
+  .sBody { flex:1; min-width:0; }
+  .sTop { display:flex; align-items:center; gap:6px; }
+  .sCh { display:inline-block; padding:1px 8px; border-radius:999px; color:#fff; font-size:11px; font-weight:700; }
+  .sTime { font-size:12px; color:var(--muted); font-weight:700; }
+  .sTitle { font-size:13.5px; font-weight:700; line-height:1.45; margin-top:2px; word-break:break-word; }
+  .sMemo { font-size:12px; color:var(--muted); line-height:1.45; word-break:break-word; }
+  .sMake { margin-top:4px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--accent); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
+  .sBtns { display:flex; flex-direction:column; gap:4px; }
+  .sBtns button { width:32px; height:30px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:14px; cursor:pointer; padding:0; }
+  .sForm { border:1px solid var(--gold); border-radius:10px; padding:10px; margin:6px 0 10px; background:#FFFCF8; }
+  .sfHead { margin:0 0 6px; font-weight:700; color:var(--accent); font-size:13.5px; }
+  .sfRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px; }
+  .sForm label { display:flex; flex-direction:column; font-size:11.5px; color:var(--muted); gap:2px; min-width:0; }
+  .sfFull { margin-bottom:6px; }
+  .sForm input, .sForm select { width:100%; min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); box-sizing:border-box; }
+  .tabs { gap:3px; padding:8px 6px; }
+  .tabs button { font-size:12px; padding:8px 2px; letter-spacing:-.02em; }
+  .sBtns { flex-direction:row; }
+  .sBtns button { width:30px; height:30px; font-size:13px; }
+  .sMemo { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+  .sItem:active .sMemo, .sItem:hover .sMemo { -webkit-line-clamp:unset; }
 </style>
 </head>
 <body>
@@ -148,6 +178,7 @@
   <a href="admin.html">← 管理画面へ</a>
 </header>
 <nav class="tabs" id="tabs">
+  <button type="button" data-tab="sched">配信</button>
   <button type="button" data-tab="topic">話題</button>
   <button type="button" data-tab="blog">ブログ</button>
   <button type="button" data-tab="gbp">Google</button>
@@ -157,6 +188,31 @@
 </nav>
 <div class="nowTopic" id="nowTopic"></div>
 <main>
+  <section data-tab="sched">
+    <div class="sHead">
+      <h2 style="margin:0">配信スケジュール</h2>
+      <button type="button" class="btn main" id="schedAdd">＋ 追加</button>
+    </div>
+    <div class="seg subSeg" id="schedView" style="margin-top:8px"><button type="button" data-view="soon" class="on">2週間</button><button type="button" data-view="future">これから</button><button type="button" data-view="todo">まだの分</button><button type="button" data-view="all">すべて</button></div>
+    <p class="hint" id="schedSummary" style="margin:4px 0 6px"></p>
+    <div id="schedForm" class="sForm" hidden>
+      <p class="sfHead" id="sfHead">予定を追加</p>
+      <div class="sfRow"><label>日にち<input type="date" id="sfDate"></label><label>時間<input type="time" id="sfTime"></label></div>
+      <div class="sfRow"><label>どこに<select id="sfCh"></select></label><label>話題<select id="sfTopic"></select></label></div>
+      <label class="sfFull">内容<input type="text" id="sfTitle" placeholder="例：インスタ：限定スイーツのリール"></label>
+      <label class="sfFull">メモ<input type="text" id="sfMemo" placeholder="例：営業前に写真を撮る"></label>
+      <div class="row"><button type="button" class="btn main" id="sfSave">保存</button><button type="button" class="btn" id="sfCancel">キャンセル</button></div>
+    </div>
+    <div id="schedList"></div>
+    <details class="hintBox" style="margin-top:10px"><summary class="hint">そのほかの操作</summary>
+      <div class="row">
+        <button type="button" class="btn" id="schedExport">書き出し（別の端末へ）</button>
+        <button type="button" class="btn" id="schedImport">読み込み</button>
+        <button type="button" class="btn" id="schedReset">決めた予定に入れ直す</button>
+      </div>
+      <p class="hint">予定はこの端末に保存されます。スマホとパソコンで使うときは「書き出し」→「読み込み」で移せます。</p>
+    </details>
+  </section>
   <section data-tab="topic">
     <h2>今月の予定</h2>
     <div class="weeks" id="weeks"></div>
@@ -745,5 +801,6 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
+<script src="post-tool-schedule.js?v=20261202"></script>
 </body>
 </html>

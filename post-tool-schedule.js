@@ -1,0 +1,165 @@
+/* 投稿づくりツール：配信スケジュール（追加・編集・削除・完了チェック）
+   保存先：この端末（localStorage）。「書き出し／読み込み」で別の端末に移せる */
+(function () {
+  const KEY = "postTool_schedule";
+  const CH = {
+    blog:  { label: "ブログ",       color: "#A0652B" },
+    gbp:   { label: "Google",       color: "#4285F4" },
+    igp:   { label: "インスタ投稿", color: "#D6249F" },
+    reel:  { label: "リール",       color: "#8A3FC4" },
+    story: { label: "ストーリーズ", color: "#E1306C" },
+    prep:  { label: "撮影・準備",   color: "#7A8A55" },
+    other: { label: "その他",       color: "#8A6A55" }
+  };
+  const TOPICS = { "": "（なし）", price: "料金・はじめての方へ", sweets: "スイーツ・フード", style: "お店の過ごし方", notice: "お知らせ・営業日", free: "自由に書く" };
+  const WDJ = ["日", "月", "火", "水", "木", "金", "土"];
+  const $ = id => document.getElementById(id);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ===== 最初に入れておく予定（相談して決めた配信スケジュール） =====
+  function seed() {
+    const L = [
+      // 12月1週：料金・はじめての方へ
+      ["2026-12-01", "", "blog", "ブログ：はじめての方へ（料金のご案内）", "投稿づくりツールの「料金」の文で投稿", "price"],
+      ["2026-12-01", "", "gbp", "Google：料金のご案内", "ブログと同じ話題を短く。ボタンは「詳細」→料金・メニューのページ", "price"],
+      ["2026-12-03", "18:30", "igp", "インスタ：料金まとめ（5枚）を投稿して固定", "画像タブ「料金まとめ」。投稿後プロフィールに固定・ハイライト「料金」にも", "price"],
+      ["2026-12-04", "17:00", "story", "ストーリーズ：今夜の営業＋週末の営業", "画像タブ「今夜の営業」", "notice"],
+      ["2026-12-05", "19:00", "reel", "リール：料金編「秋田の夜カフェ、いくらで遊べる？」", "インスタタブ→リール台本", "price"],
+      ["2026-12-06", "18:30", "igp", "インスタ：12月の予告（今年もあと少し・限定メニュー準備中）", "飾りつけなしの文（クリスマス①）", "free"],
+      // 12月2週：スイーツ
+      ["2026-12-07", "", "prep", "撮影：フルーツサンド・フレンチトースト・コーヒー", "営業前に断面のアップ・湯気を撮っておく", ""],
+      ["2026-12-08", "", "blog", "ブログ：夜に食べたいスイーツ（フルーツサンド・1日数量限定）", "", "sweets"],
+      ["2026-12-08", "", "gbp", "Google：夜でもスイーツを楽しめます", "ボタン→フード＆スイーツのメニュー", "sweets"],
+      ["2026-12-10", "18:30", "reel", "リール：スイーツ（断面・切る瞬間）", "", "sweets"],
+      ["2026-12-11", "17:00", "story", "ストーリーズ：今夜の営業（21:15〜23:15は貸切）", "", "notice"],
+      ["2026-12-13", "18:30", "igp", "インスタ：年末年始の営業のお知らせ", "画像タブ「営業日」。ホームページのNewsにも掲載済み", "notice"],
+      // 12月3週：忘年会・女子会・クリスマス
+      ["2026-12-14", "", "prep", "撮影：グループ席・乾杯の手元・ボードゲーム", "", ""],
+      ["2026-12-15", "", "blog", "ブログ：忘年会・女子会・クリスマスに", "", "style"],
+      ["2026-12-15", "", "gbp", "Google：忘年会・クリスマスのご予約受付中", "ボタン「予約」→WEB予約のページ", "style"],
+      ["2026-12-15", "18:30", "igp", "インスタ：忘年会・新年会のご予約受付中", "", "style"],
+      ["2026-12-17", "18:30", "igp", "インスタ：クリスマスのご予約・女子会のご案内", "", "style"],
+      ["2026-12-18", "17:00", "story", "ストーリーズ：週末の営業＋12/20（日）は臨時休業", "", "notice"],
+      ["2026-12-19", "17:00", "story", "ストーリーズ：明日12/20は臨時休業です", "", "notice"],
+      // 12月4週：クリスマス・年末
+      ["2026-12-21", "", "prep", "撮影：コーヒー・灯り・カウンター（イブのリール用）", "", ""],
+      ["2026-12-22", "", "blog", "ブログ：今年もありがとうございました（年末年始の営業）", "", "notice"],
+      ["2026-12-22", "", "gbp", "Google：年内は12/30まで・新年は1/4から", "「特別営業時間」に12/31〜1/3も入れる", "notice"],
+      ["2026-12-22", "18:30", "igp", "インスタ：クリスマスの営業日（12/23水も営業・24/25は3時まで）", "クリスマス④（訂正版）", "notice"],
+      ["2026-12-24", "18:00", "reel", "リール：イブの夜（コーヒー・灯り・スイーツ）", "クリスマス⑤", "style"],
+      ["2026-12-25", "17:00", "story", "ストーリーズ：今夜は3時まで営業", "", "notice"],
+      ["2026-12-26", "18:30", "igp", "インスタ：クリスマスのお礼", "クリスマス⑥", "free"],
+      ["2026-12-28", "", "gbp", "Google：特別営業時間（12/31〜1/3）を確認", "", ""],
+      ["2026-12-29", "18:30", "igp", "インスタ：1月の営業カレンダー", "画像タブ「営業カレンダー 来月」＋一緒に投稿する文", "notice"],
+      ["2026-12-30", "17:00", "igp", "インスタ：本日、年内最終営業", "年末年始③。ストーリーズにも", "notice"],
+      ["2026-12-31", "", "other", "効果の記録（12月分）", "記録タブに数字を入れる", ""],
+      // 年始
+      ["2027-01-01", "09:00", "igp", "インスタ：あけましておめでとうございます", "年末年始④。Googleの投稿にも", "free"],
+      ["2027-01-04", "17:00", "story", "ストーリーズ：本日から通常営業", "年末年始⑤", "notice"],
+      ["2027-01-05", "", "blog", "ブログ：1月の料金の話題（女性向けの切り口）", "1月は切り口が自動で変わります", "price"]
+    ];
+    return L.map(([date, time, ch, title, memo, topic]) => ({ id: uid(), date, time, ch, title, memo, topic, done: false }));
+  }
+
+  function load() {
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return a; } catch (e) {}
+    const a = seed(); save(a); return a;
+  }
+  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  const ymdS = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let view = "soon", editing = null;
+
+  function render() {
+    const all = load().sort((a, b) => (a.date + (a.time || "99")) < (b.date + (b.time || "99")) ? -1 : 1);
+    const today = ymdS(new Date());
+    const d14 = new Date(); d14.setDate(d14.getDate() + 13); const until = ymdS(d14);
+    const list = all.filter(x => view === "all" ? true : view === "todo" ? !x.done : view === "soon" ? ((x.date >= today && x.date <= until) || (!x.done && x.date < today)) : (x.date >= today || !x.done));
+    const box = $("schedList");
+    const late = all.filter(x => !x.done && x.date < today).length;
+    $("schedSummary").innerHTML = "全" + all.length + "件・済み " + all.filter(x => x.done).length + "件" + (late ? '　<b style="color:#B9564A">期限すぎ ' + late + "件</b>" : "");
+    if (!list.length) { box.innerHTML = '<p class="hint">' + (view === "soon" ? "2週間以内の予定はありません。" : "予定はありません。") + "「＋ 追加」で入れてください。</p>"; return; }
+    let html = "", lastDate = "";
+    list.forEach(x => {
+      if (x.date !== lastDate) {
+        const d = new Date(x.date + "T00:00:00");
+        html += '<div class="sDate' + (x.date === today ? " today" : "") + '">' + (d.getMonth() + 1) + "/" + d.getDate() + "（" + WDJ[d.getDay()] + "）" + (x.date === today ? "　今日" : "") + "</div>";
+        lastDate = x.date;
+      }
+      const c = CH[x.ch] || CH.other, isLate = !x.done && x.date < today;
+      html += '<div class="sItem' + (x.done ? " done" : "") + (isLate ? " late" : "") + '" data-id="' + x.id + '">' +
+        '<label class="sCheck"><input type="checkbox" ' + (x.done ? "checked" : "") + ' data-act="done"></label>' +
+        '<div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
+        '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
+        '<div class="sBtns">' + (x.topic ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
+        '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function openForm(item) {
+    editing = item ? item.id : null;
+    const f = $("schedForm");
+    f.hidden = false;
+    $("sfHead").textContent = item ? "予定を編集" : "予定を追加";
+    $("sfDate").value = item ? item.date : ymdS(new Date());
+    $("sfTime").value = item ? (item.time || "") : "";
+    $("sfCh").value = item ? item.ch : "igp";
+    $("sfTitle").value = item ? item.title : "";
+    $("sfMemo").value = item ? (item.memo || "") : "";
+    $("sfTopic").value = item ? (item.topic || "") : "";
+    $("sfTitle").focus({ preventScroll: true });
+    f.scrollIntoView({ block: "start" });
+  }
+  function closeForm() { $("schedForm").hidden = true; editing = null; }
+
+  function setup() {
+    $("sfCh").innerHTML = Object.keys(CH).map(k => '<option value="' + k + '">' + CH[k].label + "</option>").join("");
+    $("sfTopic").innerHTML = Object.keys(TOPICS).map(k => '<option value="' + k + '">' + TOPICS[k] + "</option>").join("");
+    $("schedAdd").onclick = () => openForm(null);
+    $("sfCancel").onclick = closeForm;
+    $("sfSave").onclick = () => {
+      const date = $("sfDate").value, title = $("sfTitle").value.trim();
+      if (!date || !title) { alert("日にちと内容を入れてください"); return; }
+      const a = load(), rec = { date, time: $("sfTime").value, ch: $("sfCh").value, title, memo: $("sfMemo").value.trim(), topic: $("sfTopic").value };
+      if (editing) { const x = a.find(y => y.id === editing); if (x) Object.assign(x, rec); }
+      else a.push(Object.assign({ id: uid(), done: false }, rec));
+      save(a); closeForm(); render(); if (window.toast) toast(editing ? "直しました" : "追加しました");
+    };
+    document.querySelectorAll("#schedView button").forEach(b => b.onclick = () => {
+      view = b.dataset.view; document.querySelectorAll("#schedView button").forEach(x => x.classList.toggle("on", x === b)); render();
+    });
+    $("schedList").addEventListener("click", e => {
+      const el = e.target.closest("[data-act]"); if (!el) return;
+      const row = e.target.closest(".sItem"), id = row && row.dataset.id, a = load(), x = a.find(y => y.id === id);
+      if (!x) return;
+      const act = el.dataset.act;
+      if (act === "done") { x.done = el.checked; save(a); render(); }
+      else if (act === "edit") openForm(x);
+      else if (act === "del") { if (confirm("「" + x.title + "」を削除しますか？")) { save(a.filter(y => y.id !== id)); render(); } }
+      else if (act === "make") {
+        if (typeof current !== "undefined" && x.topic) {
+          current = x.topic; if (typeof angleShift !== "undefined") angleShift = 0; window.render();
+          const go = x.ch === "blog" ? "blog" : x.ch === "gbp" ? "gbp" : (x.ch === "igp" || x.ch === "reel" || x.ch === "story") ? "ig" : "topic";
+          const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click();
+          if (go === "ig") { const pane = x.ch === "reel" ? "igReel" : x.ch === "story" ? "igStory" : "igPost"; const pb = document.querySelector('#igSeg button[data-pane="' + pane + '"]'); if (pb) pb.click(); }
+        }
+      }
+    });
+    $("schedReset").onclick = () => {
+      if (!confirm("相談して決めた配信スケジュールに入れ直します。いまの予定（追加・編集した分も）は消えます。よろしいですか？")) return;
+      save(seed()); render(); if (window.toast) toast("入れ直しました");
+    };
+    $("schedExport").onclick = () => {
+      const t = JSON.stringify(load());
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert("予定をコピーしました。別の端末で「読み込み」を押して貼り付けてください。"), () => prompt("この文字をコピーしてください", t));
+    };
+    $("schedImport").onclick = () => {
+      const t = prompt("「書き出し」でコピーした文字を貼り付けてください"); if (!t) return;
+      try { const a = JSON.parse(t); if (!Array.isArray(a)) throw 0; save(a); render(); alert("読み込みました（" + a.length + "件）"); } catch (e) { alert("読み込めませんでした。コピーした文字をそのまま貼り付けてください。"); }
+    };
+    render();
+  }
+  setup();
+})();
