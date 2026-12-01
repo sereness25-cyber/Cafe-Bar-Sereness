@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261201-10">
+<meta name="tool-version" content="20261201-11">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -618,7 +618,7 @@ function buildBase(id) {
   const short = a => a.slice(0, 3).map(i => i.name + " " + i.price).join("\n");
 
   if (id === "price") {
-    const plans = "■ Cafe Plan（お酒なし）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ Bar Plan（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です";
+    const plans = "■ Cafe Plan（ソフトドリンク中心・お酒は単品で注文OK）\n・ワンドリンク制（男性）" + S.cafe.oneDrinkMale + "\n・ソフトドリンク飲み放題\n　男性 " + S.cafe.softMale + "\n　女性 " + S.cafe.softFemale + "\n\n■ Bar Plan（お酒の飲み放題）\n・男性 " + S.bar.male + "\n・女性 " + S.bar.female + "\n※" + S.extend + "です";
     return [
       { title: "秋田市川反の夜カフェ｜はじめてでも安心な料金のご案内",
         blog: hi + "「夜カフェって、いくらくらいかかるの？」\nはじめての方からよくいただく質問に、お答えします☕️\n\n" + plans + "\n\nどのプランでも、カラオケやボードゲーム、ダーツを楽しめます🎤🎲\n\nお酒を飲まない方も、おひとり様も大歓迎です。\nコーヒーやスイーツで、ゆっくりしていってくださいね🌙" + foot,
@@ -645,7 +645,7 @@ function buildBase(id) {
         ig: "90分で、こんなに楽しめます⏰\n\n☕ ドリンクでひと息\n🎲 ボードゲーム・ダーツ\n🎤 カラオケで1曲\n\nソフトドリンク飲み放題\n男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "\n\n" + S.tags + " #秋田遊び",
         photo: "リール：ドリンク → ゲーム → カラオケを、時計の数字と一緒に" },
       { title: "飲む人も飲まない人も一緒に｜秋田の夜カフェのプラン別料金",
-        blog: hi + "「友だちはお酒を飲むけど、自分は飲まない」\nそんな組み合わせでも、セレネスなら一緒に楽しめます🥂☕️\n\n■ お酒を飲む人は\nBar Plan（男性 " + S.bar.male + "／女性 " + S.bar.female + "）\n\n■ お酒を飲まない人は\nCafe Plan（男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "）\n\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。\nカラオケやボードゲームは、どのプランでも一緒に楽しめます🎤🎲" + foot,
+        blog: hi + "「友だちはお酒を飲むけど、自分は飲まない」\nそんな組み合わせでも、セレネスなら一緒に楽しめます🥂☕️\n\n■ お酒を飲む人は\nBar Plan（男性 " + S.bar.male + "／女性 " + S.bar.female + "）\n\n■ お酒を飲まない人・少しだけ飲みたい人は\nCafe Plan（男性 " + S.cafe.softMale + "／女性 " + S.cafe.softFemale + "）\n※Cafe Planでも、お酒は単品で注文できます\n\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。\nカラオケやボードゲームは、どのプランでも一緒に楽しめます🎤🎲" + foot,
         gbp: "お酒を飲む人も、飲まない人も一緒に楽しめます🥂☕️\nプランは一人ずつ選べるので、無理に合わせなくて大丈夫です。",
         gbpLink: SITE + "menu.html",
         ig: "お酒を飲む人も、飲まない人も。🥂☕️\n\nプランは一人ずつ選べます。\n🍸 Bar Plan（お酒の飲み放題）\n☕ Cafe Plan（ソフトドリンク飲み放題）\n\n無理に合わせず、一緒に楽しめる夜カフェです🌙\n\n" + S.tags + " #ノンアル",
