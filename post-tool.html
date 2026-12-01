@@ -180,6 +180,9 @@
   input[type=date], input[type=time], input[type=month], select { -webkit-appearance:none; appearance:none; min-width:0; max-width:100%; display:block; }
   select { background-image:linear-gradient(45deg,transparent 50%,#8A6A55 50%),linear-gradient(135deg,#8A6A55 50%,transparent 50%); background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%; background-size:5px 5px; background-repeat:no-repeat; padding-right:22px !important; }
   #blogType { display:inline-block; }
+  .tplBar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px; padding:4px 8px; border-radius:8px; background:#FFF3E2; font-size:11.5px; color:#8A5A2B; }
+  .tplBar[hidden] { display:none; }
+  .tplBar button { padding:3px 10px; border:1px solid #C9A468; border-radius:999px; background:#fff; color:#8A5A2B; font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -778,7 +781,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261209"></script>
+<script src="post-tool-extras.js?v=20261210"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -812,5 +815,6 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 }));
 </script>
 <script src="post-tool-schedule.js?v=20261202"></script>
+<script src="post-tool-templates.js?v=20261201"></script>
 </body>
 </html>

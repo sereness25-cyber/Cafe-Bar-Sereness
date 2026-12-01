@@ -637,7 +637,7 @@ async function makeImages(kind) {
   if (CAPTIONS[kind]) {
     const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
     wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:10px">この画像と一緒に投稿する文' + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
-    const ta = document.createElement("textarea"); ta.rows = 7; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta);
+    const ta = document.createElement("textarea"); ta.rows = 7; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta); if (window.tplCaption) tplCaption(kind, ta, CAPTIONS[kind]);
     const r2 = document.createElement("div"); r2.className = "row";
     const cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "文をコピー";
     cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); }); };
