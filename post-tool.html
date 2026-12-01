@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261201-4">
+<meta name="tool-version" content="20261201-5">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -249,6 +249,21 @@
   .updBar { max-width:760px; margin:6px auto 0; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#E8F0FE; color:#1A57C8; border-radius:10px; font-size:13px; font-weight:700; }
   .updBar[hidden] { display:none; }
   .updBar button { padding:5px 12px; border:none; border-radius:999px; background:#1A57C8; color:#fff; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+  /* 口コミ返信 */
+  .rvRow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .rvLabel { font-size:12px; font-weight:700; color:var(--muted); }
+  .rvStars button { border:none; background:none; font-size:26px; line-height:1; color:#DDD0C0; cursor:pointer; padding:0 1px; }
+  .rvStars button.on { color:#F4B400; }
+  .rvCheck { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); margin:2px 0 6px; }
+  .rvCheck input { width:18px; height:18px; accent-color:var(--cocoa); }
+  .rvTags { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
+  .rvSub { flex:1 0 100%; margin:4px 0 0; font-size:11.5px; font-weight:700; color:var(--muted); }
+  .rvTags button { padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--text); font:inherit; font-size:12.5px; cursor:pointer; }
+  .rvTags button.on { background:#4E7A4E; border-color:#4E7A4E; color:#fff; }
+  .rvTags button.bad.on { background:#B9564A; border-color:#B9564A; }
+  .rvRow2 { margin-bottom:6px; }
+  .rvRow2[hidden] { display:none; }
+  .rvTips { margin:4px 0 0; padding-left:18px; line-height:1.7; }
 </style>
 </head>
 <body>
@@ -336,6 +351,8 @@
     </div>
     <div class="block" data-tab="gbp">
       <h3><span class="dot" style="background:#4285F4"></span>Googleの投稿（ビジネスプロフィール）</h3>
+      <div class="seg subSeg" id="gbpSeg"><button type="button" data-pane="gbpPostPane" class="on">投稿</button><button type="button" data-pane="gbpReviewPane">口コミ返信</button></div>
+      <div class="pane" id="gbpPostPane">
       <textarea id="gbpBody" rows="6"></textarea>
       <div class="row">
         <button class="btn" data-copy="gbpBody">コピー</button>
@@ -345,6 +362,32 @@
       <p class="hint" id="gbpPhoto" style="margin:6px 0 0"></p>
       <div class="row"><button type="button" class="btn main" id="gbpMakeImg">📷 Google用の画像を作る（横長）</button></div>
       <p class="hint" id="gbpLink"></p>
+      </div>
+      <div class="pane" id="gbpReviewPane" hidden>
+        <div class="rvRow"><span class="rvLabel">星の数</span><div class="rvStars" id="rvStars"></div><span class="hint" id="rvStarLabel" style="margin:0"></span></div>
+        <label class="rvCheck"><input type="checkbox" id="rvNoText"> 文がなく、星だけの口コミ</label>
+        <div class="rvTags" id="rvTags"></div>
+        <div class="rvRow2" id="rvItemRow" hidden><input type="text" id="rvItem" placeholder="ほめてもらった・気になったメニュー（例：プリンサンド）"></div>
+        <div class="rvRow2"><input type="text" id="rvName" placeholder="お名前（口コミの名前。なくてもOK）"></div>
+        <textarea id="rvOut" rows="8"></textarea>
+        <div class="row">
+          <button type="button" class="btn main" id="rvCopy">コピー</button>
+          <button type="button" class="btn" id="rvNext">別の言い回し</button>
+          <button type="button" class="btn" id="rvClear">はじめから</button>
+          <a class="btn" href="https://www.google.com/search?q=Cafe%20%26%20Bar%20Sereness%20%E7%A7%8B%E7%94%B0%E5%B8%82%E5%A4%A7%E7%94%BA" target="_blank" rel="noopener">口コミを開く</a>
+          <span class="count" id="rvCount"></span>
+        </div>
+        <p class="hint rvTipLow" id="rvTipLow" hidden>💡 よくない口コミには、言い訳や反論をせず、おわびと改善の言葉を。2〜3日以内に返すと、読んだ人の印象がよくなります。</p>
+        <details class="hintBox"><summary class="hint">返信のコツ</summary>
+          <ul class="hint rvTips">
+            <li>できれば2〜3日以内に、全部の口コミに返信する（Googleの順位にも効きます）</li>
+            <li>同じ文をくり返さない（「別の言い回し」で変える・ひとこと足す）</li>
+            <li>口コミに出てきたメニューや出来事に、ひとことふれると気持ちが伝わります</li>
+            <li>お客さんの個人的なこと（来店日時・一緒にいた人など）は書かない</li>
+            <li>ときどき「秋田市川反の夜カフェ」などの言葉が入ると、検索にも役立ちます</li>
+          </ul>
+        </details>
+      </div>
     </div>
     <div class="block" data-tab="ig">
       <p class="formatLabel" id="formatLabel"></p>
@@ -899,6 +942,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 <script src="post-tool-schedule.js?v=20261207"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
 <script src="post-tool-stickers.js?v=20261201"></script>
+<script src="post-tool-reviews.js?v=20261201"></script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {
   document.querySelector('#tabs button[data-tab="img"]').click();
