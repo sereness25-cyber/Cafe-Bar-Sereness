@@ -62,10 +62,43 @@ function reelAndStory(id, o) {
 const SERIF = '"Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Yu Mincho",serif';
 const SANS = '"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif';
 const C = { bg1: "#FBF4EC", bg2: "#F4E6D6", text: "#4A3226", accent: "#A0652B", gold: "#B98543", line: "#EAD9C2", card: "#FFFFFF", cardLine: "#E6CFAE", male: "#6F8FB5", female: "#D07A88", cocoa: "#5E4A42" };
-let cafePhoto = null;
-function loadCafePhoto() {
-  if (cafePhoto) return Promise.resolve(cafePhoto);
-  return new Promise(res => { const im = new Image(); im.onload = () => { cafePhoto = im; res(im); }; im.onerror = () => res(null); im.src = "img/cafe.webp"; });
+// 画像の背景に使う写真（素材写真）。「おまかせ」なら、話題・切り口・画像の種類・季節に合わせて選ぶ
+const SOZAI = [
+  { k: "cafe",   file: "img/cafe.webp",                         label: "ロゴ入りのコーヒー" },
+  { k: "drinks", file: "img/sozai/drinks-strawberry-lemon.webp", label: "ストロベリーミルクとレモンサワー" },
+  { k: "toast",  file: "img/sozai/honey-cheese-toast.webp",      label: "ハニーチーズトースト" },
+  { k: "play",   file: "img/sozai/play-boardgame.webp",          label: "ボードゲームで盛り上がる様子" },
+  { k: "solo",   file: "img/sozai/solo-coffee-book.webp",        label: "窓辺のコーヒーと本" },
+  { k: "counter",file: "img/sozai/counter-bread-soup.webp",      label: "カウンター・パンとスープ" },
+  { k: "winter", file: "img/sozai/winter-oshiruko.webp",         label: "雪の夜・おしるこ" }
+];
+let cafePhoto = null, photoChoice = "auto";
+try { photoChoice = localStorage.getItem("postTool_photo") || "auto"; } catch (e) {}
+const photoCache = {};
+function photoKeyFor(kind) {
+  if (photoChoice !== "auto") return photoChoice;
+  const id = typeof current !== "undefined" ? current : "price";
+  const v = (typeof ANGLES !== "undefined" && ANGLES[id]) ? angleOf(id) : 0;
+  const winter = [11, 0, 1].includes(new Date().getMonth());
+  if (kind === "season") return winter ? "winter" : "counter";
+  if (kind === "price" || kind === "point") return "drinks";
+  if (kind === "menu" || kind === "board" || kind === "limited") return "toast";
+  if (kind === "faq") return "solo";
+  if (kind === "event") return "play";
+  const byTopic = () => {
+    if (id === "price") return v === 3 ? "play" : "drinks";
+    if (id === "sweets") return v === 4 ? "counter" : "toast";
+    if (id === "style") return ({ 0: "solo", 1: "play", 2: "play", 3: "counter", 4: "play", 5: "play" })[v] || "counter";
+    if (id === "notice") return v === 4 ? "play" : winter ? "winter" : "cafe";
+    return "cafe";
+  };
+  if (kind === "today") return id === "style" ? byTopic() : (winter ? "winter" : "counter");
+  return byTopic();   // gbp・free など
+}
+function loadCafePhoto(kind) {
+  const it = SOZAI.find(x => x.k === photoKeyFor(kind)) || SOZAI[0];
+  if (photoCache[it.k]) { cafePhoto = photoCache[it.k]; return Promise.resolve(cafePhoto); }
+  return new Promise(res => { const im = new Image(); im.onload = () => { photoCache[it.k] = im; cafePhoto = im; res(im); }; im.onerror = () => res(null); im.src = it.file; });
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function wrap(ctx, text, maxW) {
@@ -728,7 +761,8 @@ async function slidesMenuBoardPrint() {
 
 async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
-  await loadCafePhoto();
+  await loadCafePhoto(kind);
+  const usedPhoto = (SOZAI.find(x => x.k === photoKeyFor(kind)) || SOZAI[0]).label;
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const MAKERS = { hlDark: () => slidesHighlight(false), hlLight: () => slidesHighlight(true), gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
@@ -764,7 +798,7 @@ async function makeImages(kind) {
   };
   row.appendChild(save); box.appendChild(row);
   const hint = document.createElement("p"); hint.className = "hint";
-  hint.textContent = "「保存」→「画像を保存」で写真に入ります。画像を長押しして「写真に追加」でも保存できます。";
+  hint.textContent = "「保存」→「画像を保存」で写真に入ります。画像を長押しして「写真に追加」でも保存できます。" + (["price","point","menu","limited","today","season","faq","gbp","free","freeStory"].includes(kind) ? "（背景の写真：" + usedPhoto + "）" : "");
   box.appendChild(hint);
   if (CAPTIONS[kind]) {
     const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
@@ -996,3 +1030,23 @@ document.querySelectorAll("#seoType button").forEach(b => {
     render();
   });
 });
+
+/* ===================== 背景の写真の選択・素材写真の一覧 ===================== */
+(function () {
+  const sel = $("photoSel"), gal = $("sozaiGrid");
+  if (sel) {
+    sel.innerHTML = '<option value="auto">おまかせ（話題に合わせる）</option>' + SOZAI.map(x => '<option value="' + x.k + '">' + x.label + "</option>").join("");
+    sel.value = photoChoice;
+    sel.onchange = () => { photoChoice = sel.value; try { localStorage.setItem("postTool_photo", photoChoice); } catch (e) {} if (window.toast) toast("背景の写真を変えました。画像をもう一度作ってください"); };
+  }
+  if (gal) {
+    gal.innerHTML = SOZAI.map(x => '<div class="imgCell"><img src="' + x.file + '" alt="' + x.label + '" loading="lazy"><button type="button" class="imgSave" data-file="' + x.file + '">保存</button><span class="sozaiLabel">' + x.label + "</span></div>").join("");
+    gal.addEventListener("click", async e => {
+      const b = e.target.closest("[data-file]"); if (!b) return;
+      const r = await fetch(b.dataset.file), blob = await r.blob();
+      const f = new File([blob], b.dataset.file.split("/").pop(), { type: blob.type || "image/webp" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
+})();
