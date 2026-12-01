@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261201-6">
+<meta name="tool-version" content="20261201-8">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -433,7 +433,7 @@
         <button type="button" data-kind="point">料金ワンポイント<small>女性向け・男性向け</small></button>
         <button type="button" data-kind="menu">メニュー<small>スイーツ・フード</small></button>
         <button type="button" data-kind="limited">限定メニュー<small>投稿＋ストーリーズ</small></button>
-        <button type="button" data-kind="board">メニュー表<small>全ジャンル・お店の黒板風</small></button>
+        <button type="button" data-kind="board">メニュー表<small>印刷と同じ形・4枚</small></button>
       </div>
       <p class="imgGroup">お知らせ</p>
       <div class="themes">
@@ -907,7 +907,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261219"></script>
+<script src="post-tool-extras.js?v=20261221"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

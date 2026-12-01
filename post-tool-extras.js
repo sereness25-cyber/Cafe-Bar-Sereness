@@ -656,6 +656,75 @@ const CAPTIONS = {
   board: () => menuCaption(true), menu: () => menuCaption(false)
 };
 
+/* ---------- メニュー表：公開しているメニューのページを「印刷と同じ形」で写して、投稿用の画像にする ---------- */
+function loadH2C() {
+  if (window.html2canvas) return Promise.resolve();
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "vendor/html2canvas.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+}
+const BURST_PTS = "50,0 57.1,9.6 67.1,3 70.5,14.5 82.1,11.7 81.4,23.6 93.3,25 88.5,36 99.2,41.3 91,50 99.2,58.7 88.5,64 93.3,75 81.4,76.4 82.1,88.3 70.5,85.5 67.1,97 57.1,90.4 50,100 42.9,90.4 32.9,97 29.5,85.5 17.9,88.3 18.6,76.4 6.7,75 11.5,64 0.8,58.7 9,50 0.8,41.3 11.5,36 6.7,25 18.6,23.6 17.9,11.7 29.5,14.5 32.9,3 42.9,9.6";
+async function capturePage(page, label) {
+  const fr = document.createElement("iframe");
+  fr.style.cssText = "position:fixed;left:-30000px;top:0;width:2100px;height:3000px;border:0;visibility:hidden";
+  fr.src = page + "?hidePrint=true&cap=" + Date.now();
+  document.body.appendChild(fr);
+  try {
+    await new Promise(r => { fr.onload = r; setTimeout(r, 8000); });
+    const w = fr.contentWindow, d = fr.contentDocument;
+    // メニューが表示されるまで待つ
+    for (let i = 0; i < 60 && !d.querySelector(".item"); i++) await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 300));
+    // 写真：Google ドライブの写真を、画像として写せる形のURLにする
+    const imgs = [...d.querySelectorAll("img")];
+    imgs.forEach(im => {
+      const m = (im.getAttribute("src") || "").match(/drive\.google\.com.*?[?&/](?:id=|d\/)([-\w]{20,})/) || (im.getAttribute("src") || "").match(/([-\w]{25,})/);
+      if (m && /drive\.google|googleusercontent/.test(im.src)) { im.crossOrigin = "anonymous"; im.loading = "eager"; im.src = "https://lh3.googleusercontent.com/d/" + m[1] + "=w240"; }
+    });
+    await Promise.race([Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = r; im.onerror = r; }))), new Promise(r => setTimeout(r, 5000))]);
+    // おすすめ・人気のギザギザ（clip-path）は写せないので、同じ形の絵（PNG）にかえる
+    d.querySelectorAll(".mb-burst").forEach(bu => {
+      const t = bu.textContent.trim(), osu = bu.classList.contains("mb-b-osusume");
+      const c = document.createElement("canvas"); c.width = c.height = 200; const x = c.getContext("2d");
+      const pts = BURST_PTS.split(" ").map(q => q.split(",").map(Number));
+      const g = x.createRadialGradient(80, 70, 10, 100, 100, 110);
+      if (osu) { g.addColorStop(0, "#ff5a4a"); g.addColorStop(0.7, "#c4170c"); } else { g.addColorStop(0, "#ffd34d"); g.addColorStop(0.7, "#e08a00"); }
+      x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px * 2, py * 2) : x.moveTo(px * 2, py * 2)); x.closePath(); x.fillStyle = g; x.fill();
+      x.fillStyle = osu ? "#fff" : "#5a2a00"; x.font = "800 " + (t.length > 3 ? 38 : 46) + "px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 100, 104);
+      const im = d.createElement("img"); im.src = c.toDataURL("image/png"); im.style.cssText = "width:100%;height:100%;display:block";
+      bu.innerHTML = ""; bu.appendChild(im);
+    });
+    // 印刷と同じ形にする（A4の縦横比・2列）。縮小（zoom）は外して、そのままの大きさで写す
+    w.dispatchEvent(new w.Event("beforeprint"));
+    const p = d.querySelector(".menu-paper");
+    p.style.setProperty("--print-scale", "1"); p.style.zoom = "1";
+    await new Promise(r => setTimeout(r, 200));
+    // 見出しのリボン（SVG を縦横いっぱいに伸ばした背景）は、そのままだと形がくずれるので、同じ大きさの絵（PNG）にしておく
+    const hd = d.querySelector(".header");
+    if (hd && hd.offsetWidth) {
+      const rib = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/ribbon.svg"; });
+      if (rib) {
+        const c = document.createElement("canvas"), k = 2; c.width = hd.offsetWidth * k; c.height = hd.offsetHeight * k;
+        c.getContext("2d").drawImage(rib, 0, 0, c.width, c.height);
+        hd.style.background = "url(" + c.toDataURL("image/png") + ") center / 100% 100% no-repeat";
+      }
+    }
+    await loadH2C();
+    const shot = await window.html2canvas(p, { useCORS: true, allowTaint: false, backgroundColor: "#2b1f18", scale: Math.min(2, 2000 / p.offsetHeight), logging: false, windowWidth: 2100 });
+    // 投稿の縦長（1080×1350）に、まわりを焦げ茶で囲んでおさめる
+    const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#2b1f18"; ctx.fillRect(0, 0, W, H);
+    const sc = Math.min((W - 40) / shot.width, (H - 40) / shot.height), dw = shot.width * sc, dh = shot.height * sc;
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(shot, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    cv.dataset.label = label;
+    return cv;
+  } finally { fr.remove(); }
+}
+async function slidesMenuBoardPrint() {
+  const pages = [["menu_food.html", "フード＆スイーツ"], ["menu_cafe.html", "カフェプラン"], ["menu_drink.html", "飲み放題"], ["menu_drink_premium.html", "単品ドリンク"]];
+  const out = [];
+  for (const [pg, lb] of pages) { try { out.push(await capturePage(pg, lb)); } catch (e) { console.error(e); } }
+  return out.length ? out : slidesMenuBoard();
+}
+
 async function makeImages(kind) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto();
@@ -663,8 +732,8 @@ async function makeImages(kind) {
   const MAKERS = { hlDark: () => slidesHighlight(false), hlLight: () => slidesHighlight(true), gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
-    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
-  const cvs = (MAKERS[kind] || slidesPrice)();
+    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoardPrint };
+  const cvs = await (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
   box.innerHTML = "";
