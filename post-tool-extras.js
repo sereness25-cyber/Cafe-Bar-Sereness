@@ -188,7 +188,7 @@ function slidesMenu() {
   const T = pages.length + 1;
   let [cv, ctx] = newCanvas(W, H); cover(ctx, W, H, "Food & Sweets", "夜カフェの\nスイーツ＆フード", "秋田市川反｜19:00〜", 1, T); out.push(cv);
   pages.forEach((pg, pi) => {
-    [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Menu", pi === 0 ? "メニュー" : "メニュー（つづき）", 130);
+    [cv, ctx] = newCanvas(W, H); let y = heading(ctx, "Menu", "メニュー" + (pages.length > 1 ? " " + CIRCLED[pi] : ""), 130);
     pg.forEach(([name, items]) => {
       const hh = 104 + items.length * 64; card(ctx, 80, y, 920, hh);
       ctx.fillStyle = C.accent; ctx.font = "bold 40px " + SANS; ctx.fillText(name, 126, y + 64);
@@ -476,9 +476,10 @@ function boardBase(W, H) {
   ctx.strokeStyle = "#C9A468"; ctx.lineWidth = 3; rr(ctx, 58, 58, W - 116, H - 116, 20); ctx.stroke();
   return [cv, ctx];
 }
-function boardTitle(ctx, en, ja, cont) {
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
+function boardTitle(ctx, en, ja, idx, total) {
   centerText(ctx, en, 150, "italic 44px Georgia," + SERIF, C.gold);
-  const t = ja + (cont ? "（つづき）" : ""); let fs = 64;
+  const t = ja + (total > 1 ? " " + CIRCLED[idx] : ""); let fs = 64;
   ctx.font = "bold " + fs + "px " + SERIF; while (ctx.measureText(t).width > 860 && fs > 40) { fs -= 2; ctx.font = "bold " + fs + "px " + SERIF; }
   centerText(ctx, t, 225, "bold " + fs + "px " + SERIF, C.text);
   ctx.fillStyle = "#C9A468"; rr(ctx, 480, 252, 120, 5, 3); ctx.fill();
@@ -517,7 +518,7 @@ function slidesMenuBoard() {
     if (page.length) pages.push(page);
     pages.forEach((p, pi) => {
       const [cv, ctx] = boardBase(W, H);
-      let y = boardTitle(ctx, pg.en, pg.ja, pi > 0);
+      let y = boardTitle(ctx, pg.en, pg.ja, pi, pages.length);
       p.forEach(b => {
         if (b.c) {
           ctx.fillStyle = C.accent; ctx.font = "bold 38px " + SANS; ctx.fillText(b.c.replace(/^飲み放題/, ""), 110, y + 30);
@@ -732,7 +733,7 @@ async function makeImages(kind) {
   const MAKERS = { hlDark: () => slidesHighlight(false), hlLight: () => slidesHighlight(true), gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
-    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoardPrint };
+    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
   const cvs = await (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
