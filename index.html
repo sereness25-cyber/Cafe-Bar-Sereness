@@ -156,6 +156,7 @@
         .price-list li { margin-bottom: 10px; border-bottom: 1px dashed #DDD; padding-bottom: 5px; display: flex; justify-content: space-between;}
         .price-list li.pl-cap { border: none; margin: 14px 0 4px; padding: 0; font-size: 0.85em; color: var(--accent-color); font-weight: bold; letter-spacing: 0.08em; }
         .price-list li.pl-cap:first-child { margin-top: 0; }
+        .price-list li.pl-cap { justify-content: flex-start; align-items: center; }
         .price-list li.pl-note { border: none; font-size: 0.8em; color: #888; justify-content: flex-start; padding: 0; margin: 4px 0 0; }
 
         .sub-banner { position: relative; display: block; margin: 10px auto 30px; max-width: 640px; min-height: 170px; border-radius: 10px; overflow: hidden; text-decoration: none; color: #fff;
@@ -225,7 +226,8 @@
             .quick-bar { left: auto; right: 20px; bottom: 20px; width: 360px; border-radius: 999px; padding: 8px; }
             footer { padding-bottom: 30px !important; }
         }
-    </style>
+            .from-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#C0506A;color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:2px;line-height:1.6;font-family:sans-serif}
+</style>
     <script src="article-popup.js?v=20261130b"></script>
     <script>
     // 再読み込みしたときは、いつもページの一番上から表示する（内容があとから入って位置がずれるのを防ぐ）
@@ -324,7 +326,7 @@
         <section class="system section-wrapper">
             <h2 class="elegant-font">System <span class="normal-amp">&</span> Price</h2>
             <div class="price-summary">
-                <div class="price-box"><h3 class="elegant-font">Cafe Plan</h3><ul class="price-list"><li class="pl-cap">ワンドリンク制</li><li><span>男性 (30分)</span> <span>330円</span></li><li class="pl-cap">ソフトドリンク飲み放題</li><li><span>男性 (90分)</span> <span>1,100円</span></li><li><span>女性 (時間無制限)</span> <span>550円</span></li><li class="pl-note">※お酒は単品でご注文いただけます</li></ul></div>
+                <div class="price-box"><h3 class="elegant-font">Cafe Plan</h3><ul class="price-list"><li class="pl-cap">ワンドリンク制<span class="from-badge" data-until="2026-12-10">12/10〜</span></li><li><span>男性 (30分)</span> <span>330円</span></li><li class="pl-cap">ソフトドリンク飲み放題</li><li><span>男性 (90分)</span> <span>1,100円</span></li><li><span>女性 (時間無制限)</span> <span>550円</span></li><li class="pl-note">※お酒は単品でご注文いただけます</li></ul></div>
                 <div class="price-box"><h3 class="elegant-font">Bar Plan</h3><ul class="price-list"><li><span>女性 (時間無制限)</span> <span>1,100円</span></li><li><span>男性 (90分)</span> <span>2,650円</span></li></ul></div>
             </div>
         </section>
@@ -648,5 +650,6 @@
         document.getElementById('calModal').style.display = 'none';
     }
 </script>
+<script>/* 「12/10〜」などの印：その日になったら自動で消す */(function(){var t=new Date(),d=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");document.querySelectorAll(".from-badge[data-until]").forEach(function(e){if(d>=e.getAttribute("data-until"))e.remove();});})();</script>
 </body>
 </html>

@@ -78,7 +78,8 @@
             .option-tag { padding: 6px 12px; font-size: 0.8em; }
             .btn-back { width: 100%; font-size: 1em; }
         }
-    </style>
+            .from-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#C0506A;color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:2px;line-height:1.6;font-family:sans-serif}
+</style>
 </head>
 <body>
 
@@ -109,7 +110,7 @@
                         <th class="th-female">女性</th>
                     </tr>
                     <tr>
-                        <th>ワンドリンク制<span class="small-note">30分</span></th>
+                        <th>ワンドリンク制<span class="from-badge" data-until="2026-12-10">12/10〜</span><span class="small-note">30分</span></th>
                         <td><span class="price-highlight">330円</span></td>
                         <td>－</td>
                     </tr>
@@ -174,5 +175,6 @@
 
     <footer>© 2026 Cafe & Bar Sereness. All rights reserved.</footer>
 
+<script>/* 「12/10〜」などの印：その日になったら自動で消す */(function(){var t=new Date(),d=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");document.querySelectorAll(".from-badge[data-until]").forEach(function(e){if(d>=e.getAttribute("data-until"))e.remove();});})();</script>
 </body>
 </html>
