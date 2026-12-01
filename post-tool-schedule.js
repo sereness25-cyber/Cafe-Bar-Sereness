@@ -62,10 +62,36 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return a; } catch (e) {}
-    const a = seed(); save(a); return a;
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return addKaitei(a); } catch (e) {}
+    const a = seed(); save(a); return addKaitei(a);
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  // ===== 料金改定（12/10〜 男性ワンドリンク制）の告知：決めた文をそのまま入れる =====
+  const KT_BLOG_TITLE = "12/10からCafe Planの料金改定｜男性も30分330円から気軽に（秋田市川反の夜カフェ）";
+  const KT_BLOG = "秋田市川反の夜カフェ「Café & Bar Sereness（セレネス）」です。\n今回は「Cafe Planの料金改定」についてお知らせします。\n\n■ 料金改定の内容\n12月10日（木）から、Cafe Planに男性向けの「ワンドリンク制」が新しく加わります☕️\n\n・ワンドリンク制（男性）30分 330円＋ドリンク1杯\n　コーヒー（250円）やカフェオレ（300円）、お酒など、お好きなドリンクを1杯どうぞ。\n\n「仕事帰りに少しだけ寄りたい」\n「コーヒーや一杯だけ飲んで、ほっとひと息つきたい」\nそんな方にぴったりのプランです。\n\n■ 12月10日からのCafe Plan（ソフトドリンク中心・お酒は単品で注文OK）\n・ワンドリンク制（男性）30分 330円＋ドリンク\n・ソフトドリンク飲み放題\n　男性 90分 1,100円\n　女性 時間無制限 550円\n※男性の延長は30分ごと550円です\n※Cafe Planでも、お酒は単品でご注文いただけます\n\n■ Bar Plan（お酒の飲み放題）\n・男性 90分 2,650円\n・女性 時間無制限 1,100円\n（Bar Planの料金は変わりません）\n\nどのプランでも、カラオケ・ボードゲーム・ダーツを楽しめます🎤🎲\n\nこれまでより気軽に立ち寄れるようになります。\nおひとり様も大歓迎です。お待ちしております🌙\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\nジャンル：夜カフェ・カフェバー\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：月〜木・日 19:00〜1:00／金・土・祝前日 19:00〜3:00\n定休日：水曜日\n電話：070-1147-9049\n\n▼ 料金はこちら\nhttps://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu.html\n▼ メニューはこちら\nhttps://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu_food.html\n▼ WEB予約はこちら\nhttps://sereness25-cyber.github.io/Cafe-Bar-Sereness/reserve.html";
+  const KT_IG = "【12/10〜 料金改定のお知らせ】☕️\n\n12月10日（木）から、Cafe Planに\n男性向けの「ワンドリンク制」ができます！\n\n☕ ワンドリンク制（男性）\n　30分 330円＋ドリンク1杯\n\n仕事帰りに、コーヒーや一杯だけ。\n30分だけの寄り道も、気軽にどうぞ🌙\n\n―――――――\n☕ Cafe Plan（お酒は単品で注文OK）\n・ワンドリンク制（男性）30分 330円＋ドリンク\n・ソフトドリンク飲み放題\n　男性 90分 1,100円／女性 時間無制限 550円\n\n🍸 Bar Plan（お酒の飲み放題）\n・男性 90分 2,650円／女性 時間無制限 1,100円\n―――――――\n\n来店前に【保存】しておくと便利です📌\nご予約・料金はプロフィールのリンクから。\n\n#秋田夜カフェ #秋田カフェ #秋田市 #川反 #夜カフェ #セレネス #料金改定 #仕事帰り #一人カフェ";
+  const KT_GBP = "12月10日（木）から、Cafe Planに男性向けの「ワンドリンク制（30分330円＋ドリンク）」ができます☕️\n仕事帰りの30分だけの寄り道にもどうぞ。\nソフトドリンク飲み放題（男性90分1,100円・女性時間無制限550円）も、これまでどおりご利用いただけます。Cafe Planでも、お酒は単品でご注文いただけます。";
+  const KT_ST_PRE = "【12/10〜】男性も30分330円から☕️\nCafe Planにワンドリンク制ができます\nくわしくは投稿をチェック👆";
+  const KT_ST_EVE = "明日12/10から☕️\n男性のワンドリンク制（30分330円＋ドリンク）がはじまります\n仕事帰りに、気軽にどうぞ🌙";
+  const KT_ST_DAY = "本日から、男性のワンドリンク制スタート☕️\n30分330円＋ドリンクで、気軽にどうぞ🌙";
+  const KAITEI = [
+    { id: "kaitei-blog", date: "2026-12-02", time: "", ch: "blog", title: "ブログ（News）：12/10からCafe Planの料金改定", memo: "✍️で決めた文が入ります。種類は「News」で投稿", topic: "price", text: { blogTitle: KT_BLOG_TITLE, blogBody: KT_BLOG, blogType: "news" } },
+    { id: "kaitei-gbp", date: "2026-12-02", time: "", ch: "gbp", title: "Google：12/10から男性ワンドリンク制", memo: "ボタンは「詳細」→料金のページ。写真は料金ワンポイント（男性向け）", topic: "price", text: { gbpBody: KT_GBP } },
+    { id: "kaitei-igp", date: "2026-12-02", time: "18:30", ch: "igp", title: "インスタ：12/10〜 料金改定のお知らせ", memo: "画像タブ「料金ワンポイント」の男性向けの画像と一緒に", topic: "price", text: { igBody: KT_IG } },
+    { id: "kaitei-st1", date: "2026-12-07", time: "17:00", ch: "story", title: "ストーリーズ：【12/10〜】男性も30分330円から", memo: "料金改定の投稿をシェアして", topic: "price", text: { storyBody: KT_ST_PRE } },
+    { id: "kaitei-st2", date: "2026-12-09", time: "17:00", ch: "story", title: "ストーリーズ：明日12/10からワンドリンク制", memo: "", topic: "price", text: { storyBody: KT_ST_EVE } },
+    { id: "kaitei-st3", date: "2026-12-10", time: "17:00", ch: "story", title: "ストーリーズ：本日から男性のワンドリンク制スタート", memo: "", topic: "price", text: { storyBody: KT_ST_DAY } }
+  ];
+  // まだ入っていなければ、一度だけ足す（ほかの予定はそのまま。消した予定は戻さない）
+  function addKaitei(a) {
+    let added = false;
+    try { if (localStorage.getItem("postTool_kaiteiAdded")) return a; } catch (e) {}
+    KAITEI.forEach(k => { if (!a.some(x => x.id === k.id)) { a.push(Object.assign({ done: false }, k)); added = true; } });
+    try { localStorage.setItem("postTool_kaiteiAdded", "1"); } catch (e) {}
+    if (added) save(a);
+    return a;
+  }
+
   const ymdS = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -230,6 +256,13 @@
           const go = x.ch === "blog" ? "blog" : x.ch === "gbp" ? "gbp" : (x.ch === "igp" || x.ch === "reel" || x.ch === "story") ? "ig" : "topic";
           const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click();
           if (go === "ig") { const pane = x.ch === "reel" ? "igReel" : x.ch === "story" ? "igStory" : "igPost"; const pb = document.querySelector('#igSeg button[data-pane="' + pane + '"]'); if (pb) pb.click(); }
+          if (go === "gbp") { const pb = document.querySelector('#gbpSeg button[data-pane="gbpPostPane"]'); if (pb) pb.click(); }
+          // 決めた文がある予定は、その文をそのまま入れる
+          if (x.text) {   // テンプレとしては保存しない（いつもの「料金」の文はそのまま）
+            Object.entries(x.text).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+            if (typeof counts === "function") counts(); if (typeof seoCheck === "function") seoCheck();
+            if (window.toast) toast("料金改定の文を入れました");
+          }
         }
       }
     };
@@ -238,7 +271,7 @@
     if ($("schedIcs")) $("schedIcs").onclick = exportIcs;
     $("schedReset").onclick = () => {
       if (!confirm("相談して決めた配信スケジュールに入れ直します。いまの予定（追加・編集した分も）は消えます。よろしいですか？")) return;
-      save(seed()); render(); if (window.toast) toast("入れ直しました");
+      try { localStorage.removeItem("postTool_kaiteiAdded"); } catch (e) {} save(seed()); render(); if (window.toast) toast("入れ直しました");
     };
     $("schedExport").onclick = () => {
       const t = JSON.stringify(load());
