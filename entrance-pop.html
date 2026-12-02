@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>入口POP｜セレネス</title>
+<style>
+  :root { --cocoa:#5E4A42; --cocoa2:#3E2A20; --gold:#B98A45; --cream:#FBF6EE; --bg:#F7F1EA; --line:#E8D9C6; --muted:#8A6A55; --rose:#B9564A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--cocoa2); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; overflow-x:hidden; }
+  header { background:var(--cocoa); color:#FFF7EE; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header h1 { margin:0; font-size:17px; }
+  header a { color:#F3DDB5; font-size:13px; text-decoration:none; white-space:nowrap; }
+  .wrap { max-width:760px; margin:0 auto; padding:14px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h2 { margin:0 0 8px; font-size:15px; color:var(--cocoa); }
+  .hint { font-size:12px; color:var(--muted); line-height:1.6; margin:6px 0 0; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { padding:8px 12px; border:1px solid var(--cocoa); border-radius:999px; background:#fff; color:var(--cocoa); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .seg button.on { background:var(--cocoa); color:#FFF7EE; }
+  label.f { display:block; margin-top:10px; font-size:13px; font-weight:700; color:var(--cocoa); }
+  label.f input[type=text], label.f textarea { display:block; width:100%; margin-top:4px; padding:9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; font-weight:400; color:var(--cocoa2); background:#fff; }
+  label.ck { display:flex; gap:8px; align-items:center; margin-top:10px; font-size:14px; }
+  .photos { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .photos button { width:62px; height:62px; padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; background:#eee; }
+  .photos button.on { border-color:var(--cocoa); }
+  .photos img { width:100%; height:100%; object-fit:cover; display:block; }
+  .photos .none { font-size:11px; color:var(--muted); }
+  .print { width:100%; padding:13px; border:none; border-radius:999px; background:var(--cocoa); color:#FFF7EE; font:inherit; font-size:15px; font-weight:700; cursor:pointer; margin-top:6px; }
+  #stage { overflow:hidden; margin:0 auto; }
+  #stage > .pop { transform-origin:top left; box-shadow:0 8px 24px rgba(60,30,20,.18); }
+
+  /* ===== POP本体（--u は横幅の1/100） ===== */
+  .pop { --u:2.97mm; width:calc(var(--u)*100); height:calc(var(--u)*141.4); background:var(--cream); color:var(--cocoa2); position:relative; overflow:hidden;
+         font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; display:flex; flex-direction:column; align-items:center; text-align:center; padding:calc(var(--u)*5.4) calc(var(--u)*7) calc(var(--u)*5.4); }
+  .pop::before { content:""; position:absolute; inset:calc(var(--u)*2.4); border:calc(var(--u)*.35) solid var(--gold); border-radius:calc(var(--u)*2); pointer-events:none; }
+  .pop .floor { display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*2.5); background:var(--cocoa); color:#FFF7EE; border-radius:calc(var(--u)*2.4); padding:calc(var(--u)*1.2) calc(var(--u)*6); flex:none; font-family:"Hiragino Sans",sans-serif; font-weight:800; }
+  .pop .floor b { font-size:calc(var(--u)*9.5); line-height:1; letter-spacing:.02em; }
+  .pop .floor span { font-size:calc(var(--u)*3.6); text-align:left; line-height:1.4; }
+  .pop .kicker { margin-top:calc(var(--u)*3); font-size:calc(var(--u)*5.2); font-weight:700; letter-spacing:.2em; color:var(--cocoa); }
+  .pop .name { font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:calc(var(--u)*7.8); line-height:1.1; color:var(--cocoa2); margin-top:calc(var(--u)*.6); }
+  .pop .kana { font-size:calc(var(--u)*3); letter-spacing:.4em; color:var(--muted); margin-top:calc(var(--u)*.6); }
+  .pop .photo { width:100%; flex:1 1 0; min-height:calc(var(--u)*16); max-height:calc(var(--u)*38); height:auto; border-radius:calc(var(--u)*2.4); object-fit:cover; margin-top:calc(var(--u)*3.4); display:block; }
+  .pop .catch { margin-top:calc(var(--u)*2.6); font-size:calc(var(--u)*4.6); font-weight:700; letter-spacing:.06em; color:var(--cocoa); }
+  .pop .prices { display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--u)*2.4); width:100%; margin-top:calc(var(--u)*2.6); font-family:"Hiragino Sans",sans-serif; }
+  .pop .price { border:calc(var(--u)*.3) solid var(--line); background:#fff; border-radius:calc(var(--u)*2.4); padding:calc(var(--u)*1.6) calc(var(--u)*1.5); position:relative; }
+  .pop .price .who { font-size:calc(var(--u)*3.6); font-weight:800; }
+  .pop .price .who.f { color:#B2506A; } .pop .price .who.m { color:#3F6390; }
+  .pop .price .yen { font-size:calc(var(--u)*9); font-weight:800; line-height:1.05; color:var(--cocoa2); letter-spacing:-.02em; }
+  .pop .price .yen small { font-size:calc(var(--u)*4); font-weight:800; }
+  .pop .price .cond { font-size:calc(var(--u)*3); color:var(--muted); font-weight:700; line-height:1.4; }
+  .pop .badge { position:absolute; top:calc(var(--u)*-2.4); right:calc(var(--u)*-1); background:var(--rose); color:#fff; font-size:calc(var(--u)*2.6); font-weight:800; padding:calc(var(--u)*.6) calc(var(--u)*1.8); border-radius:999px; }
+  .pop .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:calc(var(--u)*1.2); margin-top:calc(var(--u)*2.4); font-family:"Hiragino Sans",sans-serif; }
+  .pop .chips span { border:calc(var(--u)*.3) solid var(--cocoa); color:var(--cocoa); border-radius:999px; padding:calc(var(--u)*.7) calc(var(--u)*1.8); font-size:calc(var(--u)*2.75); white-space:nowrap; font-weight:800; }
+  .pop .foot { margin-top:auto; padding-top:calc(var(--u)*2.4); flex:none; width:100%; display:flex; align-items:flex-end; justify-content:space-between; gap:calc(var(--u)*3); text-align:left; font-family:"Hiragino Sans",sans-serif; }
+  .pop .open b { display:block; font-family:Georgia,serif; font-style:italic; font-size:calc(var(--u)*6.2); color:var(--cocoa); line-height:1; }
+  .pop .open span { display:block; font-size:calc(var(--u)*2.8); color:var(--cocoa2); line-height:1.6; margin-top:calc(var(--u)*1); font-weight:700; }
+  .pop .qrbox { text-align:center; flex:none; }
+  .pop .qrbox .qr { width:calc(var(--u)*19); height:calc(var(--u)*19); background:#fff; padding:calc(var(--u)*1); border-radius:calc(var(--u)*1); border:calc(var(--u)*.3) solid var(--line); }
+  .pop .qrbox .qr svg { width:100%; height:100%; display:block; }
+  .pop .qrbox p { margin:calc(var(--u)*.8) 0 0; font-size:calc(var(--u)*2.6); font-weight:800; color:var(--cocoa); }
+  /* ドア用 */
+  .pop .hello { font-size:calc(var(--u)*7.4); font-weight:700; letter-spacing:.06em; margin-top:calc(var(--u)*1.5); color:var(--cocoa2); }
+  .pop .hello-sub { font-size:calc(var(--u)*4); margin-top:calc(var(--u)*1.6); color:var(--cocoa); font-weight:700; letter-spacing:.06em; }
+  .pop table { width:100%; border-collapse:collapse; margin-top:calc(var(--u)*3); flex:none; font-family:"Hiragino Sans",sans-serif; background:#fff; border-radius:calc(var(--u)*2); overflow:hidden; }
+  .pop th, .pop td { border-bottom:calc(var(--u)*.25) solid var(--line); padding:calc(var(--u)*1.4) calc(var(--u)*2.2); font-size:calc(var(--u)*3.3); text-align:left; }
+  .pop th.plan { background:var(--cocoa); color:#FFF7EE; font-size:calc(var(--u)*3.8); letter-spacing:.08em; }
+  .pop td.p { text-align:right; font-weight:800; white-space:nowrap; }
+  .pop td small { display:block; color:var(--muted); font-size:calc(var(--u)*2.6); font-weight:700; }
+  .pop .note { font-size:calc(var(--u)*2.8); color:var(--muted); margin-top:calc(var(--u)*2); font-family:"Hiragino Sans",sans-serif; line-height:1.6; }
+  /* 季節用 */
+  .pop .season-en { font-family:Georgia,serif; font-style:italic; color:var(--gold); font-size:calc(var(--u)*6); margin-top:calc(var(--u)*1); }
+  .pop .season-ttl { font-size:calc(var(--u)*9); font-weight:700; line-height:1.35; margin-top:calc(var(--u)*2); white-space:pre-line; }
+  .pop .season-body { font-size:calc(var(--u)*4.4); line-height:1.8; margin-top:calc(var(--u)*3); white-space:pre-line; color:var(--cocoa); font-weight:700; }
+
+  @media print {
+    body { background:#fff; }
+    header, .wrap > :not(#stageWrap), #stageWrap > :not(#stage) { display:none !important; }
+    .wrap { padding:0; max-width:none; }
+    #stage { width:auto !important; height:auto !important; overflow:visible; }
+    #stage > .pop { transform:none !important; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+<style id="pageSize">@page { size:A3 portrait; margin:0; }</style>
+</head>
+<body>
+<header><h1>🪧 入口POPをつくる</h1><a href="admin.html">← 管理</a></header>
+<div class="wrap">
+  <div class="card">
+    <h2>① どのPOP？</h2>
+    <div class="seg" id="kind">
+      <button data-k="street" class="on">ビルの1階（A3）</button>
+      <button data-k="door">お店のドア（A4）</button>
+      <button data-k="season">季節のお知らせ（A5）</button>
+    </div>
+    <p class="hint" id="kindHint"></p>
+  </div>
+
+  <div class="card" id="edit"></div>
+
+  <div class="card">
+    <h2>③ 写真</h2>
+    <div class="photos" id="photos"></div>
+  </div>
+
+  <div class="card">
+    <h2>④ 印刷</h2>
+    <label class="ck" id="a4wrap"><input type="checkbox" id="a4"> A4の紙で印刷する（家のプリンター用。少し小さくなります）</label>
+    <button class="print" onclick="window.print()">🖨 印刷する（PDFに保存もできます）</button>
+    <p class="hint">A3は、PDFに保存してコンビニのネットプリントで印刷できます。夜でも読みやすいように、明るい色の紙にしています。QRコードは料金・メニューのページにつながり、ホームページの分析で「店頭POP」から来た人として数えられます。</p>
+  </div>
+
+  <div id="stageWrap"><div id="stage"></div></div>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const QR_URL = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu.html?from=pop";
+const PHOTOS = [
+  ["img/cafe.webp", "コーヒー"], ["img/sozai/honey-cheese-toast.webp", "ハニーチーズトースト"], ["img/sozai/drinks-strawberry-lemon.webp", "ドリンク"],
+  ["img/sozai/solo-coffee-book.webp", "ひとりでコーヒー"], ["img/sozai/play-boardgame.webp", "ボードゲーム"], ["img/sozai/winter-oshiruko.webp", "おしるこ"],
+  ["img/sozai/counter-bread-soup.webp", "カウンター"], ["", "写真なし"]
+];
+const SIZES = { street: { page: "A3", w: 297 }, door: { page: "A4", w: 210 }, season: { page: "A5", w: 148 } };
+const badgeDefault = new Date() < new Date("2026-12-10T05:00:00");
+const S = {
+  kind: "street", a4: false,
+  street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
+  door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
+  season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
+};
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) ["street", "door", "season"].forEach(k => Object.assign(S[k], saved[k] || {})); } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season })); } catch (e) {} }
+
+function qrSvg() { try { const q = qrcode(0, "M"); q.addData(QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
+const br = s => esc(s).replace(/\n/g, "<br>");
+const FOOT = () => `<div class="foot"><div class="open"><b>OPEN 19:00</b><span>月〜木・日 19:00〜1:00<br>金・土・祝前日 19:00〜3:00<br>水曜定休｜SCビル2F</span></div><div class="qrbox"><div class="qr">${qrSvg()}</div><p>料金・メニュー</p></div></div>`;
+
+function popHtml() {
+  const k = S.kind, d = S[k], img = d.photo ? `<img class="photo" src="${esc(d.photo)}" alt="">` : "";
+  if (k === "street") {
+    const chips = d.chips.split(/[、,]/).map(s => s.trim()).filter(Boolean).map(s => `<span>${esc(s)}</span>`).join("");
+    return `<div class="floor"><b>2F ↑</b><span>このビルの<br>2階です</span></div>
+      <div class="kicker">${esc(d.kicker)}</div><div class="name">Café &amp; Bar Sereness</div><div class="kana">セレネス</div>
+      ${img}<div class="catch">${esc(d.catch)}</div>
+      <div class="prices">
+        <div class="price"><div class="who f">女性</div><div class="yen">${esc(d.female)}<small>円〜</small></div><div class="cond">${br(d.femaleCond)}</div></div>
+        <div class="price">${d.badge ? '<span class="badge">12/10〜</span>' : ""}<div class="who m">男性</div><div class="yen">${esc(d.male)}<small>円〜</small></div><div class="cond">${br(d.maleCond)}</div></div>
+      </div>
+      <div class="chips">${chips}</div>${FOOT()}`;
+  }
+  if (k === "door") {
+    return `<div class="season-en">Welcome to Sereness</div><div class="hello">${esc(d.hello)}🌙</div><div class="hello-sub">${esc(d.sub)}</div>${img}
+      <table>
+        <tr><th class="plan" colspan="2">☕ Cafe Plan　ソフトドリンク</th></tr>
+        <tr><td>男性　ワンドリンク制${d.badge ? '<small>12/10から</small>' : ""}</td><td class="p">30分 330円＋ドリンク</td></tr>
+        <tr><td>男性　飲み放題</td><td class="p">90分 1,100円</td></tr>
+        <tr><td>女性　飲み放題</td><td class="p">時間無制限 550円</td></tr>
+        <tr><th class="plan" colspan="2">🍸 Bar Plan　お酒も飲み放題</th></tr>
+        <tr><td>男性</td><td class="p">90分 2,650円</td></tr>
+        <tr><td>女性</td><td class="p">時間無制限 1,100円</td></tr>
+      </table>
+      <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
+  }
+  return `<div class="season-en">${esc(d.en)}</div><div class="season-ttl">${esc(d.ttl)}</div>${img}<div class="season-body">${esc(d.body)}</div>
+    <div class="foot" style="justify-content:center;text-align:center"><div class="open"><b>Café &amp; Bar Sereness</b><span>19:00 OPEN｜水曜定休</span></div></div>`;
+}
+
+function editHtml() {
+  const k = S.kind, d = S[k];
+  const t = (key, label, ta) => `<label class="f">${label}${ta ? `<textarea data-key="${key}" rows="3">${esc(d[key])}</textarea>` : `<input type="text" data-key="${key}" value="${esc(d[key])}">`}</label>`;
+  const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
+  if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
+  if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
+  return `<h2>② 文字</h2>${t("en", "英語の一言")}${t("ttl", "大きい文字（改行で行が分かれます）", 1)}${t("body", "説明", 1)}<p class="hint">例：「クリスマスも営業します」「年末年始の営業日」「冬限定メニュー」など、月ごとに変えて使えます。</p>`;
+}
+
+function draw() {
+  const k = S.kind, size = SIZES[k], w = S.a4 && k === "street" ? 210 : size.w, page = S.a4 && k === "street" ? "A4" : size.page;
+  $("pageSize").textContent = `@page { size:${page} portrait; margin:0; }`;
+  const stage = $("stage");
+  stage.innerHTML = `<div class="pop" style="--u:${(w / 100).toFixed(3)}mm">${popHtml()}</div>`;
+  const pop = stage.firstChild, avail = Math.min($("stageWrap").clientWidth || 360, 700);
+  const px = pop.offsetWidth, sc = Math.min(1, avail / px);
+  pop.style.transform = `scale(${sc})`; stage.style.width = px * sc + "px"; stage.style.height = pop.offsetHeight * sc + "px";
+  $("a4wrap").hidden = k !== "street";
+  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。" }[k];
+}
+function drawEdit() {
+  $("edit").innerHTML = editHtml();
+  $("edit").querySelectorAll("[data-key]").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "input", () => {
+    S[S.kind][el.dataset.key] = el.type === "checkbox" ? el.checked : el.value; persist(); draw();
+  }));
+  $("photos").innerHTML = PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
+  $("photos").querySelectorAll("button").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
+}
+$("kind").querySelectorAll("button").forEach(b => b.onclick = () => {
+  S.kind = b.dataset.k; $("kind").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
+});
+$("a4").onchange = e => { S.a4 = e.target.checked; draw(); };
+addEventListener("resize", draw);
+drawEdit(); draw();
+document.fonts && document.fonts.ready.then(draw);
+</script>
+<script src="app-nav.js?v=2" defer></script>
+</body>
+</html>
