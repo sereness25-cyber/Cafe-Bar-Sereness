@@ -215,12 +215,13 @@
   @media print {
     html, body { margin:0 !important; padding:0 !important; background:#fff; width:auto; height:auto; overflow:visible !important; }
     body > :not(.wrap) { display:none !important; }
-    #stageWrap { position:absolute; left:0; top:0; margin:0; padding:0; }
-    #stage { position:absolute !important; left:0 !important; top:0 !important; margin:0 !important; }
+    /* 紙のまん中に置いて、少しだけ小さくする（プリンターが自動でつける余白でずれないように） */
+    #stageWrap { position:fixed; left:0; top:0; right:0; bottom:0; margin:0; padding:0; display:flex !important; align-items:center; justify-content:center; }
+    #stage { position:static !important; margin:0 !important; width:auto !important; height:auto !important; }
     header, .wrap > :not(#stageWrap), #stageWrap > :not(#stage) { display:none !important; }
     .wrap { padding:0; max-width:none; }
     #stage { width:auto !important; height:auto !important; overflow:visible; }
-    #stage > .pop, #stage > .sheet { transform:none !important; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #stage > .pop, #stage > .sheet { transform:scale(var(--ps, .88)) !important; transform-origin:center center !important; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .pop { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
@@ -286,6 +287,7 @@
     <label class="ck" id="nupWrap" hidden><input type="checkbox" id="nup"> <span id="nupLabel">A4の紙にまとめて印刷する</span></label>
     <label class="ck" id="a4wrap"><input type="checkbox" id="a4"> A4の紙で印刷する（家のプリンター用。少し小さくなります）</label>
     <p class="hint" style="margin:0 0 8px">印刷の画面では、<b>用紙サイズをPOPと同じ</b>にして、<b>拡大・縮小は100%（または「用紙に合わせる」をオフ）</b>にしてください。ずれるときは「🖼 画像にする」から印刷すると、ずれにくくなります。</p>
+    <label class="ck" style="margin:0 0 8px"><input type="checkbox" id="borderless"> フチなしで印刷する（コンビニ・フチなし対応のプリンター）</label>
     <button class="print" type="button" id="printBtn">🖨 印刷する（PDFに保存もできます）</button>
     <button class="print" type="button" id="imgBtn" style="background:#fff;color:var(--cocoa);border:1px solid var(--cocoa)">🖼 画像にする（保存・印刷・LINEで送る）</button>
     <p class="hint">A3は、PDFに保存してコンビニのネットプリントで印刷できます。夜でも読みやすいように、明るい色の紙にしています。QRコードは料金・メニューのページにつながり、ホームページの分析で「店頭POP」から来た人として数えられます。</p>
@@ -612,6 +614,7 @@ $("ownFile").onchange = e => {
 };
 // 印刷：ホーム画面のアプリでは印刷が動かないので、画像にして共有する
 const exportPop = () => SrExport.exportImages([$("stage").firstChild], window.__paperW || 210, "sereness-pop");
+$("borderless").onchange = e => document.documentElement.style.setProperty("--ps", e.target.checked ? "1" : ".88");
 $("printBtn").onclick = () => SrExport.isStandalone() ? exportPop() : window.print();
 $("imgBtn").onclick = exportPop;
 $("a4").onchange = e => { S.a4 = e.target.checked; draw(); };
