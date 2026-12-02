@@ -4,6 +4,12 @@
     <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="admin.webmanifest">
+    <link rel="apple-touch-icon" href="img/app-admin-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="セレネス管理">
+    <meta name="theme-color" content="#3E4A5C">
     <title>【管理画面】セレネス統合管理</title>
     <style>
         body { font-family: sans-serif; background-color: #f4f4f4; padding: 20px; color: #333; }
@@ -175,8 +181,25 @@
 <div class="admin-box">
     <div class="admin-header">
         <h1>セレネス 管理画面</h1>
-        <a href="post-tool.html" style="display:block;text-align:center;margin:-4px 0 10px;font-size:0.85em;color:#A68B5B;">✍️ 投稿づくりツール（ブログ・Google・Instagramの文を作る）</a>
-        <a href="site-info.html" style="display:block;text-align:center;margin:-6px 0 10px;font-size:0.85em;color:#A68B5B;">🏪 お店の情報まとめ（各サイトの情報をそろえる）</a>
+        <style>
+            .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 14px; }
+            .app-grid a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px 8px; border-radius: 12px; background: #fff; border: 1px solid #eadfcf; text-decoration: none; color: #4a3f36; font-size: 0.72em; font-weight: bold; line-height: 1.25; text-align: center; -webkit-tap-highlight-color: transparent; }
+            .app-grid a:active { transform: scale(.96); background: #faf6ef; }
+            .app-grid a span { font-size: 1.9em; line-height: 1; }
+            @media (max-width: 360px) { .app-grid { grid-template-columns: repeat(3, 1fr); } }
+            @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); } }
+        </style>
+        <nav class="app-grid" aria-label="管理メニュー">
+            <a href="post-tool.html"><span>✍️</span>投稿ツール</a>
+            <a href="https://sereness25-cyber.github.io/ledger/"><span>💴</span>帳簿・分析</a>
+            <a href="site-info.html"><span>🏪</span>お店の情報</a>
+            <a href="event-admin.html"><span>🎉</span>イベント</a>
+            <a href="https://sereness25-cyber.github.io/sereness.main1/schedule-admin.html"><span>📅</span>サブの管理</a>
+            <a href="https://sereness25-cyber.github.io/sereness.main1/kawabata-admin/"><span>🗺</span>かわばた日和</a>
+            <a href="review-pop.html"><span>⭐</span>口コミPOP</a>
+            <a href="index.html?notrack=1"><span>🌙</span>ホームページ</a>
+        </nav>
+        <script>try { if ((matchMedia('(display-mode: standalone)').matches) || navigator.standalone) sessionStorage.setItem('srAdminApp', '1'); } catch (e) {}</script>
         <div class="tab-wrapper">
             <button class="tab-btn active" onclick="switchTab('article')">記事</button>
             <button class="tab-btn" onclick="switchTab('menu')">メニュー</button>
