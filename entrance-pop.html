@@ -165,6 +165,24 @@
   .pop.k-menu .mname { font-size:calc(var(--u)*6.6); margin-top:calc(var(--u)*2); }
   .pop.k-menu .mprice { font-size:calc(var(--u)*8); margin-top:calc(var(--u)*.6); }
   .pop.k-menu .mdesc { font-size:calc(var(--u)*4); margin-top:calc(var(--u)*2); line-height:1.6; }
+  /* 名刺サイズのカード（91×55mm） */
+  .pop.k-card, .pop.k-stamp { height:calc(var(--u)*60.44); padding:calc(var(--u)*5) calc(var(--u)*6); justify-content:center; }
+  .pop.k-card::before, .pop.k-stamp::before { inset:calc(var(--u)*2.2); }
+  .pop .cd-row { display:flex; align-items:center; gap:calc(var(--u)*4); width:100%; flex:1 1 auto; }
+  .pop .cd-main { flex:1; text-align:left; min-width:0; }
+  .pop .cd-name { font-family:Georgia,serif; font-style:italic; color:var(--gold); font-size:calc(var(--u)*5.2); line-height:1; }
+  .pop .cd-ttl { font-size:calc(var(--u)*4.8); font-weight:700; line-height:1.45; margin-top:calc(var(--u)*2); white-space:pre-line; color:var(--cocoa2); }
+  .pop .cd-offer { margin-top:calc(var(--u)*2.6); background:var(--cocoa); color:#FFF7EE; border-radius:calc(var(--u)*2); padding:calc(var(--u)*1.6) calc(var(--u)*3); font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.2); line-height:1.4; white-space:pre-line; }
+  .pop .cd-small { font-family:"Hiragino Sans",sans-serif; font-weight:700; color:var(--muted); font-size:calc(var(--u)*2.9); margin-top:calc(var(--u)*1.6); line-height:1.5; }
+  .pop .cd-qr { flex:none; text-align:center; }
+  .pop .cd-qr .qr { width:calc(var(--u)*20); height:calc(var(--u)*20); background:#fff; padding:calc(var(--u)*1); border:calc(var(--u)*.3) solid var(--line); border-radius:calc(var(--u)*1); }
+  .pop .cd-qr .qr svg { width:100%; height:100%; display:block; }
+  .pop .cd-qr p { margin:calc(var(--u)*.8) 0 0; font-family:"Hiragino Sans",sans-serif; font-weight:800; color:var(--cocoa); font-size:calc(var(--u)*2.6); }
+  .pop .st-grid { display:grid; gap:calc(var(--u)*1.8); margin-top:calc(var(--u)*2.4); justify-content:start; }
+  .pop .st-grid i { aspect-ratio:1; border:calc(var(--u)*.4) dashed var(--gold); border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-family:Georgia,serif; color:#D9C3A0; font-size:calc(var(--u)*3.4); background:#fff; }
+  .pop .st-grid i.last { border-style:solid; border-color:var(--rose); color:var(--rose); font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*2.6); }
+  .sheet.cards { gap:0; padding:11mm 14mm; }
+  .sheet.cards .pop { outline:.2mm dashed #ccc; }
   /* 右上のリボン（NEW など） */
   .pop .ribbon { position:absolute !important; top:0; right:0; width:calc(var(--u)*30); height:calc(var(--u)*30); overflow:hidden; z-index:3 !important; pointer-events:none; }
   .pop .ribbon span { position:absolute; top:calc(var(--u)*7); right:calc(var(--u)*-9); width:calc(var(--u)*42); transform:rotate(45deg); background:var(--rose); color:#fff; text-align:center; font-family:Georgia,"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.6); letter-spacing:.12em; padding:calc(var(--u)*1.2) 0; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(0,0,0,.25); }
@@ -209,6 +227,11 @@
       <button data-k="play">遊びの案内</button>
       <button data-k="insta">インスタ</button>
       <button data-k="free">自由に書く</button>
+    </div>
+    <p class="grp">お客様に渡す</p>
+    <div class="seg" id="kind3">
+      <button data-k="card">次回の特典カード</button>
+      <button data-k="stamp">スタンプカード</button>
     </div>
     <p class="hint" id="kindHint"></p>
   </div>
@@ -280,6 +303,8 @@ const S = {
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
   image: { fit: "contain", label: "", price: "", note: "", photo: "" },
+  card: { ttl: "また会える夜を、\n楽しみにしています。", offer: "次回ご来店時\nソフトドリンク1杯サービス", limit: "有効期限：　　月　　日まで", note: "このカードをスタッフにお見せください", qr: true },
+  stamp: { ttl: "Stamp Card", n: "6", reward: "6個たまったら、ドリンク1杯サービス", note: "ご来店ごとに1つ押します", qr: true },
   menulist: { en: "Food Menu", ttl: "フード", items: "", note: "※価格は税込です", photo: "" },
   camp: { label: "Campaign", ttl: "女性限定", offer: "550円", offerSub: "時間無制限", lead: "ソフトドリンク飲み放題", period: "12月中ずっと", cond: "※ほかの割引とは一緒に使えません", photo: "" },
   menu: { label: "今月のおすすめ", name: "ハニーチーズトースト", price: "300", desc: "とろけるチーズに、はちみつをたっぷり。\n甘じょっぱい、夜のおやつ。", note: "Cafe Plan・Bar Plan どちらでもどうぞ", photo: "img/sozai/honey-cheese-toast.webp" },
@@ -288,8 +313,8 @@ const S = {
   free: { en: "Café & Bar Sereness", ttl: "ご自由に\nどうぞ", body: "ここに説明を書きます", photo: "" },
   season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
 };
-try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
-function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "image", "play", "insta", "free", "card", "stamp"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, card: S.card, stamp: S.stamp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
 
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url || QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -320,6 +345,13 @@ function popHtml() {
         <tr><td>女性</td><td class="p">時間無制限 1,100円</td></tr>
       </table>
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
+  }
+  if (k === "card" || k === "stamp") {
+    const qr = d.qr ? `<div class="cd-qr"><div class="qr">${qrSvg(IG_URL)}</div><p>Instagram</p></div>` : "";
+    if (k === "card") return `<div class="cd-row"><div class="cd-main"><div class="cd-name">Café &amp; Bar Sereness</div><div class="cd-ttl">${esc(d.ttl)}</div>${d.offer ? `<div class="cd-offer">${esc(d.offer)}</div>` : ""}<div class="cd-small">${esc(d.limit)}${d.limit && d.note ? "<br>" : ""}${esc(d.note)}</div></div>${qr}</div>`;
+    const n = Math.min(10, Math.max(3, parseInt(d.n) || 6)), cols = n <= 5 ? n : Math.ceil(n / 2);
+    const cells = Array.from({ length: n }, (_, i) => i === n - 1 ? '<i class="last">GIFT</i>' : `<i>${i + 1}</i>`).join("");
+    return `<div class="cd-row"><div class="cd-main"><div class="cd-name">${esc(d.ttl)}</div><div class="cd-small" style="margin-top:calc(var(--u)*1)">Café &amp; Bar Sereness</div><div class="st-grid" style="grid-template-columns:repeat(${cols},calc(var(--u)*${n <= 6 ? 10.5 : 9}))">${cells}</div><div class="cd-small">${esc(d.reward)}${d.note ? "<br>" + esc(d.note) : ""}</div></div>${qr}</div>`;
   }
   if (k === "image") {
     const band = d.label || d.price || d.note;
@@ -369,6 +401,8 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
+  if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> インスタのQRコードをつける</label><p class="hint">名刺サイズ（91×55mm）です。「A4の紙に10枚ならべて印刷」で、まとめて作れます。お会計のときに手渡しすると効果的です。</p>`;
+  if (k === "stamp") return `<h2>② 文字</h2>${t("ttl", "タイトル")}${t("n", "スタンプの数（3〜10）")}${t("reward", "たまったときの特典")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> インスタのQRコードをつける</label><p class="hint">いちばん最後のマスは「GIFT」になります。名刺サイズ（91×55mm）です。</p>`;
   if (k === "image") return `<h2>② 文字（なくてもOK）</h2>
     <p class="hint" style="margin:0">文字やデザインが入った画像を、そのままPOPにします。下に値段の帯をつけられます。</p>
     <div class="seg" id="imFit" style="margin-top:10px">${[["cover", "紙いっぱいに広げる"], ["contain", "画像を全部入れる"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${d.fit === v ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -430,11 +464,13 @@ function frameSvg(deco) {
   return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="z-index:2 !important">${x}</svg>`;
 }
 function draw() {
-  const k = S.kind, store = STORE.includes(k);
+  const k = S.kind, isCard = k === "card" || k === "stamp", store = STORE.includes(k);
   let w, page, orient = "portrait", n = 1, cols = 1;
+  if (isCard) { w = 91; page = S.nup ? "A4" : "91mm 55mm"; if (S.nup) { n = 10; cols = 2; } }
+  else
   if (store) { w = MM[S.size]; page = S.size; if (S.nup && S.size !== "A4") { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
   else { w = S.a4 && k === "street" ? 210 : SIZES[k].w; page = S.a4 && k === "street" ? "A4" : SIZES[k].page; }
-  $("pageSize").textContent = `@page { size:${page} ${orient}; margin:0; }`;
+  $("pageSize").textContent = `@page { size:${page}${/mm/.test(page) ? "" : " " + orient}; margin:0; }`;
   window.__paperW = n > 1 ? (orient === "landscape" ? 297 : 210) : w;
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
     : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>`
@@ -443,7 +479,7 @@ function draw() {
   const ff = (FONTS.find(f => f[0] === S.font) || FONTS[0])[2];
   const one = `<div class="pop deco-${deco} k-${k}"${ff ? ` data-ff style="--ff:${ff.replace(/"/g, "&quot;")};--u:${(w / 100).toFixed(3)}mm"` : ` style="--u:${(w / 100).toFixed(3)}mm"`}>${corners}${popHtml()}</div>`;
   const stage = $("stage");
-  stage.innerHTML = n > 1 ? `<div class="sheet" style="grid-template-columns:repeat(${cols},auto)">${one.repeat(n)}</div>` : one;
+  stage.innerHTML = n > 1 ? `<div class="sheet${isCard ? " cards" : ""}" style="grid-template-columns:repeat(${cols},auto)${isCard ? ";width:210mm;height:297mm;box-sizing:border-box;align-content:start;justify-content:center" : ""}">${one.repeat(n)}</div>` : one;
   const el = stage.firstChild, avail = Math.min($("stageWrap").clientWidth || 360, 700);
   const px = el.offsetWidth, sc = Math.min(1, avail / px);
   el.style.transform = `scale(${sc})`; stage.style.width = px * sc + "px"; stage.style.height = el.offsetHeight * sc + "px";
@@ -462,11 +498,11 @@ function draw() {
     ml.classList.toggle("two", useTwo); ml.style.setProperty("--mls", (useTwo ? two : (one || 0.6)).toFixed(2));
   });
   $("a4wrap").hidden = k !== "street";
-  $("sizeSeg").hidden = !store; $("nupWrap").hidden = !store || S.size === "A4";
+  $("sizeSeg").hidden = !store; $("nupWrap").hidden = isCard ? false : (!store || S.size === "A4");
   $("sizeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.s === S.size));
-  $("nupLabel").textContent = S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
+  $("nupLabel").textContent = isCard ? "A4の紙に10枚ならべて印刷する（切り取り線つき）" : S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
   $("deco").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === S.deco));
-  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
+  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", card: "次に来てもらうためのカード。お会計のときに手渡しします。", stamp: "通うほどお得になるスタンプカード。リピートのきっかけになります。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
 }
 function drawEdit() {
   $("edit").innerHTML = editHtml();
@@ -502,8 +538,8 @@ function drawEdit() {
     Object.assign(S.menulist, { items: txt, en: x[2], ttl: x[3] }); persist(); drawEdit(); draw();
   });
 }
-document.querySelectorAll("#kind button, #kind2 button").forEach(b => b.onclick = () => {
-  S.kind = b.dataset.k; document.querySelectorAll("#kind button, #kind2 button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
+document.querySelectorAll("#kind button, #kind2 button, #kind3 button").forEach(b => b.onclick = () => {
+  S.kind = b.dataset.k; document.querySelectorAll("#kind button, #kind2 button, #kind3 button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
 });
 $("deco").querySelectorAll("button").forEach(b => b.onclick = () => { S.deco = b.dataset.d; persist(); draw(); });
 $("fontSeg").innerHTML = FONTS.map(([v, l, f]) => `<button type="button" data-f="${v}" style="${f ? `font-family:${f.replace(/"/g, "&quot;")}` : ""}">${l}</button>`).join("");
