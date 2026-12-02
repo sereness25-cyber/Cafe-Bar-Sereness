@@ -158,6 +158,13 @@
   .pop .im-band b { font-size:calc(var(--u)*8.4); color:var(--rose); font-weight:800; line-height:1; }
   .pop .im-band b small { font-size:calc(var(--u)*4); }
   .pop .im-band em { flex-basis:100%; font-style:normal; font-size:calc(var(--u)*3); color:var(--muted); font-weight:700; }
+  /* フォント */
+  .pop[data-ff] :is(*):not(.name):not(.season-en):not(.ml-en):not(.shopname):not(.cp-label):not(.handle):not(.open b):not(.kana) { font-family:var(--ff) !important; }
+  /* メニュー告知：写真を大きく */
+  .pop.k-menu .photo { flex:1 1 auto; max-height:none; min-height:calc(var(--u)*45); width:calc(100% + var(--u)*6); margin-left:calc(var(--u)*-3); margin-right:calc(var(--u)*-3); border-radius:calc(var(--u)*1.6); }
+  .pop.k-menu .mname { font-size:calc(var(--u)*6.6); margin-top:calc(var(--u)*2); }
+  .pop.k-menu .mprice { font-size:calc(var(--u)*8); margin-top:calc(var(--u)*.6); }
+  .pop.k-menu .mdesc { font-size:calc(var(--u)*4); margin-top:calc(var(--u)*2); line-height:1.6; }
   /* 右上のリボン（NEW など） */
   .pop .ribbon { position:absolute !important; top:0; right:0; width:calc(var(--u)*30); height:calc(var(--u)*30); overflow:hidden; z-index:3 !important; pointer-events:none; }
   .pop .ribbon span { position:absolute; top:calc(var(--u)*7); right:calc(var(--u)*-9); width:calc(var(--u)*42); transform:rotate(45deg); background:var(--rose); color:#fff; text-align:center; font-family:Georgia,"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.6); letter-spacing:.12em; padding:calc(var(--u)*1.2) 0; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(0,0,0,.25); }
@@ -178,6 +185,8 @@
     .pop { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+Rounded+1c:wght@500;800&family=Klee+One:wght@400;600&family=Yusei+Magic&family=Kaisei+Decol:wght@500;700&family=Yomogi&family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;800&display=swap">
 <style id="pageSize">@page { size:A3 portrait; margin:0; }</style>
 </head>
 <body>
@@ -222,7 +231,13 @@
   </div>
 
   <div class="card">
-    <h2>⑤ 印刷</h2>
+    <h2>⑤ 文字のフォント</h2>
+    <div class="deco" id="fontSeg"></div>
+    <p class="hint">英語の飾り文字（Café &amp; Bar Sereness など）は、そのままです。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 印刷</h2>
     <div class="seg" id="sizeSeg" hidden><button data-s="A4">A4</button><button data-s="A5">A5（はがき2枚分）</button><button data-s="A6">A6（はがきサイズ）</button></div>
     <label class="ck" id="nupWrap" hidden><input type="checkbox" id="nup"> <span id="nupLabel">A4の紙にまとめて印刷する</span></label>
     <label class="ck" id="a4wrap"><input type="checkbox" id="a4"> A4の紙で印刷する（家のプリンター用。少し小さくなります）</label>
@@ -247,6 +262,9 @@ const PHOTOS = [
   ["img/sozai/counter-bread-soup.webp", "カウンター"], ["", "写真なし"]
 ];
 const SIZES = { street: { page: "A3", w: 297 }, door: { page: "A4", w: 210 }, season: { page: "A5", w: 148 } };
+const FONTS = [["", "明朝（標準）", ""], ["shippori", "上品な明朝", '"Shippori Mincho", serif'], ["kaisei", "レトロ明朝", '"Kaisei Decol", serif'], ["gothic", "ゴシック", '"Noto Sans JP", "Hiragino Sans", sans-serif'],
+  ["maru", "丸ゴシック", '"Zen Maru Gothic", sans-serif'], ["rounded", "まるっこい", '"M PLUS Rounded 1c", sans-serif'], ["klee", "手書き風", '"Klee One", cursive'], ["yusei", "マジック", '"Yusei Magic", sans-serif'],
+  ["yomogi", "ゆるい手書き", '"Yomogi", cursive'], ["dela", "太いポップ", '"Dela Gothic One", sans-serif']];
 const MM = { A4: 210, A5: 148, A6: 105 };
 const STORE = ["season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
@@ -258,7 +276,7 @@ const SAKURA = '<svg viewBox="0 0 40 40" fill="currentColor"><g transform="trans
 const STAR = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M20 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M32 22l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="12" cy="30" r="1.2"/><circle cx="30" cy="36" r=".9"/></svg>';
 const badgeDefault = new Date() < new Date("2026-12-10T05:00:00");
 const S = {
-  kind: "street", a4: false, deco: "corner", size: "A5", nup: false,
+  kind: "street", a4: false, deco: "corner", font: "", size: "A5", nup: false,
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
   image: { fit: "contain", label: "", price: "", note: "", photo: "" },
@@ -270,8 +288,8 @@ const S = {
   free: { en: "Café & Bar Sereness", ttl: "ご自由に\nどうぞ", body: "ここに説明を書きます", photo: "" },
   season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
 };
-try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
-function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size })); } catch (e) {} }
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
 
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url || QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -422,7 +440,8 @@ function draw() {
     : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>`
     : ["dots", "lace", "awning"].includes(deco) ? frameSvg(deco)
     : { leaf: LEAF, snow: SNOW, sakura: SAKURA }[deco] ? ["tl", "br"].map(c => `<i class="cn ${c}">${{ leaf: LEAF, snow: SNOW, sakura: SAKURA }[deco]}</i>`).join("") : "";
-  const one = `<div class="pop deco-${deco}" style="--u:${(w / 100).toFixed(3)}mm">${corners}${popHtml()}</div>`;
+  const ff = (FONTS.find(f => f[0] === S.font) || FONTS[0])[2];
+  const one = `<div class="pop deco-${deco} k-${k}"${ff ? ` data-ff style="--ff:${ff.replace(/"/g, "&quot;")};--u:${(w / 100).toFixed(3)}mm"` : ` style="--u:${(w / 100).toFixed(3)}mm"`}>${corners}${popHtml()}</div>`;
   const stage = $("stage");
   stage.innerHTML = n > 1 ? `<div class="sheet" style="grid-template-columns:repeat(${cols},auto)">${one.repeat(n)}</div>` : one;
   const el = stage.firstChild, avail = Math.min($("stageWrap").clientWidth || 360, 700);
@@ -487,6 +506,10 @@ document.querySelectorAll("#kind button, #kind2 button").forEach(b => b.onclick 
   S.kind = b.dataset.k; document.querySelectorAll("#kind button, #kind2 button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
 });
 $("deco").querySelectorAll("button").forEach(b => b.onclick = () => { S.deco = b.dataset.d; persist(); draw(); });
+$("fontSeg").innerHTML = FONTS.map(([v, l, f]) => `<button type="button" data-f="${v}" style="${f ? `font-family:${f.replace(/"/g, "&quot;")}` : ""}">${l}</button>`).join("");
+const markFont = () => $("fontSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.f === (S.font || "")));
+$("fontSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.font = b.dataset.f; persist(); markFont(); draw(); if (document.fonts) document.fonts.ready.then(draw); });
+markFont();
 $("sizeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.size = b.dataset.s; persist(); draw(); });
 $("nup").onchange = e => { S.nup = e.target.checked; draw(); };
 // アルバムの写真：このスマホの中だけで使う（POPに使う大きさに縮めて保存）
