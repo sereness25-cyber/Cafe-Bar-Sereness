@@ -1,0 +1,11 @@
+name: tmp-check
+on: workflow_dispatch
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          M=https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec
+          L=https://script.google.com/macros/s/AKfycbysuqUZwOrTU_-GHNpAb-3rEr4tU9fHfn0aIPuBnzT-uvHnql8yyVFqT4pCQvu8gfNu/exec
+          echo "PV_STATS_NOPASS:"; curl -sL -H 'Content-Type: text/plain' -d '{"type":"pv_stats","pass":"x","ym":"2026-12"}' "$M" | head -c 200; echo
+          echo "LEDGER_GET_NOPASS:"; curl -sL "$L" | head -c 120; echo
