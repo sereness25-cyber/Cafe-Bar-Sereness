@@ -216,7 +216,7 @@
     html, body { margin:0 !important; padding:0 !important; background:#fff; width:auto; height:auto; overflow:visible !important; }
     body > :not(.wrap) { display:none !important; }
     /* 紙のまん中に置いて、少しだけ小さくする（プリンターが自動でつける余白でずれないように） */
-    #stageWrap { position:fixed; left:0; top:0; right:0; bottom:0; margin:0; padding:0; display:flex !important; align-items:center; justify-content:center; }
+    #stageWrap { position:static; margin:0; padding:0; width:var(--pw, 210mm); height:calc(var(--ph, 297mm) - 1mm); overflow:hidden; display:flex !important; align-items:center; justify-content:center; }
     #stage { position:static !important; margin:0 !important; width:auto !important; height:auto !important; }
     header, .wrap > :not(#stageWrap), #stageWrap > :not(#stage) { display:none !important; }
     .wrap { padding:0; max-width:none; }
@@ -509,6 +509,12 @@ function draw() {
   else { w = S.a4 && k === "street" ? 210 : SIZES[k].w; page = S.a4 && k === "street" ? "A4" : SIZES[k].page; }
   $("pageSize").textContent = `@page { size:${page}${/mm/.test(page) ? "" : " " + orient}; margin:0; }`;
   window.__paperW = n > 1 ? (orient === "landscape" ? 297 : 210) : w;
+  { // 印刷する紙の大きさ（mm）
+    const P = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148] };
+    let pw, ph;
+    if (/mm/.test(page)) { pw = 91; ph = 55; } else { [pw, ph] = P[page] || [210, 297]; if (orient === "landscape") [pw, ph] = [ph, pw]; }
+    $("stageWrap").style.setProperty("--pw", pw + "mm"); $("stageWrap").style.setProperty("--ph", ph + "mm");
+  }
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
     : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>`
     : ["dots", "lace", "awning"].includes(deco) ? frameSvg(deco)
