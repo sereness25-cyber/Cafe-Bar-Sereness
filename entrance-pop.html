@@ -104,6 +104,32 @@
   .pop .handle { font-family:Georgia,serif; font-style:italic; font-size:calc(var(--u)*5.4); color:var(--cocoa); margin-top:calc(var(--u)*2.4); flex:none; }
   .pop .insta-gap { flex:1 1 auto; }
   .pop .shopname { margin-top:auto; padding-top:calc(var(--u)*2); font-family:Georgia,serif; font-style:italic; font-size:calc(var(--u)*5); color:var(--cocoa); flex:none; }
+  /* メニュー表 */
+  .pop .ml-en { font-family:Georgia,serif; font-style:italic; color:var(--gold); font-size:calc(var(--u)*5.4); margin-top:calc(var(--u)*1); flex:none; }
+  .pop .ml-ttl { font-size:calc(var(--u)*8); font-weight:700; letter-spacing:.12em; margin-top:calc(var(--u)*.6); flex:none; }
+  .pop .ml-photo { width:100%; height:calc(var(--u)*24); object-fit:cover; border-radius:calc(var(--u)*2); margin-top:calc(var(--u)*2.6); flex:none; }
+  .pop .ml { width:100%; margin-top:calc(var(--u)*3); text-align:left; font-family:"Hiragino Sans",sans-serif; flex:1 1 auto; min-height:0; overflow:hidden; }
+  .pop .ml.two { column-count:2; column-gap:calc(var(--u)*5); }
+  .pop .ml h3 { margin:0 0 calc(var(--u)*1.2*var(--mls,1)); padding-bottom:calc(var(--u)*.8*var(--mls,1)); font-size:calc(var(--u)*3.8*var(--mls,1)); color:var(--cocoa); border-bottom:calc(var(--u)*.3) solid var(--gold); break-after:avoid; font-family:"Hiragino Mincho ProN","Noto Serif JP",serif; letter-spacing:.1em; }
+  .pop .ml h3:not(:first-child) { margin-top:calc(var(--u)*3*var(--mls,1)); }
+  .pop .ml .it { display:flex; align-items:baseline; gap:calc(var(--u)*1); font-size:calc(var(--u)*3.6*var(--mls,1)); font-weight:700; padding:calc(var(--u)*.9*var(--mls,1)) 0; break-inside:avoid; color:var(--cocoa2); }
+  .pop .ml .it .dots { flex:1; border-bottom:calc(var(--u)*.3) dotted #C8B49A; transform:translateY(calc(var(--u)*-.8)); min-width:calc(var(--u)*3); }
+  .pop .ml .it .pr { white-space:nowrap; }
+  .pop .ml .ml-free { margin:0; font-size:calc(var(--u)*3.5*var(--mls,1)); font-weight:700; line-height:1.9; color:var(--cocoa2); }
+  .pop .ml .ml-free span { color:var(--gold); margin:0 calc(var(--u)*.6); }
+  .pop .ml-note { font-size:calc(var(--u)*2.9); color:var(--muted); margin-top:calc(var(--u)*2); font-family:"Hiragino Sans",sans-serif; font-weight:700; flex:none; white-space:pre-line; }
+  /* キャンペーン */
+  .pop .cp-label { margin-top:calc(var(--u)*1); font-family:Georgia,serif; font-style:italic; font-size:calc(var(--u)*6); color:var(--rose); letter-spacing:.06em; flex:none; }
+  .pop .cp-ttl { font-size:calc(var(--u)*8.4); font-weight:700; line-height:1.35; margin-top:calc(var(--u)*1.4); white-space:pre-line; flex:none; }
+  .pop .cp-wrap { position:relative; width:100%; margin-top:calc(var(--u)*3); flex:1 1 auto; min-height:calc(var(--u)*30); display:flex; align-items:center; justify-content:center; }
+  .pop .cp-wrap img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:calc(var(--u)*2.4); }
+  .pop .cp-badge { position:relative; width:calc(var(--u)*46); height:calc(var(--u)*46); border-radius:50%; background:var(--rose); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 0 calc(var(--u)*1.2) rgba(255,255,255,.85), 0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.25); font-family:"Hiragino Sans",sans-serif; }
+  .pop .cp-badge small { font-size:calc(var(--u)*3.6); font-weight:800; opacity:.95; }
+  .pop .cp-badge b { font-size:calc(var(--u)*11); font-weight:900; line-height:1.05; white-space:pre-line; }
+  .pop .cp-wrap.has-img .cp-badge { position:absolute; right:calc(var(--u)*-2); bottom:calc(var(--u)*-3); width:calc(var(--u)*38); height:calc(var(--u)*38); }
+  .pop .cp-wrap.has-img .cp-badge b { font-size:calc(var(--u)*9); }
+  .pop .cp-period { margin-top:calc(var(--u)*5); background:var(--cocoa); color:#FFF7EE; font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.4); padding:calc(var(--u)*1.4) calc(var(--u)*5); border-radius:999px; flex:none; }
+  .pop .cp-cond { font-size:calc(var(--u)*3); color:var(--muted); margin-top:calc(var(--u)*2); font-family:"Hiragino Sans",sans-serif; font-weight:700; white-space:pre-line; line-height:1.6; flex:none; }
   /* A4にまとめて印刷 */
   .sheet { display:grid; background:#fff; }
   .sheet .pop { box-shadow:none; }
@@ -136,7 +162,9 @@
     </div>
     <p class="grp">店内に貼る・置く</p>
     <div class="seg" id="kind2">
+      <button data-k="menulist">メニュー表</button>
       <button data-k="menu">おすすめメニュー</button>
+      <button data-k="camp">キャンペーン</button>
       <button data-k="play">遊びの案内</button>
       <button data-k="insta">インスタ</button>
       <button data-k="free">自由に書く</button>
@@ -161,7 +189,7 @@
 
   <div class="card">
     <h2>⑤ 印刷</h2>
-    <div class="seg" id="sizeSeg" hidden><button data-s="A5">A5（はがき2枚分）</button><button data-s="A6">A6（はがきサイズ）</button></div>
+    <div class="seg" id="sizeSeg" hidden><button data-s="A4">A4</button><button data-s="A5">A5（はがき2枚分）</button><button data-s="A6">A6（はがきサイズ）</button></div>
     <label class="ck" id="nupWrap" hidden><input type="checkbox" id="nup"> <span id="nupLabel">A4の紙にまとめて印刷する</span></label>
     <label class="ck" id="a4wrap"><input type="checkbox" id="a4"> A4の紙で印刷する（家のプリンター用。少し小さくなります）</label>
     <button class="print" onclick="window.print()">🖨 印刷する（PDFに保存もできます）</button>
@@ -183,8 +211,8 @@ const PHOTOS = [
   ["img/sozai/counter-bread-soup.webp", "カウンター"], ["", "写真なし"]
 ];
 const SIZES = { street: { page: "A3", w: 297 }, door: { page: "A4", w: 210 }, season: { page: "A5", w: 148 } };
-const MM = { A5: 148, A6: 105 };
-const STORE = ["season", "menu", "play", "insta", "free"];   // サイズを選べる（A5／A6）
+const MM = { A4: 210, A5: 148, A6: 105 };
+const STORE = ["season", "menu", "menulist", "camp", "play", "insta", "free"];   // サイズを選べる（A5／A6）
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
 const CN = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M2 38V12Q2 2 12 2H38" stroke-width="1.6"/><path d="M6.5 38V15Q6.5 6.5 15 6.5H38" stroke-width=".7"/><path d="M12 12l3-6 3 6-3 6z" fill="currentColor" stroke="none" transform="translate(-1.5 -1.5) scale(.9)"/><circle cx="24" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="24" r="1.1" fill="currentColor" stroke="none"/></svg>';
 const MOON = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M15 6a11 11 0 1 0 12 15A9 9 0 0 1 15 6z"/><path d="M31 6l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><path d="M34 22l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z"/><circle cx="25" cy="31" r="1"/></svg>';
@@ -194,14 +222,16 @@ const S = {
   kind: "street", a4: false, deco: "corner", size: "A5", nup: false,
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
+  menulist: { en: "Food Menu", ttl: "フード", items: "", note: "※価格は税込です", photo: "" },
+  camp: { label: "Campaign", ttl: "女性限定", offer: "550円", offerSub: "時間無制限", lead: "ソフトドリンク飲み放題", period: "12月中ずっと", cond: "※ほかの割引とは一緒に使えません", photo: "" },
   menu: { label: "今月のおすすめ", name: "ハニーチーズトースト", price: "300", desc: "とろけるチーズに、はちみつをたっぷり。\n甘じょっぱい、夜のおやつ。", note: "Cafe Plan・Bar Plan どちらでもどうぞ", photo: "img/sozai/honey-cheese-toast.webp" },
   play: { en: "Let's play!", ttl: "遊び放題", items: "🎤 カラオケ 歌い放題\n🎲 ボードゲーム\n🕹 レトロゲーム\n⚽ スポーツ観戦（DAZN）", note: "使い方は、スタッフに気軽に声をかけてください", photo: "" },
   insta: { ttl: "フォローしてね", body: "営業日・新メニュー・イベントを\nいちばん早くお知らせします", handle: "@cafe_bar.sereness", photo: "" },
   free: { en: "Café & Bar Sereness", ttl: "ご自由に\nどうぞ", body: "ここに説明を書きます", photo: "" },
   season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
 };
-try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "play", "insta", "free"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
-function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size })); } catch (e) {} }
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "play", "insta", "free"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size })); } catch (e) {} }
 
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url || QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -233,6 +263,28 @@ function popHtml() {
       </table>
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
   }
+  if (k === "menulist") {
+    const lines = d.items.split(/\n/).map(x => x.trim()).filter(Boolean);
+    const count = lines.filter(l => !/^[■#]/.test(l)).length;
+    // 値段のある品は「名前……値段」、値段のない品（飲み放題など）は「・」でつないで並べる
+    let body = "", free = [];
+    const flush = () => { if (free.length) { body += `<p class="ml-free">${free.map(esc).join("<span>・</span>")}</p>`; free = []; } };
+    lines.forEach(l => {
+      if (/^[■#]/.test(l)) { flush(); body += `<h3>${esc(l.replace(/^[■#]\s*/, ""))}</h3>`; return; }
+      const m = l.match(/^(.*?)[\s　]+([¥￥]?[\d,]+円?〜?|[-ー—]|時価)$/);
+      const name = m ? m[1] : l, pr = m && !/^[-ー—]$/.test(m[2]) ? (/^[\d,]+$/.test(m[2]) ? m[2] + "円" : m[2]) : "";
+      if (!pr) { free.push(name); return; }
+      flush(); body += `<div class="it"><span>${esc(name)}</span><span class="dots"></span><span class="pr">${esc(pr)}</span></div>`;
+    });
+    flush();
+    const photo = d.photo ? `<img class="ml-photo" src="${esc(d.photo)}" alt="">` : "";
+    return `<div class="ml-en">${esc(d.en)}</div><div class="ml-ttl">${esc(d.ttl)}</div>${photo}<div class="ml">${body || '<p style="color:#999">「② 文字」でメニューを入れてください</p>'}</div>${d.note ? `<div class="ml-note">${esc(d.note)}</div>` : ""}<div class="shopname" style="margin-top:calc(var(--u)*1.6)">Café &amp; Bar Sereness</div>`;
+  }
+  if (k === "camp") {
+    return `<div class="cp-label">${esc(d.label)}</div><div class="cp-ttl">${esc(d.ttl)}</div>${d.lead ? `<div class="mdesc" style="margin-top:calc(var(--u)*1)">${esc(d.lead)}</div>` : ""}
+      <div class="cp-wrap${d.photo ? " has-img" : ""}">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : ""}<div class="cp-badge">${d.offerSub ? `<small>${esc(d.offerSub)}</small>` : ""}<b>${esc(d.offer)}</b></div></div>
+      ${d.period ? `<div class="cp-period">${esc(d.period)}</div>` : ""}${d.cond ? `<div class="cp-cond">${esc(d.cond)}</div>` : ""}<div class="shopname" style="margin-top:auto">Café &amp; Bar Sereness</div>`;
+  }
   if (k === "menu") {
     return `<div class="sm-label">${esc(d.label)}</div><div class="mname">${esc(d.name)}</div>${d.price ? `<div class="mprice">${esc(d.price)}<small>円</small></div>` : ""}${img}<div class="mdesc">${esc(d.desc)}</div><div class="mnote">${esc(d.note)}</div>`;
   }
@@ -253,6 +305,12 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
+  if (k === "menulist") return `<h2>② 文字</h2>${t("en", "英語のタイトル")}${t("ttl", "タイトル")}
+    <p class="hint" style="margin-top:10px">ホームページのメニューから入れる（押すと下の欄に入ります）</p>
+    <div class="seg" id="mlPreset">${ML_PRESETS.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join("")}</div>
+    <label class="f">メニュー（1行に1つ「名前　値段」。「■」で始まる行は見出し）<textarea data-key="items" rows="10" placeholder="■ホットサンド&#10;ハムたまごサンド　320&#10;照り焼きチキンたまご　380">${esc(d.items)}</textarea></label>${t("note", "下の小さい文字", 1)}
+    <p class="hint">品数が多いときは、自動で2列になります。A4は壁やテーブルの大きいメニュー、A5・A6は卓上用です。</p>`;
+  if (k === "camp") return `<h2>② 文字</h2>${t("label", "上の英語（Campaign など）")}${t("ttl", "タイトル（改行OK）", 1)}${t("lead", "タイトルの下の一言")}${t("offer", "丸の中の大きい文字（例：半額・100円引き・550円）", 1)}${t("offerSub", "丸の中の小さい文字")}${t("period", "期間（例：12/1〜12/25）")}${t("cond", "注意書き", 1)}<p class="hint">写真を選ぶと、写真の上に丸い印がのります。写真なしでもOKです。</p>`;
   if (k === "menu") return `<h2>② 文字</h2>${t("label", "上のラベル")}${t("name", "メニューの名前（改行OK）", 1)}${t("price", "値段（円・空欄なら出さない）")}${t("desc", "ひとこと説明", 1)}${t("note", "下の小さい文字")}<p class="hint">テーブルに置くなら A6、壁に貼るなら A5 がおすすめです。</p>`;
   if (k === "play") return `<h2>② 文字</h2>${t("en", "英語の一言")}${t("ttl", "大きい文字")}${t("items", "できること（1行に1つ）", 1)}${t("note", "下の小さい文字")}`;
   if (k === "insta") return `<h2>② 文字</h2>${t("ttl", "大きい文字")}${t("body", "説明", 1)}${t("handle", "アカウント名")}<p class="hint">QRコードは、セレネスのインスタのページにつながります。</p>`;
@@ -260,10 +318,20 @@ function editHtml() {
   return `<h2>② 文字</h2>${t("en", "英語の一言")}${t("ttl", "大きい文字（改行で行が分かれます）", 1)}${t("body", "説明", 1)}<p class="hint">例：「クリスマスも営業します」「年末年始の営業日」「冬限定メニュー」など、月ごとに変えて使えます。</p>`;
 }
 
+// ホームページのメニュー（data.json）から、メニュー表の中身を作る
+const ML_PRESETS = [["フード", ["food"], "Food Menu", "フード"], ["スイーツ", ["sweets"], "Sweets", "スイーツ"], ["有料ドリンク", ["premium"], "Drink Menu", "ドリンク"], ["お酒（単品）", ["cafe"], "Drink Menu", "単品のドリンク"], ["飲み放題", ["drink"], "Free Drink", "飲み放題"]];
+let MENU = null;
+fetch("data.json?v=" + Date.now()).then(r => r.json()).then(j => { MENU = j.menu || []; }).catch(() => {});
+function presetText(modes) {
+  if (!MENU) return "";
+  const by = {};
+  MENU.filter(m => modes.includes(m.timeMode) && m.name).forEach(m => { const c = m.category || "その他"; (by[c] = by[c] || []).push(m); });
+  return Object.entries(by).map(([c, list]) => "■" + c + "\n" + list.map(m => m.name + "　" + (String(m.price || "").replace(/円$/, "") || "-")).join("\n")).join("\n");
+}
 function draw() {
   const k = S.kind, store = STORE.includes(k);
   let w, page, orient = "portrait", n = 1, cols = 1;
-  if (store) { w = MM[S.size]; page = S.size; if (S.nup) { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
+  if (store) { w = MM[S.size]; page = S.size; if (S.nup && S.size !== "A4") { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
   else { w = S.a4 && k === "street" ? 210 : SIZES[k].w; page = S.a4 && k === "street" ? "A4" : SIZES[k].page; }
   $("pageSize").textContent = `@page { size:${page} ${orient}; margin:0; }`;
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
@@ -274,12 +342,26 @@ function draw() {
   const el = stage.firstChild, avail = Math.min($("stageWrap").clientWidth || 360, 700);
   const px = el.offsetWidth, sc = Math.min(1, avail / px);
   el.style.transform = `scale(${sc})`; stage.style.width = px * sc + "px"; stage.style.height = el.offsetHeight * sc + "px";
+  // メニュー表：入りきらないときは、文字を少しずつ小さく → それでも入らなければ2列にする
+  stage.querySelectorAll(".ml").forEach(ml => {
+    // 入りきる、いちばん大きい文字の倍率を探す（2列のときは、名前が2行に折れないことも条件）
+    const fit = two => {
+      ml.classList.toggle("two", two);
+      const bad = () => ml.scrollHeight > ml.clientHeight + 1 || ml.scrollWidth > ml.clientWidth + 1 ||
+        (two && [...ml.querySelectorAll(".it > span:first-child")].some(x => x.offsetHeight > parseFloat(getComputedStyle(x).fontSize) * 1.9));
+      for (let sc = 1; sc >= 0.6; sc -= 0.04) { ml.style.setProperty("--mls", sc.toFixed(2)); if (!bad()) return sc; }
+      return 0;
+    };
+    const one = fit(false), two = one >= 0.85 ? 0 : fit(true);
+    const useTwo = two > one * 1.15;
+    ml.classList.toggle("two", useTwo); ml.style.setProperty("--mls", (useTwo ? two : (one || 0.6)).toFixed(2));
+  });
   $("a4wrap").hidden = k !== "street";
-  $("sizeSeg").hidden = $("nupWrap").hidden = !store;
+  $("sizeSeg").hidden = !store; $("nupWrap").hidden = !store || S.size === "A4";
   $("sizeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.s === S.size));
   $("nupLabel").textContent = S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
   $("deco").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === S.deco));
-  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
+  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
 }
 function drawEdit() {
   $("edit").innerHTML = editHtml();
@@ -290,6 +372,12 @@ function drawEdit() {
   $("photos").innerHTML = `<button type="button" id="ownPick" class="${own ? "on" : ""}" aria-label="アルバムから選ぶ">${own ? `<img src="${cur}" alt="">` : '<span class="none">📷<br>アルバム</span>'}</button>` + PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
   $("photos").querySelectorAll("button[data-src]").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
   $("ownPick").onclick = () => $("ownFile").click();
+  const pre = $("mlPreset");
+  if (pre) pre.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const x = ML_PRESETS[+b.dataset.i], txt = presetText(x[1]);
+    if (!txt) { alert("メニューを読み込めませんでした。少し待ってから、もう一度押してください。"); return; }
+    Object.assign(S.menulist, { items: txt, en: x[2], ttl: x[3] }); persist(); drawEdit(); draw();
+  });
 }
 document.querySelectorAll("#kind button, #kind2 button").forEach(b => b.onclick = () => {
   S.kind = b.dataset.k; document.querySelectorAll("#kind button, #kind2 button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
