@@ -148,6 +148,7 @@
 
   <div class="card">
     <h2>③ 写真</h2>
+    <p class="hint" style="margin:0 0 4px">いちばん左の「📷 アルバム」で、スマホの写真も使えます（どこにも送りません）。大きく貼り合わせるポスターは <a href="poster.html">🖼 ポスター分割印刷</a> へ。</p>
     <div class="photos" id="photos"></div>
   </div>
 
@@ -170,6 +171,7 @@
   <div id="stageWrap"><div id="stage"></div></div>
 </div>
 
+<input type="file" id="ownFile" accept="image/*" hidden>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -284,8 +286,10 @@ function drawEdit() {
   $("edit").querySelectorAll("[data-key]").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "input", () => {
     S[S.kind][el.dataset.key] = el.type === "checkbox" ? el.checked : el.value; persist(); draw();
   }));
-  $("photos").innerHTML = PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
-  $("photos").querySelectorAll("button").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
+  const cur = S[S.kind].photo, own = cur && cur.startsWith("data:");
+  $("photos").innerHTML = `<button type="button" id="ownPick" class="${own ? "on" : ""}" aria-label="アルバムから選ぶ">${own ? `<img src="${cur}" alt="">` : '<span class="none">📷<br>アルバム</span>'}</button>` + PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
+  $("photos").querySelectorAll("button[data-src]").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
+  $("ownPick").onclick = () => $("ownFile").click();
 }
 document.querySelectorAll("#kind button, #kind2 button").forEach(b => b.onclick = () => {
   S.kind = b.dataset.k; document.querySelectorAll("#kind button, #kind2 button").forEach(x => x.classList.toggle("on", x === b)); drawEdit(); draw();
@@ -293,6 +297,19 @@ document.querySelectorAll("#kind button, #kind2 button").forEach(b => b.onclick 
 $("deco").querySelectorAll("button").forEach(b => b.onclick = () => { S.deco = b.dataset.d; persist(); draw(); });
 $("sizeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.size = b.dataset.s; persist(); draw(); });
 $("nup").onchange = e => { S.nup = e.target.checked; draw(); };
+// アルバムの写真：このスマホの中だけで使う（POPに使う大きさに縮めて保存）
+$("ownFile").onchange = e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const mx = 1800, sc = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    S[S.kind].photo = cv.toDataURL("image/jpeg", 0.85); persist(); drawEdit(); draw();
+  };
+  im.onerror = () => alert("この写真は読み込めませんでした。別の写真を選んでください。");
+  im.src = url;
+};
 $("a4").onchange = e => { S.a4 = e.target.checked; draw(); };
 addEventListener("resize", draw);
 drawEdit(); draw();

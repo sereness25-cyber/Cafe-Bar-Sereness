@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ポスター分割印刷｜セレネス</title>
+<style>
+  :root { --cocoa:#5E4A42; --cocoa2:#3E2A20; --bg:#F7F1EA; --line:#E8D9C6; --muted:#8A6A55; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--cocoa2); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; overflow-x:hidden; }
+  header { background:var(--cocoa); color:#FFF7EE; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header h1 { margin:0; font-size:17px; }
+  header a { color:#F3DDB5; font-size:13px; text-decoration:none; white-space:nowrap; }
+  .wrap { max-width:760px; margin:0 auto; padding:14px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h2 { margin:0 0 8px; font-size:15px; color:var(--cocoa); }
+  .hint { font-size:12px; color:var(--muted); line-height:1.6; margin:6px 0 0; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { padding:8px 12px; border:1px solid var(--cocoa); border-radius:999px; background:#fff; color:var(--cocoa); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .seg button.on { background:var(--cocoa); color:#FFF7EE; }
+  .btn { display:block; width:100%; padding:13px; border:none; border-radius:999px; background:var(--cocoa); color:#FFF7EE; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn.sub { background:#fff; color:var(--cocoa); border:1px solid var(--cocoa); }
+  label.f { display:block; margin-top:10px; font-size:13px; font-weight:700; color:var(--cocoa); }
+  label.f input[type=text] { display:block; width:100%; margin-top:4px; padding:9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; font-weight:400; }
+  label.f input[type=range] { display:block; width:100%; margin-top:6px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .size { font-size:14px; font-weight:700; margin-top:10px; color:var(--cocoa2); }
+  #preview { position:relative; margin:0 auto; background:#eee; overflow:hidden; box-shadow:0 8px 24px rgba(60,30,20,.18); }
+  #preview .grid { position:absolute; inset:0; pointer-events:none; }
+  #preview .grid i { position:absolute; background:rgba(255,255,255,.9); box-shadow:0 0 0 1px rgba(0,0,0,.25); }
+  #preview .grid b { position:absolute; font:700 11px/1 sans-serif; color:#fff; background:rgba(0,0,0,.45); padding:2px 4px; border-radius:4px; }
+  #empty { text-align:center; color:var(--muted); font-size:14px; padding:30px 10px; border:2px dashed var(--line); border-radius:12px; }
+  /* ポスターの中身（mm 単位で組み立てる） */
+  .poster { position:absolute; left:0; top:0; overflow:hidden; background:#fff; }
+  .poster img { position:absolute; max-width:none; display:block; }
+  .poster .txt { position:absolute; left:0; right:0; text-align:center; color:#fff; font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; font-weight:700; line-height:1.3; white-space:pre-line; text-shadow:0 0 .5em rgba(0,0,0,.55), 0 .05em .2em rgba(0,0,0,.6); padding:0 5%; }
+  #pages { display:none; }
+  @media print {
+    body { background:#fff; }
+    header, .wrap { display:none !important; }
+    #pages { display:block; }
+    .page { position:relative; overflow:hidden; page-break-after:always; break-after:page; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .page:last-child { page-break-after:auto; break-after:auto; }
+    .tile { position:absolute; overflow:hidden; }
+    .glue { position:absolute; border:0 dashed rgba(0,0,0,.55); pointer-events:none; }
+    .lab { position:absolute; font:700 3mm/1 sans-serif; color:#555; }
+    .crop { position:absolute; border-color:#666; border-style:solid; border-width:0; }
+  }
+</style>
+<style id="pageSize">@page { size:A4 portrait; margin:0; }</style>
+</head>
+<body>
+<header><h1>🖼 ポスターを分割印刷</h1><a href="admin.html">← 管理</a></header>
+<div class="wrap">
+  <div class="card">
+    <h2>① 写真を選ぶ</h2>
+    <input type="file" id="file" accept="image/*" hidden>
+    <button class="btn" type="button" id="pick">📷 アルバムから写真を選ぶ</button>
+    <p class="hint">写真はこのスマホの中だけで使い、どこにも送りません。</p>
+  </div>
+
+  <div class="card">
+    <h2>② 何枚に分ける？</h2>
+    <div class="seg" id="grid">
+      <button data-g="2x2" class="on">2×2（4枚）</button><button data-g="3x3">3×3（9枚）</button><button data-g="4x4">4×4（16枚）</button>
+      <button data-g="2x1">横に2枚</button><button data-g="1x2">縦に2枚</button><button data-g="3x2">横3×縦2</button><button data-g="2x3">横2×縦3</button>
+    </div>
+    <p class="hint" style="margin-top:10px">A4の紙の向き</p>
+    <div class="seg" id="orient"><button data-o="portrait" class="on">たて</button><button data-o="landscape">よこ</button></div>
+    <p class="size" id="sizeText"></p>
+  </div>
+
+  <div class="card">
+    <h2>③ 写真の見え方</h2>
+    <div class="seg" id="fit"><button data-f="cover" class="on">全面に広げる（はしが切れる）</button><button data-f="contain">全部入れる（白い余白）</button></div>
+    <div class="row2">
+      <label class="f">左右の位置<input type="range" id="px" min="0" max="100" value="50"></label>
+      <label class="f">上下の位置<input type="range" id="py" min="0" max="100" value="50"></label>
+    </div>
+    <label class="f">写真の上にのせる文字（任意・「/」で改行）<input type="text" id="txt" placeholder="例：秋田の夜カフェ / セレネス"></label>
+    <div class="row2">
+      <div><p class="hint">文字の場所</p><div class="seg" id="tpos"><button data-t="top">上</button><button data-t="mid">まん中</button><button data-t="bottom" class="on">下</button></div></div>
+      <div><p class="hint">文字の大きさ</p><div class="seg" id="tsize"><button data-s="6">小</button><button data-s="9" class="on">中</button><button data-s="13">大</button></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>④ できあがりのイメージ</h2>
+    <div id="empty">写真を選ぶと、ここに出ます</div>
+    <div id="preview" hidden></div>
+    <p class="hint">白い線が紙の分かれ目です。数字は印刷される順番（行-列）です。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 印刷</h2>
+    <button class="btn" type="button" id="print" disabled>🖨 印刷する（PDFに保存もできます）</button>
+    <p class="hint">
+      ・家のプリンターは紙のはしまで印刷できないので、まわりに6mmの白い余白をとっています。<br>
+      ・となりの紙と<b>1cm重ねて</b>貼ります。点線（のりしろ）の所に、となりの紙のはしを合わせてください。<br>
+      ・紙の右下に「1-2」のような番号が入ります（1行目の2枚目）。<br>
+      ・印刷の設定は「拡大・縮小：100%（実際のサイズ）」にしてください。
+    </p>
+  </div>
+</div>
+<div id="pages"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const A4 = { portrait: [210, 297], landscape: [297, 210] };
+const M = 6, O = 10;   // 余白（mm）、のりしろ（mm）
+const S = { src: "", iw: 0, ih: 0, cols: 2, rows: 2, orient: "portrait", fit: "cover", px: 50, py: 50, txt: "", tpos: "bottom", tsize: 9 };
+
+function seg(id, key, attr, parse) {
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+    $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    const v = b.dataset[attr]; parse ? parse(v) : (S[key] = isNaN(+v) ? v : +v); draw();
+  });
+}
+seg("grid", null, "g", v => { const [c, r] = v.split("x").map(Number); S.cols = c; S.rows = r; });
+seg("orient", "orient", "o"); seg("fit", "fit", "f"); seg("tpos", "tpos", "t"); seg("tsize", "tsize", "s");
+["px", "py"].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; draw(); });
+$("txt").oninput = e => { S.txt = e.target.value; draw(); };
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (S.src) URL.revokeObjectURL(S.src);
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { S.src = url; S.iw = im.naturalWidth; S.ih = im.naturalHeight; $("pick").textContent = "📷 写真を選び直す"; draw(); };
+  im.onerror = () => alert("この写真は読み込めませんでした。別の写真を選んでください。");
+  im.src = url;
+};
+$("print").onclick = () => window.print();
+
+// ポスター全体の大きさ（mm）と、各紙が受け持つ範囲
+function layout() {
+  const [pw, ph] = A4[S.orient], cw = pw - 2 * M, ch = ph - 2 * M;
+  const W = S.cols * cw - (S.cols - 1) * O, H = S.rows * ch - (S.rows - 1) * O;
+  return { pw, ph, cw, ch, W, H };
+}
+// ポスターの中身（写真＋文字）を、mm の大きさで作る
+function posterHtml(L) {
+  const sc = S.fit === "cover" ? Math.max(L.W / S.iw, L.H / S.ih) : Math.min(L.W / S.iw, L.H / S.ih);
+  const dw = S.iw * sc, dh = S.ih * sc, x = (L.W - dw) * S.px / 100, y = (L.H - dh) * S.py / 100;
+  const fs = L.W * S.tsize / 100, top = { top: "6%", mid: "50%", bottom: "auto" }[S.tpos];
+  const txt = S.txt ? `<div class="txt" style="font-size:${fs}mm;${S.tpos === "bottom" ? "bottom:6%" : "top:" + top}${S.tpos === "mid" ? ";transform:translateY(-50%)" : ""}">${S.txt.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])).replace(/\s*[\/／]\s*/g, "\n")}</div>` : "";
+  return `<img src="${S.src}" alt="" style="width:${dw}mm;height:${dh}mm;left:${x}mm;top:${y}mm">${txt}`;
+}
+
+function draw() {
+  const L = layout();
+  $("sizeText").textContent = `できあがりの大きさ：約 ${Math.round(L.W / 10)} × ${Math.round(L.H / 10)} cm（A4 ${S.cols * S.rows}枚）`;
+  $("pageSize").textContent = `@page { size:A4 ${S.orient}; margin:0; }`;
+  if (!S.src) return;
+  $("empty").hidden = true; $("preview").hidden = false; $("print").disabled = false;
+  // できあがりのイメージ（画面の幅に合わせて縮小）
+  const avail = Math.min(($("preview").parentElement.clientWidth || 340) - 28, 700), pxPerMm = avail / L.W;
+  const pv = $("preview"); pv.style.width = avail + "px"; pv.style.height = L.H * pxPerMm + "px";
+  let grid = "";
+  for (let c = 1; c < S.cols; c++) { const x = c * (L.cw - O) * pxPerMm; grid += `<i style="left:${x}px;top:0;bottom:0;width:2px"></i>`; }
+  for (let r = 1; r < S.rows; r++) { const y = r * (L.ch - O) * pxPerMm; grid += `<i style="top:${y}px;left:0;right:0;height:2px"></i>`; }
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) grid += `<b style="left:${c * (L.cw - O) * pxPerMm + 4}px;top:${r * (L.ch - O) * pxPerMm + 4}px">${r + 1}-${c + 1}</b>`;
+  pv.innerHTML = `<div class="poster" style="width:${L.W}mm;height:${L.H}mm;transform:scale(${pxPerMm / (96 / 25.4)});transform-origin:0 0">${posterHtml(L)}</div><div class="grid">${grid}</div>`;
+  // 印刷用のページ（1枚ずつ）
+  const inner = posterHtml(L);
+  let pages = "";
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) {
+    const tx = c * (L.cw - O), ty = r * (L.ch - O);
+    let glue = "";
+    if (c > 0) glue += `<div class="glue" style="left:${M + O}mm;top:${M}mm;height:${L.ch}mm;border-left-width:.3mm"></div><div class="lab" style="left:${M + O + 1}mm;top:${M - 4}mm">◀ のりしろ</div>`;
+    if (r > 0) glue += `<div class="glue" style="top:${M + O}mm;left:${M}mm;width:${L.cw}mm;border-top-width:.3mm"></div>`;
+    const crop = `<div class="crop" style="left:${M}mm;top:${M}mm;width:${L.cw}mm;height:${L.ch}mm;border-width:.15mm"></div>`;
+    pages += `<div class="page" style="width:${L.pw}mm;height:${L.ph}mm">
+      <div class="tile" style="left:${M}mm;top:${M}mm;width:${L.cw}mm;height:${L.ch}mm"><div class="poster" style="width:${L.W}mm;height:${L.H}mm;left:${-tx}mm;top:${-ty}mm">${inner}</div></div>
+      ${crop}${glue}<div class="lab" style="right:${M}mm;bottom:${M - 4.5}mm">${r + 1}-${c + 1}（${S.rows}行×${S.cols}列）</div></div>`;
+  }
+  $("pages").innerHTML = pages;
+}
+addEventListener("resize", draw);
+draw();
+</script>
+<script src="app-nav.js?v=2" defer></script>
+</body>
+</html>
