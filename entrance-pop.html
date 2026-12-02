@@ -32,8 +32,8 @@
   #stage > .pop, #stage > .sheet { transform-origin:top left; box-shadow:0 8px 24px rgba(60,30,20,.18); }
 
   /* ===== POP本体（--u は横幅の1/100） ===== */
-  .pop { --u:2.97mm; width:calc(var(--u)*100); height:calc(var(--u)*141.4); background:var(--cream); color:var(--cocoa2); position:relative; overflow:hidden;
-         font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; display:flex; flex-direction:column; align-items:center; text-align:center; padding:calc(var(--u)*5.4) calc(var(--u)*7) calc(var(--u)*5.4); }
+  .pop { --u:2.97mm; --w:297mm; width:calc(var(--u)*100); height:calc(var(--u)*141.4); background:var(--cream); color:var(--cocoa2); position:relative; overflow:hidden;
+         font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; display:flex; flex-direction:column; align-items:center; text-align:center; padding:calc(var(--w)*.054) calc(var(--w)*.07) calc(var(--w)*.054); }
   .pop::before { content:""; position:absolute; inset:calc(var(--u)*2.4); border:calc(var(--u)*.35) solid var(--gold); border-radius:calc(var(--u)*2); pointer-events:none; }
   .pop .floor { display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*2.5); background:var(--cocoa); color:#FFF7EE; border-radius:calc(var(--u)*2.4); padding:calc(var(--u)*1.2) calc(var(--u)*6); flex:none; font-family:"Hiragino Sans",sans-serif; font-weight:800; }
   .pop .floor b { font-size:calc(var(--u)*9.5); line-height:1; letter-spacing:.02em; }
@@ -53,7 +53,7 @@
   .pop .badge { position:absolute; top:calc(var(--u)*-2.4); right:calc(var(--u)*-1); background:var(--rose); color:#fff; font-size:calc(var(--u)*2.6); font-weight:800; padding:calc(var(--u)*.6) calc(var(--u)*1.8); border-radius:999px; }
   .pop .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:calc(var(--u)*1.2); margin-top:calc(var(--u)*2.4); font-family:"Hiragino Sans",sans-serif; }
   .pop .chips span { border:calc(var(--u)*.3) solid var(--cocoa); color:var(--cocoa); border-radius:999px; padding:calc(var(--u)*.7) calc(var(--u)*1.8); font-size:calc(var(--u)*2.75); white-space:nowrap; font-weight:800; }
-  .pop .foot { margin-top:auto; padding-top:calc(var(--u)*2.4); flex:none; width:100%; display:flex; align-items:flex-end; justify-content:space-between; gap:calc(var(--u)*3); text-align:left; font-family:"Hiragino Sans",sans-serif; }
+  .pop .foot { margin-top:auto; padding:calc(var(--u)*2.4) calc(var(--w)*.035) calc(var(--w)*.025); flex:none; width:100%; display:flex; align-items:flex-end; justify-content:space-between; gap:calc(var(--u)*3); text-align:left; font-family:"Hiragino Sans",sans-serif; }
   .pop .open b { display:block; font-family:Georgia,serif; font-style:italic; font-size:calc(var(--u)*6.2); color:var(--cocoa); line-height:1; }
   .pop .open span { display:block; font-size:calc(var(--u)*2.8); color:var(--cocoa2); line-height:1.6; margin-top:calc(var(--u)*1); font-weight:700; }
   .pop .qrbox { text-align:center; flex:none; }
@@ -75,7 +75,7 @@
   .pop .season-body { font-size:calc(var(--u)*4.4); line-height:1.8; margin-top:calc(var(--u)*3); white-space:pre-line; color:var(--cocoa); font-weight:700; }
 
   /* 飾り（周りの枠） */
-  .pop .cn { position:absolute; width:calc(var(--u)*13); height:calc(var(--u)*13); color:var(--gold); pointer-events:none; z-index:0; }
+  .pop .cn { position:absolute; width:calc(var(--w)*.1); height:calc(var(--w)*.1); color:var(--gold); pointer-events:none; z-index:0; }
   .pop .cn svg { width:100%; height:100%; display:block; }
   .pop .cn.tl { top:calc(var(--u)*1.4); left:calc(var(--u)*1.4); }
   .pop .cn.tr { top:calc(var(--u)*1.4); right:calc(var(--u)*1.4); transform:scaleX(-1); }
@@ -101,7 +101,7 @@
   .pop.deco-lace::before { display:none; }
   .pop.deco-lace::after { content:""; position:absolute; inset:calc(var(--u)*3.4); border:calc(var(--u)*.25) dashed #C8AE86; border-radius:calc(var(--u)*2); pointer-events:none; }
   /* カフェのひさし */
-  .pop.deco-awning { padding-top:calc(var(--u)*14); }
+  .pop.deco-awning { padding-top:calc(var(--w)*.14); }
   .pop.deco-awning::before { inset:calc(var(--u)*2.4); top:calc(var(--u)*11); border-width:calc(var(--u)*.3); }
   .pop .fsvg { position:absolute !important; inset:0; width:100%; height:100%; z-index:0 !important; pointer-events:none; }
   /* 葉っぱ・雪・花（四すみの絵） */
@@ -483,6 +483,18 @@ function draw() {
   const one = `<div class="pop deco-${deco} k-${k}"${ff ? ` data-ff style="--ff:${ff.replace(/"/g, "&quot;")};--u:${(w / 100).toFixed(3)}mm"` : ` style="--u:${(w / 100).toFixed(3)}mm"`}>${corners}${popHtml()}</div>`;
   const stage = $("stage");
   stage.innerHTML = n > 1 ? `<div class="sheet${isCard ? " cards" : ""}" style="grid-template-columns:repeat(${cols},auto)${isCard ? ";width:210mm;height:297mm;box-sizing:border-box;align-content:start;justify-content:center" : ""}">${one.repeat(n)}</div>` : one;
+  // 文字や写真が多くて枠からはみ出すときは、中身を少しずつ小さくして収める（紙の大きさはそのまま）
+  stage.querySelectorAll(".pop").forEach(pop => {
+    const W = isCard ? 91 : w, H = isCard ? 55 : w * 1.4142;
+    pop.style.width = W + "mm"; pop.style.height = H + "mm"; pop.style.setProperty("--w", W + "mm");
+    const base = W / 100;
+    const over = () => {
+      const pr = pop.getBoundingClientRect(), padB = parseFloat(getComputedStyle(pop).paddingBottom) * (pr.height / pop.offsetHeight);
+      const kids = [...pop.children].filter(c => !c.matches(".cn,.fsvg,.ribbon,.awn") && getComputedStyle(c).position !== "absolute");
+      return kids.some(c => c.getBoundingClientRect().bottom > pr.bottom - padB + 1);
+    };
+    for (let f = 1; f >= 0.78 && over(); f -= 0.03) pop.style.setProperty("--u", (base * f).toFixed(3) + "mm");
+  });
   const el = stage.firstChild, avail = Math.min($("stageWrap").clientWidth || 360, 700);
   const px = el.offsetWidth, sc = Math.min(1, avail / px);
   el.style.transform = `scale(${sc})`; stage.style.width = px * sc + "px"; stage.style.height = el.offsetHeight * sc + "px";
