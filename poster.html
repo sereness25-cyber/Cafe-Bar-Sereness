@@ -40,13 +40,14 @@
     body { background:#fff; }
     header, .wrap { display:none !important; }
     #pages { display:block; }
-    .page { position:relative; overflow:hidden; page-break-after:always; break-after:page; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .page { page-break-after:always; break-after:page; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .page:last-child { page-break-after:auto; break-after:auto; }
-    .tile { position:absolute; overflow:hidden; }
-    .glue { position:absolute; border:0 dashed rgba(0,0,0,.55); pointer-events:none; }
-    .lab { position:absolute; font:700 3mm/1 sans-serif; color:#555; }
-    .crop { position:absolute; border-color:#666; border-style:solid; border-width:0; }
   }
+  .page { position:relative; overflow:hidden; background:#fff; }
+  .tile { position:absolute; overflow:hidden; }
+  .glue { position:absolute; border:0 dashed rgba(0,0,0,.55); pointer-events:none; }
+  .lab { position:absolute; font:700 3mm/1 sans-serif; color:#555; }
+  .crop { position:absolute; border-color:#666; border-style:solid; border-width:0; }
 </style>
 <style id="pageSize">@page { size:A4 portrait; margin:0; }</style>
 </head>
@@ -95,6 +96,7 @@
   <div class="card">
     <h2>⑤ 印刷</h2>
     <button class="btn" type="button" id="print" disabled>🖨 印刷する（PDFに保存もできます）</button>
+    <button class="btn sub" type="button" id="imgs" disabled style="margin-top:8px">🖼 画像にする（1枚ずつ保存・印刷）</button>
     <p class="hint">
       ・家のプリンターは紙のはしまで印刷できないので、まわりに6mmの白い余白をとっています。<br>
       ・となりの紙と<b>1cm重ねて</b>貼ります。点線（のりしろ）の所に、となりの紙のはしを合わせてください。<br>
@@ -105,6 +107,7 @@
 </div>
 <div id="pages"></div>
 
+<script src="pop-export.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const A4 = { portrait: [210, 297], landscape: [297, 210] };
@@ -130,7 +133,9 @@ $("file").onchange = e => {
   im.onerror = () => alert("この写真は読み込めませんでした。別の写真を選んでください。");
   im.src = url;
 };
-$("print").onclick = () => window.print();
+const exportPages = () => SrExport.exportImages([...document.querySelectorAll("#pages .page")], A4[S.orient][0], "sereness-poster");
+$("print").onclick = () => SrExport.isStandalone() ? exportPages() : window.print();
+$("imgs").onclick = exportPages;
 
 // ポスター全体の大きさ（mm）と、各紙が受け持つ範囲
 function layout() {
@@ -152,7 +157,7 @@ function draw() {
   $("sizeText").textContent = `できあがりの大きさ：約 ${Math.round(L.W / 10)} × ${Math.round(L.H / 10)} cm（A4 ${S.cols * S.rows}枚）`;
   $("pageSize").textContent = `@page { size:A4 ${S.orient}; margin:0; }`;
   if (!S.src) return;
-  $("empty").hidden = true; $("preview").hidden = false; $("print").disabled = false;
+  $("empty").hidden = true; $("preview").hidden = false; $("print").disabled = false; $("imgs").disabled = false;
   // できあがりのイメージ（画面の幅に合わせて縮小）
   const avail = Math.min(($("preview").parentElement.clientWidth || 340) - 28, 700), pxPerMm = avail / L.W;
   const pv = $("preview"); pv.style.width = avail + "px"; pv.style.height = L.H * pxPerMm + "px";

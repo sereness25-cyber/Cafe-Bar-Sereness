@@ -205,7 +205,8 @@
     <div class="seg" id="sizeSeg" hidden><button data-s="A4">A4</button><button data-s="A5">A5（はがき2枚分）</button><button data-s="A6">A6（はがきサイズ）</button></div>
     <label class="ck" id="nupWrap" hidden><input type="checkbox" id="nup"> <span id="nupLabel">A4の紙にまとめて印刷する</span></label>
     <label class="ck" id="a4wrap"><input type="checkbox" id="a4"> A4の紙で印刷する（家のプリンター用。少し小さくなります）</label>
-    <button class="print" onclick="window.print()">🖨 印刷する（PDFに保存もできます）</button>
+    <button class="print" type="button" id="printBtn">🖨 印刷する（PDFに保存もできます）</button>
+    <button class="print" type="button" id="imgBtn" style="background:#fff;color:var(--cocoa);border:1px solid var(--cocoa)">🖼 画像にする（保存・印刷・LINEで送る）</button>
     <p class="hint">A3は、PDFに保存してコンビニのネットプリントで印刷できます。夜でも読みやすいように、明るい色の紙にしています。QRコードは料金・メニューのページにつながり、ホームページの分析で「店頭POP」から来た人として数えられます。</p>
   </div>
 
@@ -214,6 +215,7 @@
 
 <input type="file" id="ownFile" accept="image/*" hidden>
 <script src="vendor/qrcode.js"></script>
+<script src="pop-export.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -370,6 +372,7 @@ function draw() {
   if (store) { w = MM[S.size]; page = S.size; if (S.nup && S.size !== "A4") { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
   else { w = S.a4 && k === "street" ? 210 : SIZES[k].w; page = S.a4 && k === "street" ? "A4" : SIZES[k].page; }
   $("pageSize").textContent = `@page { size:${page} ${orient}; margin:0; }`;
+  window.__paperW = n > 1 ? (orient === "landscape" ? 297 : 210) : w;
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
     : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>` : "";
   const one = `<div class="pop deco-${deco}" style="--u:${(w / 100).toFixed(3)}mm">${corners}${popHtml()}</div>`;
@@ -452,6 +455,10 @@ $("ownFile").onchange = e => {
   im.onerror = () => alert("この写真は読み込めませんでした。別の写真を選んでください。");
   im.src = url;
 };
+// 印刷：ホーム画面のアプリでは印刷が動かないので、画像にして共有する
+const exportPop = () => SrExport.exportImages([$("stage").firstChild], window.__paperW || 210, "sereness-pop");
+$("printBtn").onclick = () => SrExport.isStandalone() ? exportPop() : window.print();
+$("imgBtn").onclick = exportPop;
 $("a4").onchange = e => { S.a4 = e.target.checked; draw(); };
 addEventListener("resize", draw);
 drawEdit(); draw();
