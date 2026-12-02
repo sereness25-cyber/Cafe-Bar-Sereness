@@ -1,9 +1,0 @@
-name: tmp-check
-on: workflow_dispatch
-jobs:
-  c:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          curl -sI https://sereness25-cyber.github.io/sereness.main1/kawabata-admin/ | grep -iE "^(HTTP|cache-control|age|last-modified)"
-          curl -s "https://sereness25-cyber.github.io/sereness.main1/kawabata-admin/?x=$RANDOM" | grep -c effStatus
