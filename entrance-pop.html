@@ -231,7 +231,6 @@
     <p class="grp">お客様に渡す</p>
     <div class="seg" id="kind3">
       <button data-k="card">次回の特典カード</button>
-      <button data-k="stamp">スタンプカード</button>
     </div>
     <p class="hint" id="kindHint"></p>
   </div>
@@ -290,6 +289,7 @@ const FONTS = [["", "明朝（標準）", ""], ["shippori", "上品な明朝", '
   ["yomogi", "ゆるい手書き", '"Yomogi", cursive'], ["dela", "太いポップ", '"Dela Gothic One", sans-serif']];
 const MM = { A4: 210, A5: 148, A6: 105 };
 const STORE = ["season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
+const LINE_URL = "https://lin.ee/Zdq8CC1";
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
 const CN = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M2 38V12Q2 2 12 2H38" stroke-width="1.6"/><path d="M6.5 38V15Q6.5 6.5 15 6.5H38" stroke-width=".7"/><path d="M12 12l3-6 3 6-3 6z" fill="currentColor" stroke="none" transform="translate(-1.5 -1.5) scale(.9)"/><circle cx="24" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="24" r="1.1" fill="currentColor" stroke="none"/></svg>';
 const MOON = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M15 6a11 11 0 1 0 12 15A9 9 0 0 1 15 6z"/><path d="M31 6l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><path d="M34 22l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z"/><circle cx="25" cy="31" r="1"/></svg>';
@@ -303,7 +303,7 @@ const S = {
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
   image: { fit: "contain", label: "", price: "", note: "", photo: "" },
-  card: { ttl: "また会える夜を、\n楽しみにしています。", offer: "次回ご来店時\nソフトドリンク1杯サービス", limit: "有効期限：　　月　　日まで", note: "このカードをスタッフにお見せください", qr: true },
+  card: { ttl: "また会える夜を、\n楽しみにしています。", offer: "次回ご来店時\nソフトドリンク1杯サービス", limit: "有効期限：　　月　　日まで", note: "このカードをスタッフにお見せください", qr: true, qrTo: "line" },
   stamp: { ttl: "Stamp Card", n: "6", reward: "6個たまったら、ドリンク1杯サービス", note: "ご来店ごとに1つ押します", qr: true },
   menulist: { en: "Food Menu", ttl: "フード", items: "", note: "※価格は税込です", photo: "" },
   camp: { label: "Campaign", ttl: "女性限定", offer: "550円", offerSub: "時間無制限", lead: "ソフトドリンク飲み放題", period: "12月中ずっと", cond: "※ほかの割引とは一緒に使えません", photo: "" },
@@ -347,7 +347,8 @@ function popHtml() {
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
   }
   if (k === "card" || k === "stamp") {
-    const qr = d.qr ? `<div class="cd-qr"><div class="qr">${qrSvg(IG_URL)}</div><p>Instagram</p></div>` : "";
+    const line = k === "card" && (d.qrTo || "line") === "line";
+    const qr = d.qr ? `<div class="cd-qr"><div class="qr">${qrSvg(line ? LINE_URL : IG_URL)}</div><p>${line ? "LINEで<br>スタンプ" : "Instagram"}</p></div>` : "";
     if (k === "card") return `<div class="cd-row"><div class="cd-main"><div class="cd-name">Café &amp; Bar Sereness</div><div class="cd-ttl">${esc(d.ttl)}</div>${d.offer ? `<div class="cd-offer">${esc(d.offer)}</div>` : ""}<div class="cd-small">${esc(d.limit)}${d.limit && d.note ? "<br>" : ""}${esc(d.note)}</div></div>${qr}</div>`;
     const n = Math.min(10, Math.max(3, parseInt(d.n) || 6)), cols = n <= 5 ? n : Math.ceil(n / 2);
     const cells = Array.from({ length: n }, (_, i) => i === n - 1 ? '<i class="last">GIFT</i>' : `<i>${i + 1}</i>`).join("");
@@ -401,7 +402,9 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
-  if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> インスタのQRコードをつける</label><p class="hint">名刺サイズ（91×55mm）です。「A4の紙に10枚ならべて印刷」で、まとめて作れます。お会計のときに手渡しすると効果的です。</p>`;
+  if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> QRコードをつける</label>
+    <div class="seg" id="cdQr" style="margin-top:6px">${[["line", "LINE（スタンプ）"], ["ig", "インスタ"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(d.qrTo || "line") === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="hint">名刺サイズ（91×55mm）です。「A4の紙に10枚ならべて印刷」で、まとめて作れます。お会計のときに手渡しすると効果的です。</p>`;
   if (k === "stamp") return `<h2>② 文字</h2>${t("ttl", "タイトル")}${t("n", "スタンプの数（3〜10）")}${t("reward", "たまったときの特典")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> インスタのQRコードをつける</label><p class="hint">いちばん最後のマスは「GIFT」になります。名刺サイズ（91×55mm）です。</p>`;
   if (k === "image") return `<h2>② 文字（なくてもOK）</h2>
     <p class="hint" style="margin:0">文字やデザインが入った画像を、そのままPOPにします。下に値段の帯をつけられます。</p>
@@ -513,6 +516,8 @@ function drawEdit() {
   $("photos").innerHTML = `<button type="button" id="ownPick" class="${own ? "on" : ""}" aria-label="アルバムから選ぶ">${own ? `<img src="${cur}" alt="">` : '<span class="none">📷<br>アルバム</span>'}</button>` + PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
   $("photos").querySelectorAll("button[data-src]").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
   $("ownPick").onclick = () => $("ownFile").click();
+  const cq = $("cdQr");
+  if (cq) cq.querySelectorAll("button").forEach(b => b.onclick = () => { S.card.qrTo = b.dataset.v; persist(); drawEdit(); draw(); });
   const imf = $("imFit");
   if (imf) imf.querySelectorAll("button").forEach(b => b.onclick = () => { S.image.fit = b.dataset.v; persist(); drawEdit(); draw(); });
   const mp = $("mPick");
