@@ -130,6 +130,9 @@
   .pop .cp-wrap.has-img .cp-badge b { font-size:calc(var(--u)*9); }
   .pop .cp-period { margin-top:calc(var(--u)*5); background:var(--cocoa); color:#FFF7EE; font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.4); padding:calc(var(--u)*1.4) calc(var(--u)*5); border-radius:999px; flex:none; }
   .pop .cp-cond { font-size:calc(var(--u)*3); color:var(--muted); margin-top:calc(var(--u)*2); font-family:"Hiragino Sans",sans-serif; font-weight:700; white-space:pre-line; line-height:1.6; flex:none; }
+  /* 右上のリボン（NEW など） */
+  .pop .ribbon { position:absolute !important; top:0; right:0; width:calc(var(--u)*30); height:calc(var(--u)*30); overflow:hidden; z-index:3 !important; pointer-events:none; }
+  .pop .ribbon span { position:absolute; top:calc(var(--u)*7); right:calc(var(--u)*-9); width:calc(var(--u)*42); transform:rotate(45deg); background:var(--rose); color:#fff; text-align:center; font-family:Georgia,"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.6); letter-spacing:.12em; padding:calc(var(--u)*1.2) 0; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(0,0,0,.25); }
   /* A4にまとめて印刷 */
   .sheet { display:grid; background:#fff; }
   .sheet .pop { box-shadow:none; }
@@ -163,7 +166,7 @@
     <p class="grp">店内に貼る・置く</p>
     <div class="seg" id="kind2">
       <button data-k="menulist">メニュー表</button>
-      <button data-k="menu">おすすめメニュー</button>
+      <button data-k="menu">おすすめ・新作メニュー</button>
       <button data-k="camp">キャンペーン</button>
       <button data-k="play">遊びの案内</button>
       <button data-k="insta">インスタ</button>
@@ -286,7 +289,8 @@ function popHtml() {
       ${d.period ? `<div class="cp-period">${esc(d.period)}</div>` : ""}${d.cond ? `<div class="cp-cond">${esc(d.cond)}</div>` : ""}<div class="shopname" style="margin-top:auto">Café &amp; Bar Sereness</div>`;
   }
   if (k === "menu") {
-    return `<div class="sm-label">${esc(d.label)}</div><div class="mname">${esc(d.name)}</div>${d.price ? `<div class="mprice">${esc(d.price)}<small>円</small></div>` : ""}${img}<div class="mdesc">${esc(d.desc)}</div><div class="mnote">${esc(d.note)}</div>`;
+    const rib = d.ribbon ? `<div class="ribbon"><span>${esc(d.ribbon)}</span></div>` : "";
+    return `${rib}<div class="sm-label">${esc(d.label)}</div><div class="mname">${esc(d.name)}</div>${d.price ? `<div class="mprice">${esc(d.price)}<small>円</small></div>` : ""}${img}<div class="mdesc">${esc(d.desc)}</div><div class="mnote">${esc(d.note)}</div>`;
   }
   if (k === "play") {
     const items = d.items.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
@@ -311,7 +315,13 @@ function editHtml() {
     <label class="f">メニュー（1行に1つ「名前　値段」。「■」で始まる行は見出し）<textarea data-key="items" rows="10" placeholder="■ホットサンド&#10;ハムたまごサンド　320&#10;照り焼きチキンたまご　380">${esc(d.items)}</textarea></label>${t("note", "下の小さい文字", 1)}
     <p class="hint">品数が多いときは、自動で2列になります。A4は壁やテーブルの大きいメニュー、A5・A6は卓上用です。</p>`;
   if (k === "camp") return `<h2>② 文字</h2>${t("label", "上の英語（Campaign など）")}${t("ttl", "タイトル（改行OK）", 1)}${t("lead", "タイトルの下の一言")}${t("offer", "丸の中の大きい文字（例：半額・100円引き・550円）", 1)}${t("offerSub", "丸の中の小さい文字")}${t("period", "期間（例：12/1〜12/25）")}${t("cond", "注意書き", 1)}<p class="hint">写真を選ぶと、写真の上に丸い印がのります。写真なしでもOKです。</p>`;
-  if (k === "menu") return `<h2>② 文字</h2>${t("label", "上のラベル")}${t("name", "メニューの名前（改行OK）", 1)}${t("price", "値段（円・空欄なら出さない）")}${t("desc", "ひとこと説明", 1)}${t("note", "下の小さい文字")}<p class="hint">テーブルに置くなら A6、壁に貼るなら A5 がおすすめです。</p>`;
+  if (k === "menu") return `<h2>② 文字</h2>
+    <label class="f">ホームページのメニューから選ぶ（名前・値段・写真が入ります）<select id="mPick" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:#fff"><option value="">― 選ぶ ―</option>${menuOptions()}</select></label>
+    <p class="hint" style="margin-top:10px">ラベル（押すと入ります）</p>
+    <div class="seg" id="mLabel">${["今月のおすすめ", "新メニュー", "期間限定", "数量限定", "人気No.1", "冬のおすすめ"].map(x => `<button type="button">${x}</button>`).join("")}</div>
+    <p class="hint" style="margin-top:10px">右上のリボン</p>
+    <div class="seg" id="mRib">${[["", "なし"], ["NEW", "NEW"], ["限定", "限定"], ["人気", "人気"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(d.ribbon || "") === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${t("label", "上のラベル")}${t("name", "メニューの名前（改行OK）", 1)}${t("price", "値段（円・空欄なら出さない）")}${t("desc", "ひとこと説明", 1)}${t("note", "下の小さい文字")}<p class="hint">テーブルに置くなら A6、壁に貼るなら A5 がおすすめです。</p>`;
   if (k === "play") return `<h2>② 文字</h2>${t("en", "英語の一言")}${t("ttl", "大きい文字")}${t("items", "できること（1行に1つ）", 1)}${t("note", "下の小さい文字")}`;
   if (k === "insta") return `<h2>② 文字</h2>${t("ttl", "大きい文字")}${t("body", "説明", 1)}${t("handle", "アカウント名")}<p class="hint">QRコードは、セレネスのインスタのページにつながります。</p>`;
   if (k === "free") return `<h2>② 文字</h2>${t("en", "英語の一言")}${t("ttl", "大きい文字（改行で行が分かれます）", 1)}${t("body", "説明", 1)}<p class="hint">「Wi-Fiあります」「お会計はこちら」「本日貸切」など、なんでも作れます。</p>`;
@@ -321,7 +331,13 @@ function editHtml() {
 // ホームページのメニュー（data.json）から、メニュー表の中身を作る
 const ML_PRESETS = [["フード", ["food"], "Food Menu", "フード"], ["スイーツ", ["sweets"], "Sweets", "スイーツ"], ["有料ドリンク", ["premium"], "Drink Menu", "ドリンク"], ["お酒（単品）", ["cafe"], "Drink Menu", "単品のドリンク"], ["飲み放題", ["drink"], "Free Drink", "飲み放題"]];
 let MENU = null;
-fetch("data.json?v=" + Date.now()).then(r => r.json()).then(j => { MENU = j.menu || []; }).catch(() => {});
+fetch("data.json?v=" + Date.now()).then(r => r.json()).then(j => { MENU = j.menu || []; if (S.kind === "menu") drawEdit(); }).catch(() => {});
+function menuOptions() {
+  if (!MENU) return "";
+  const by = {};
+  MENU.filter(m => m.name && m.price && m.timeMode !== "drink").forEach(m => { const c = m.category || "その他"; (by[c] = by[c] || []).push(m); });
+  return Object.entries(by).map(([c, list]) => `<optgroup label="${esc(c)}">${list.map(m => `<option value="${esc(m.name)}">${esc(m.name)}（${esc(m.price)}）</option>`).join("")}</optgroup>`).join("");
+}
 function presetText(modes) {
   if (!MENU) return "";
   const by = {};
@@ -372,6 +388,22 @@ function drawEdit() {
   $("photos").innerHTML = `<button type="button" id="ownPick" class="${own ? "on" : ""}" aria-label="アルバムから選ぶ">${own ? `<img src="${cur}" alt="">` : '<span class="none">📷<br>アルバム</span>'}</button>` + PHOTOS.map(([src, alt]) => `<button type="button" data-src="${esc(src)}" class="${S[S.kind].photo === src ? "on" : ""}" aria-label="${esc(alt)}">${src ? `<img src="${esc(src)}" alt="">` : '<span class="none">なし</span>'}</button>`).join("");
   $("photos").querySelectorAll("button[data-src]").forEach(b => b.onclick = () => { S[S.kind].photo = b.dataset.src; persist(); drawEdit(); draw(); });
   $("ownPick").onclick = () => $("ownFile").click();
+  const mp = $("mPick");
+  if (mp) {
+    if (!MENU) mp.onfocus = () => { if (MENU && mp.options.length < 3) { const v = mp.value; mp.innerHTML = '<option value="">― 選ぶ ―</option>' + menuOptions(); mp.value = v; } };
+    mp.onchange = () => {
+      const m = (MENU || []).find(x => x.name === mp.value); if (!m) return;
+      const desc = String(m.description || "").replace(/\[[^\]]*\]/g, "").trim();
+      Object.assign(S.menu, { name: m.name, price: String(m.price || "").replace(/円$/, ""), photo: m.image ? m.image.replace(/sz=w\d+/, "sz=w1600") : S.menu.photo });
+      S.menu.desc = desc;   // 説明はメニューに合わせて入れ直す（なければ空にして、自分で書く）
+      if (/\[人気\]/.test(m.description || "") && !S.menu.ribbon) S.menu.ribbon = "人気";
+      persist(); drawEdit(); draw();
+    };
+  }
+  const ml = $("mLabel");
+  if (ml) ml.querySelectorAll("button").forEach(b => b.onclick = () => { S.menu.label = b.textContent; if (b.textContent === "新メニュー") S.menu.ribbon = "NEW"; persist(); drawEdit(); draw(); });
+  const mr = $("mRib");
+  if (mr) mr.querySelectorAll("button").forEach(b => b.onclick = () => { S.menu.ribbon = b.dataset.v; persist(); drawEdit(); draw(); });
   const pre = $("mlPreset");
   if (pre) pre.querySelectorAll("button").forEach(b => b.onclick = () => {
     const x = ML_PRESETS[+b.dataset.i], txt = presetText(x[1]);
