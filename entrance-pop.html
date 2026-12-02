@@ -183,6 +183,24 @@
   .pop .st-grid i.last { border-style:solid; border-color:var(--rose); color:var(--rose); font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*2.6); }
   .sheet.cards { gap:0; padding:11mm 14mm; }
   .sheet.cards .pop { outline:.2mm dashed #ccc; }
+  /* お願い・注意 */
+  .pop.k-rules { --red:#8E1F2A; }
+  .pop .ru-name { font-family:Georgia,serif; font-style:italic; color:var(--gold); font-size:calc(var(--u)*5); flex:none; }
+  .pop .ru-ttl { font-size:calc(var(--u)*8.2); font-weight:800; line-height:1.3; margin-top:calc(var(--u)*1.2); white-space:pre-line; color:var(--cocoa2); flex:none; }
+  .pop .ru-sub { font-size:calc(var(--u)*4.2); font-weight:700; margin-top:calc(var(--u)*2.2); color:var(--cocoa); flex:none; }
+  .pop .ru-banner { display:inline-block; margin-top:calc(var(--u)*1.4); background:var(--red); color:#FFF7EE; font-size:calc(var(--u)*8); font-weight:800; padding:calc(var(--u)*.6) calc(var(--u)*6); transform:skewX(-8deg); flex:none; letter-spacing:.06em; }
+  .pop .ru-box { width:100%; margin-top:calc(var(--u)*4); border:calc(var(--u)*.4) solid var(--red); border-radius:calc(var(--u)*2); overflow:hidden; background:#fff; flex:none; text-align:left; }
+  .pop .ru-head { display:flex; align-items:center; gap:calc(var(--u)*2.4); background:var(--red); color:#FFF7EE; padding:calc(var(--u)*1.8) calc(var(--u)*3); font-weight:800; font-size:calc(var(--u)*3.8); line-height:1.45; white-space:pre-line; font-family:"Hiragino Sans",sans-serif; }
+  .pop .ru-head .ru-tri { flex:none; width:calc(var(--u)*7.4); height:calc(var(--u)*6.6); }
+  .pop .ru-head i { flex:none; font-style:normal; width:calc(var(--u)*7); height:calc(var(--u)*7); background:#F2C94C; color:#3E2A20; clip-path:polygon(50% 0,100% 100%,0 100%); display:flex; align-items:flex-end; justify-content:center; font-size:calc(var(--u)*4.4); line-height:1.25; }
+  .pop .ru-body { display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*2.6) calc(var(--u)*3); }
+  .pop .ru-no { flex:none; width:calc(var(--u)*15); height:calc(var(--u)*15); }
+  .pop .ru-list { list-style:none; margin:0; padding:0; flex:1; min-width:0; font-family:"Hiragino Sans",sans-serif; }
+  .pop .ru-list li { position:relative; padding:calc(var(--u)*.9) 0 calc(var(--u)*.9) calc(var(--u)*5.2); font-size:calc(var(--u)*3.4); font-weight:800; color:var(--red); line-height:1.45; border-bottom:calc(var(--u)*.2) dashed #E4C9C2; }
+  .pop .ru-list li:last-child { border-bottom:0; }
+  .pop .ru-list li::before { content:"✕"; position:absolute; left:0; top:calc(var(--u)*.9); width:calc(var(--u)*3.8); height:calc(var(--u)*3.8); border:calc(var(--u)*.35) solid var(--red); border-radius:calc(var(--u)*.6); font-size:calc(var(--u)*2.8); line-height:calc(var(--u)*3.6); text-align:center; }
+  .pop .ru-warn { width:100%; margin-top:calc(var(--u)*3); background:#F8E9E4; border-left:calc(var(--u)*1.2) solid var(--red); padding:calc(var(--u)*2) calc(var(--u)*3); font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*3.2); color:var(--cocoa2); line-height:1.6; text-align:left; flex:none; }
+  .pop .ru-foot { margin-top:auto; padding-top:calc(var(--u)*3); font-size:calc(var(--u)*3.4); font-weight:700; color:var(--cocoa); line-height:1.6; white-space:pre-line; flex:none; }
   /* 右上のリボン（NEW など） */
   .pop .ribbon { position:absolute !important; top:0; right:0; width:calc(var(--u)*30); height:calc(var(--u)*30); overflow:hidden; z-index:3 !important; pointer-events:none; }
   .pop .ribbon span { position:absolute; top:calc(var(--u)*7); right:calc(var(--u)*-9); width:calc(var(--u)*42); transform:rotate(45deg); background:var(--rose); color:#fff; text-align:center; font-family:Georgia,"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.6); letter-spacing:.12em; padding:calc(var(--u)*1.2) 0; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(0,0,0,.25); }
@@ -217,6 +235,7 @@
       <button data-k="street" class="on">ビルの1階（A3）</button>
       <button data-k="door">お店のドア（A4）</button>
       <button data-k="season">季節のお知らせ</button>
+      <button data-k="rules">お願い・注意</button>
     </div>
     <p class="grp">店内に貼る・置く</p>
     <div class="seg" id="kind2">
@@ -288,7 +307,7 @@ const FONTS = [["", "明朝（標準）", ""], ["shippori", "上品な明朝", '
   ["maru", "丸ゴシック", '"Zen Maru Gothic", sans-serif'], ["rounded", "まるっこい", '"M PLUS Rounded 1c", sans-serif'], ["klee", "手書き風", '"Klee One", cursive'], ["yusei", "マジック", '"Yusei Magic", sans-serif'],
   ["yomogi", "ゆるい手書き", '"Yomogi", cursive'], ["dela", "太いポップ", '"Dela Gothic One", sans-serif']];
 const MM = { A4: 210, A5: 148, A6: 105 };
-const STORE = ["season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
+const STORE = ["rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
 const LINE_URL = "https://lin.ee/Zdq8CC1";
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
 const CN = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M2 38V12Q2 2 12 2H38" stroke-width="1.6"/><path d="M6.5 38V15Q6.5 6.5 15 6.5H38" stroke-width=".7"/><path d="M12 12l3-6 3 6-3 6z" fill="currentColor" stroke="none" transform="translate(-1.5 -1.5) scale(.9)"/><circle cx="24" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="24" r="1.1" fill="currentColor" stroke="none"/></svg>';
@@ -303,6 +322,7 @@ const S = {
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
   image: { fit: "contain", label: "", price: "", note: "", photo: "" },
+  rules: { ttl: "当店は相席屋では\nございません。", sub: "くつろいでお食事・遊び・お酒も楽しめる", banner: "カフェです。", lead: "皆さまに気持ちよくご利用いただくため\n以下の行為はご遠慮ください。", items: "店内をのぞく行為\n特定の女性の有無を確認するための入店\n好きなお酒がないなど、偽りの理由ですぐに退店すること\nほかのお客様にご不快な思いを与える行為", warn: "ほかのお客様のご迷惑となる行為には、退店・出入り禁止などの対応をとらせていただきます。", foot: "マナーと節度を守り、\nみんなが心地よく過ごせる空間づくりにご協力ください。" },
   card: { ttl: "また会える夜を、\n楽しみにしています。", offer: "次回ご来店時\nソフトドリンク1杯サービス", limit: "有効期限：　　月　　日まで", note: "このカードをスタッフにお見せください", qr: true, qrTo: "line" },
   stamp: { ttl: "Stamp Card", n: "6", reward: "6個たまったら、ドリンク1杯サービス", note: "ご来店ごとに1つ押します", qr: true },
   menulist: { en: "Food Menu", ttl: "フード", items: "", note: "※価格は税込です", photo: "" },
@@ -313,8 +333,8 @@ const S = {
   free: { en: "Café & Bar Sereness", ttl: "ご自由に\nどうぞ", body: "ここに説明を書きます", photo: "" },
   season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
 };
-try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "season", "menu", "menulist", "camp", "image", "play", "insta", "free", "card", "stamp"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
-function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, card: S.card, stamp: S.stamp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free", "card", "stamp"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, card: S.card, rules: S.rules, stamp: S.stamp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
 
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url || QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -345,6 +365,13 @@ function popHtml() {
         <tr><td>女性</td><td class="p">時間無制限 1,100円</td></tr>
       </table>
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
+  }
+  if (k === "rules") {
+    const items = d.items.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
+    const no = '<svg class="ru-no" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff" stroke="#8E1F2A" stroke-width="5"/><g fill="#3E2A20"><circle cx="22" cy="20" r="5.5"/><path d="M13 46c0-9 4-15 9-15s9 6 9 15z"/><circle cx="38" cy="22" r="5"/><path d="M30 46c0-8 3.5-13 8-13s8 5 8 13z"/></g><path d="M12 12L48 48" stroke="#8E1F2A" stroke-width="5"/></svg>';
+    return `<div class="ru-name">Café &amp; Bar Sereness</div><div class="ru-ttl">${esc(d.ttl)}</div>${d.sub ? `<div class="ru-sub">${esc(d.sub)}</div>` : ""}${d.banner ? `<div class="ru-banner">${esc(d.banner)}</div>` : ""}
+      <div class="ru-box"><div class="ru-head"><svg class="ru-tri" viewBox="0 0 40 36"><path d="M20 2L38 34H2z" fill="#F2C94C" stroke="#3E2A20" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 12v11" stroke="#3E2A20" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="28.5" r="2.4" fill="#3E2A20"/></svg><span>${esc(d.lead)}</span></div><div class="ru-body">${no}<ul class="ru-list">${items}</ul></div></div>
+      ${d.warn ? `<div class="ru-warn">${esc(d.warn)}</div>` : ""}${d.foot ? `<div class="ru-foot">${esc(d.foot)}</div>` : ""}`;
   }
   if (k === "card" || k === "stamp") {
     const line = k === "card" && (d.qrTo || "line") === "line";
@@ -402,6 +429,7 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
+  if (k === "rules") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "その下の一言")}${t("banner", "赤い帯の文字")}${t("lead", "注意の見出し（改行OK）", 1)}${t("items", "ご遠慮いただく行為（1行に1つ）", 1)}${t("warn", "対応についての文", 1)}${t("foot", "いちばん下の文（改行OK）", 1)}<p class="hint">入口のドアやレジ横に貼る用です。A4がおすすめです。強すぎる言い方にならないよう、最後はお願いの言葉で終わるようにしています。</p>`;
   if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> QRコードをつける</label>
     <div class="seg" id="cdQr" style="margin-top:6px">${[["line", "LINE（スタンプ）"], ["ig", "インスタ"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(d.qrTo || "line") === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="hint">名刺サイズ（91×55mm）です。「A4の紙に10枚ならべて印刷」で、まとめて作れます。お会計のときに手渡しすると効果的です。</p>`;
@@ -517,7 +545,7 @@ function draw() {
   $("sizeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.s === S.size));
   $("nupLabel").textContent = isCard ? "A4の紙に10枚ならべて印刷する（切り取り線つき）" : S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
   $("deco").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === S.deco));
-  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", card: "次に来てもらうためのカード。お会計のときに手渡しします。", stamp: "通うほどお得になるスタンプカード。リピートのきっかけになります。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
+  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", rules: "お店のルールやお願いを伝える用。相席屋ではないことや、ご遠慮いただく行為を、はっきり伝えます。", card: "次に来てもらうためのカード。お会計のときに手渡しします。", stamp: "通うほどお得になるスタンプカード。リピートのきっかけになります。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
 }
 function drawEdit() {
   $("edit").innerHTML = editHtml();
