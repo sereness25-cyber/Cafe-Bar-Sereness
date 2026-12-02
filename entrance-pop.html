@@ -90,6 +90,25 @@
   .pop.deco-moon .cn { width:calc(var(--u)*16); height:calc(var(--u)*16); }
   .pop.deco-moon .cn.tr, .pop.deco-moon .cn.bl { transform:none; }
   .pop.deco-simple::before { display:none; }
+  /* 金の額縁 */
+  .pop.deco-gold { border:calc(var(--u)*2.6) solid #C9A15A; box-shadow:inset 0 0 0 calc(var(--u)*.5) #8C6A2A; padding:calc(var(--u)*4) calc(var(--u)*5.5); }
+  .pop.deco-gold::before { inset:calc(var(--u)*1.4); border-width:calc(var(--u)*.25); border-color:#B98A45; border-radius:0; }
+  .pop.deco-gold::after { content:""; position:absolute; inset:calc(var(--u)*-2.6); border:calc(var(--u)*.6) solid #E7CF94; pointer-events:none; }
+  /* ドット */
+  .pop.deco-dots::before { display:none; }
+  .pop.deco-dots::after { content:""; position:absolute; inset:calc(var(--u)*5.6); border:calc(var(--u)*.2) solid var(--gold); border-radius:calc(var(--u)*1.6); pointer-events:none; opacity:.6; }
+  /* レース（波のふち） */
+  .pop.deco-lace::before { display:none; }
+  .pop.deco-lace::after { content:""; position:absolute; inset:calc(var(--u)*3.4); border:calc(var(--u)*.25) dashed #C8AE86; border-radius:calc(var(--u)*2); pointer-events:none; }
+  /* カフェのひさし */
+  .pop.deco-awning { padding-top:calc(var(--u)*14); }
+  .pop.deco-awning::before { inset:calc(var(--u)*2.4); top:calc(var(--u)*11); border-width:calc(var(--u)*.3); }
+  .pop .fsvg { position:absolute !important; inset:0; width:100%; height:100%; z-index:0 !important; pointer-events:none; }
+  /* 葉っぱ・雪・花（四すみの絵） */
+  .pop.deco-leaf .cn, .pop.deco-snow .cn, .pop.deco-sakura .cn { width:calc(var(--u)*17); height:calc(var(--u)*17); }
+  .pop.deco-leaf .cn { color:#7E9466; } .pop.deco-snow .cn { color:#9DB4C8; } .pop.deco-sakura .cn { color:#D98A97; }
+  .pop.deco-leaf::before, .pop.deco-snow::before, .pop.deco-sakura::before { inset:calc(var(--u)*3); border-width:calc(var(--u)*.25); }
+  .pop.deco-snow::before { border-color:#B9CADA; } .pop.deco-sakura::before { border-color:#E6B5BD; } .pop.deco-leaf::before { border-color:#A9B994; }
   /* 店内用 */
   .pop .sm-label { margin-top:calc(var(--u)*2); background:var(--cocoa); color:#FFF7EE; font-family:"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.4); padding:calc(var(--u)*1) calc(var(--u)*5); border-radius:999px; letter-spacing:.1em; flex:none; }
   .pop .mname { font-size:calc(var(--u)*7.2); font-weight:700; line-height:1.35; margin-top:calc(var(--u)*3); white-space:pre-line; flex:none; }
@@ -196,7 +215,9 @@
   <div class="card">
     <h2>④ 周りの飾り</h2>
     <div class="deco" id="deco">
-      <button data-d="corner">角の飾り</button><button data-d="dark">こげ茶のふち</button><button data-d="moon">月と星</button><button data-d="simple">シンプル</button>
+      <button data-d="corner">角の飾り</button><button data-d="dark">こげ茶のふち</button><button data-d="gold">金の額縁</button><button data-d="moon">月と星</button>
+      <button data-d="dots">ドット</button><button data-d="lace">レース</button><button data-d="awning">カフェのひさし</button><button data-d="leaf">葉っぱ</button>
+      <button data-d="snow">雪の結晶</button><button data-d="sakura">花</button><button data-d="simple">シンプル</button>
     </div>
   </div>
 
@@ -215,7 +236,7 @@
 
 <input type="file" id="ownFile" accept="image/*" hidden>
 <script src="vendor/qrcode.js"></script>
-<script src="pop-export.js?v=1"></script>
+<script src="pop-export.js?v=8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -231,6 +252,9 @@ const STORE = ["season", "menu", "menulist", "camp", "image", "play", "insta", "
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
 const CN = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M2 38V12Q2 2 12 2H38" stroke-width="1.6"/><path d="M6.5 38V15Q6.5 6.5 15 6.5H38" stroke-width=".7"/><path d="M12 12l3-6 3 6-3 6z" fill="currentColor" stroke="none" transform="translate(-1.5 -1.5) scale(.9)"/><circle cx="24" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="24" r="1.1" fill="currentColor" stroke="none"/></svg>';
 const MOON = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M15 6a11 11 0 1 0 12 15A9 9 0 0 1 15 6z"/><path d="M31 6l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><path d="M34 22l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z"/><circle cx="25" cy="31" r="1"/></svg>';
+const LEAF = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M3 37C9 25 18 16 33 9c-3 12-12 22-30 28z" opacity=".9"/><path d="M3 37C13 30 22 23 30 13" fill="none" stroke="#F7F1EA" stroke-width=".8"/><path d="M2 20c6-1 11 1 14 6-6 2-11 0-14-6z" opacity=".7"/><path d="M20 2c1 6-1 11-6 14-2-6 0-11 6-14z" opacity=".7"/></svg>';
+const SNOW = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><g transform="translate(14 14)"><path d="M0-11V11M-9.5-5.5L9.5 5.5M-9.5 5.5L9.5-5.5"/><path d="M-3-8L0-5 3-8M-3 8L0 5 3 8M-8.5-1.5L-5.5 0-8.5 1.5M8.5-1.5L5.5 0 8.5 1.5"/></g><g transform="translate(32 30) scale(.45)"><path d="M0-11V11M-9.5-5.5L9.5 5.5M-9.5 5.5L9.5-5.5"/></g><circle cx="33" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="10" cy="33" r="1.1" fill="currentColor" stroke="none"/></svg>';
+const SAKURA = '<svg viewBox="0 0 40 40" fill="currentColor"><g transform="translate(13 13)"><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(72)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(144)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(216)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(288)"/><circle r="1.6" fill="#F7E3A8"/></g><g transform="translate(31 29) scale(.5)"><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(72)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(144)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(216)"/><path d="M0-2C-3-6-3-10 0-12c3 2 3 6 0 10z" transform="rotate(288)"/></g></svg>';
 const STAR = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M20 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M32 22l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="12" cy="30" r="1.2"/><circle cx="30" cy="36" r=".9"/></svg>';
 const badgeDefault = new Date() < new Date("2026-12-10T05:00:00");
 const S = {
@@ -366,6 +390,27 @@ function presetText(modes) {
   MENU.filter(m => modes.includes(m.timeMode) && m.name).forEach(m => { const c = m.category || "その他"; (by[c] = by[c] || []).push(m); });
   return Object.entries(by).map(([c, list]) => "■" + c + "\n" + list.map(m => m.name + "　" + (String(m.price || "").replace(/円$/, "") || "-")).join("\n")).join("\n");
 }
+// ドット・レース・ひさしの模様（画像にしたときもきれいに出るように SVG で描く）
+function frameSvg(deco) {
+  const W = 100, H = 141.42, g = "#B98A45", c = "#5E4A42", lc = "#E3CFB0";
+  let x = "";
+  if (deco === "dots") {
+    const m = 2.4, n = 32, ny = 46;
+    for (let i = 0; i <= n; i++) { const px = m + (W - 2 * m) * i / n; x += `<circle cx="${px}" cy="${m}" r=".55"/><circle cx="${px}" cy="${H - m}" r=".55"/>`; }
+    for (let i = 1; i < ny; i++) { const py = m + (H - 2 * m) * i / ny; x += `<circle cx="${m}" cy="${py}" r=".55"/><circle cx="${W - m}" cy="${py}" r=".55"/>`; }
+    return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="${g}">${x}</g></svg>`;
+  }
+  if (deco === "lace") {
+    const r = 1.6, n = 25, ny = 35;
+    for (let i = 0; i <= n; i++) { const px = W * i / n; x += `<circle cx="${px}" cy="0" r="${r}"/><circle cx="${px}" cy="${H}" r="${r}"/>`; }
+    for (let i = 0; i <= ny; i++) { const py = H * i / ny; x += `<circle cx="0" cy="${py}" r="${r}"/><circle cx="${W}" cy="${py}" r="${r}"/>`; }
+    return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="${lc}">${x}</g><g fill="#F7F1EA">${x.replace(/r="1.6"/g, 'r=".5"')}</g></svg>`;
+  }
+  // カフェのひさし：しま模様と、下の波
+  const sw = 5, hh = 9;
+  for (let i = 0; i * sw < W; i++) x += `<rect x="${i * sw}" y="0" width="${sw}" height="${hh}" fill="${i % 2 ? "#F3E8D8" : c}"/><circle cx="${i * sw + sw / 2}" cy="${hh}" r="${sw / 2}" fill="${i % 2 ? "#F3E8D8" : c}"/>`;
+  return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="z-index:2 !important">${x}</svg>`;
+}
 function draw() {
   const k = S.kind, store = STORE.includes(k);
   let w, page, orient = "portrait", n = 1, cols = 1;
@@ -374,7 +419,9 @@ function draw() {
   $("pageSize").textContent = `@page { size:${page} ${orient}; margin:0; }`;
   window.__paperW = n > 1 ? (orient === "landscape" ? 297 : 210) : w;
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
-    : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>` : "";
+    : deco === "moon" ? `<i class="cn tl">${MOON}</i><i class="cn br">${STAR}</i>`
+    : ["dots", "lace", "awning"].includes(deco) ? frameSvg(deco)
+    : { leaf: LEAF, snow: SNOW, sakura: SAKURA }[deco] ? ["tl", "br"].map(c => `<i class="cn ${c}">${{ leaf: LEAF, snow: SNOW, sakura: SAKURA }[deco]}</i>`).join("") : "";
   const one = `<div class="pop deco-${deco}" style="--u:${(w / 100).toFixed(3)}mm">${corners}${popHtml()}</div>`;
   const stage = $("stage");
   stage.innerHTML = n > 1 ? `<div class="sheet" style="grid-template-columns:repeat(${cols},auto)">${one.repeat(n)}</div>` : one;

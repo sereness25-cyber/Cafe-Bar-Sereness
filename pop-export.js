@@ -26,13 +26,28 @@
     try { await loadH2C(); } catch (e) { o.innerHTML = '<div class="box"><p>画像を作る部品を読み込めませんでした。電波のよい所で、もう一度お試しください。</p><button class="no">閉じる</button></div>'; o.querySelector(".no").onclick = () => o.remove(); return; }
     const files = [];
     const holder = document.createElement("div");
-    holder.style.cssText = "position:fixed;left:-20000px;top:0;";
+    holder.style.cssText = "position:fixed;left:0;top:0;z-index:-1;";
     document.body.appendChild(holder);
     for (let i = 0; i < nodes.length; i++) {
       const c = nodes[i].cloneNode(true);
-      c.style.transform = "none"; c.style.display = "block"; c.style.position = "relative"; c.style.boxShadow = "none";
+      c.style.transform = "none"; c.style.position = "relative"; c.style.boxShadow = "none";
       holder.innerHTML = ""; holder.appendChild(c);
       await Promise.all([...c.querySelectorAll("img")].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+      // html2canvas は object-fit（写真を切り取って合わせる）に対応していないので、写真を背景に置きかえる
+      c.querySelectorAll("img").forEach(im => {
+        const cs = getComputedStyle(im), fit = cs.objectFit;
+        if (!fit || fit === "fill" || fit === "none") return;
+        const d = document.createElement("div");
+        d.className = im.className;
+        d.style.cssText = im.style.cssText;
+        d.style.width = im.offsetWidth + "px"; d.style.height = im.offsetHeight + "px";
+        d.style.flex = "none"; d.style.minHeight = "0"; d.style.maxHeight = "none";
+        d.style.backgroundImage = `url("${im.currentSrc || im.src}")`;
+        d.style.backgroundSize = fit === "contain" ? "contain" : "cover";
+        d.style.backgroundPosition = cs.objectPosition || "50% 50%";
+        d.style.backgroundRepeat = "no-repeat";
+        im.replaceWith(d);
+      });
       const px = c.offsetWidth || 800, scale = Math.min(4, (mmw / 25.4 * 200) / px);   // 約200dpi
       const cv = await window.html2canvas(c, { scale, useCORS: true, backgroundColor: "#ffffff", logging: false });
       const blob = await new Promise(r => cv.toBlob(r, "image/png"));
