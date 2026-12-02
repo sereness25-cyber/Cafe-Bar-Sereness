@@ -62,8 +62,8 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return fixXmasHours(addKaitei(a)); } catch (e) {}
-    const a = seed(); save(a); return addKaitei(a);
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return patch1204(fixXmasHours(addKaitei(a))); } catch (e) {}
+    const a = seed(); save(a); return patch1204(addKaitei(a));
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
   // ===== 料金改定（12/10〜 男性ワンドリンク制）の告知：決めた文をそのまま入れる =====
@@ -90,6 +90,17 @@
       if (x.date === "2026-12-25" && /今夜は1時まで営業/.test(x.title)) { x.title = "ストーリーズ：今夜は3時まで営業（クリスマス）"; ch = true; }
     });
     if (ch) save(a);
+    return a;
+  }
+  // 予定の「投稿する文」を入れる欄（どこに投稿するかで決まる）
+  const TEXT_KEY = { story: "storyBody", igp: "igBody", reel: "reelBody", gbp: "gbpBody", blog: "blogBody" };
+  // 12/4（金）のストーリーズ：決めた文を一度だけ入れる
+  const ST_1204 = "【1枚目】今夜の営業（画像タブ「今夜の営業」）\n今夜も営業します🌙\n\n12/4（金）\n19:00〜3:00\n\n金曜の夜は、ゆっくり遅くまで☕️🍸\n→ スタンプ：位置情報（セレネス）／リンク（WEB予約）\n\n【2枚目】週末の営業（店内やコーヒーの写真）\n週末の営業\n━━━━━━━━\n12/5（土）19:00〜3:00\n12/6（日）19:00〜1:00\n━━━━━━━━\n※12/9（水）は定休日です\n\n【3枚目】問いかけ（コーヒーかお酒のアップ）\n今夜の一杯は、どっち？\n→ スタンプ：アンケート「☕️ コーヒー」／「🍸 お酒」";
+  function patch1204(a) {
+    try { if (localStorage.getItem("postTool_p1204")) return a; } catch (e) {}
+    const x = a.find(y => y.date === "2026-12-04" && y.ch === "story");
+    if (x) { x.text = Object.assign({}, x.text, { storyBody: ST_1204 }); x.memo = "3枚（今夜の営業・週末の営業・アンケート）。✎で文を見る／✍️でストーリーズの欄に入る"; save(a); }
+    try { localStorage.setItem("postTool_p1204", "1"); } catch (e) {}
     return a;
   }
   function addKaitei(a) {
@@ -127,7 +138,7 @@
         '<label class="sCheck"><input type="checkbox" ' + (x.done ? "checked" : "") + ' data-act="done"></label>' +
         '<div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
         '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
-        '<div class="sBtns">' + (x.topic ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
+        '<div class="sBtns">' + (x.topic || x.text ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
         '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
     });
     box.innerHTML = html;
@@ -227,6 +238,7 @@
     $("sfTitle").value = item ? item.title : "";
     $("sfMemo").value = item ? (item.memo || "") : "";
     $("sfTopic").value = item ? (item.topic || "") : "";
+    $("sfText").value = item && item.text ? (item.text[TEXT_KEY[item.ch]] || "") : "";
     $("sfTitle").focus({ preventScroll: true });
     f.scrollIntoView({ block: "start" });
   }
@@ -241,8 +253,15 @@
       const date = $("sfDate").value, title = $("sfTitle").value.trim();
       if (!date || !title) { alert("日にちと内容を入れてください"); return; }
       const a = load(), rec = { date, time: $("sfTime").value, ch: $("sfCh").value, title, memo: $("sfMemo").value.trim(), topic: $("sfTopic").value };
-      if (editing) { const x = a.find(y => y.id === editing); if (x) Object.assign(x, rec); }
-      else a.push(Object.assign({ id: uid(), done: false }, rec));
+      const tv = $("sfText").value.replace(/\r/g, "").trim(), tk = TEXT_KEY[rec.ch];
+      if (editing) {
+        const x = a.find(y => y.id === editing);
+        if (x) {
+          Object.assign(x, rec);
+          if (tk) { x.text = Object.assign({}, x.text); if (tv) x.text[tk] = tv; else delete x.text[tk]; if (!Object.keys(x.text).length) delete x.text; }
+        }
+      }
+      else a.push(Object.assign({ id: uid(), done: false }, rec, tv && tk ? { text: { [tk]: tv } } : {}));
       save(a); closeForm(); render(); if (window.toast) toast(editing ? "直しました" : "追加しました");
     };
     document.querySelectorAll("#schedView button").forEach(b => b.onclick = () => {
@@ -259,8 +278,8 @@
       else if (act === "cal") exportOne(x);
       else if (act === "del") { if (confirm("「" + x.title + "」を削除しますか？")) { save(a.filter(y => y.id !== id)); render(); } }
       else if (act === "make") {
-        if (typeof current !== "undefined" && x.topic) {
-          current = x.topic; if (typeof angleShift !== "undefined") angleShift = 0; window.render();
+        if (typeof current !== "undefined" && (x.topic || x.text)) {
+          if (x.topic) { current = x.topic; if (typeof angleShift !== "undefined") angleShift = 0; window.render(); }
           const go = x.ch === "blog" ? "blog" : x.ch === "gbp" ? "gbp" : (x.ch === "igp" || x.ch === "reel" || x.ch === "story") ? "ig" : "topic";
           const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click();
           if (go === "ig") { const pane = x.ch === "reel" ? "igReel" : x.ch === "story" ? "igStory" : "igPost"; const pb = document.querySelector('#igSeg button[data-pane="' + pane + '"]'); if (pb) pb.click(); }
@@ -269,7 +288,7 @@
           if (x.text) {   // テンプレとしては保存しない（いつもの「料金」の文はそのまま）
             Object.entries(x.text).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
             if (typeof counts === "function") counts(); if (typeof seoCheck === "function") seoCheck();
-            if (window.toast) toast("料金改定の文を入れました");
+            if (window.toast) toast("決めた文を入れました");
           }
         }
       }

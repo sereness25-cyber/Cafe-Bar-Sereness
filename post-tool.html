@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261201-17">
+<meta name="tool-version" content="20261202-1">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -171,6 +171,7 @@
   .sfRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px; }
   .sForm label { display:flex; flex-direction:column; font-size:11.5px; color:var(--muted); gap:2px; min-width:0; }
   .sfFull { margin-bottom:6px; }
+  .sForm textarea { font-size:16px; line-height:1.5; }
   .sForm input, .sForm select { width:100%; min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); box-sizing:border-box; }
   .tabs { gap:3px; padding:8px 6px; }
   .tabs button { font-size:12px; padding:8px 2px; letter-spacing:-.02em; }
@@ -305,6 +306,7 @@
       <div class="sfRow"><label>どこに<select id="sfCh"></select></label><label>話題<select id="sfTopic"></select></label></div>
       <label class="sfFull">内容<input type="text" id="sfTitle" placeholder="例：インスタ：限定スイーツのリール"></label>
       <label class="sfFull">メモ<input type="text" id="sfMemo" placeholder="例：営業前に写真を撮る"></label>
+      <label class="sfFull">投稿する文（決めた文）<textarea id="sfText" rows="9" placeholder="決めた文を入れておくと、✍️ を押したときに投稿の欄へそのまま入ります"></textarea></label>
       <div class="row"><button type="button" class="btn main" id="sfSave">保存</button><button type="button" class="btn" id="sfCancel">キャンセル</button></div>
     </div>
     <div id="schedList"></div>
@@ -949,7 +951,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory", "igSticker"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
-<script src="post-tool-schedule.js?v=20261211"></script>
+<script src="post-tool-schedule.js?v=20261202"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
 <script src="post-tool-stickers.js?v=20261202"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
