@@ -62,7 +62,7 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return patch1204(fixXmasHours(addKaitei(a))); } catch (e) {}
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) { const b = a.filter(x => !/^kb:/.test(x.topic || "")); if (b.length !== a.length) save(b); return patch1204(fixXmasHours(addKaitei(b))); } } catch (e) {}
     const a = seed(); save(a); return patch1204(addKaitei(a));
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
