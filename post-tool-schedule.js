@@ -9,6 +9,7 @@
     reel:  { label: "リール",       color: "#8A3FC4" },
     story: { label: "ストーリーズ", color: "#E1306C" },
     prep:  { label: "撮影・準備",   color: "#7A8A55" },
+    kb:    { label: "かわばた日和", color: "#3E5A78" },
     other: { label: "その他",       color: "#8A6A55" }
   };
   const TOPICS = { "": "（なし）", price: "料金・はじめての方へ", sweets: "スイーツ・フード", style: "お店の過ごし方", notice: "お知らせ・営業日", free: "自由に書く" };
@@ -62,8 +63,8 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return patch1204(fixXmasHours(addKaitei(a))); } catch (e) {}
-    const a = seed(); save(a); return patch1204(addKaitei(a));
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) return addKb(patch1204(fixXmasHours(addKaitei(a)))); } catch (e) {}
+    const a = seed(); save(a); return addKb(patch1204(addKaitei(a)));
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
   // ===== 料金改定（12/10〜 男性ワンドリンク制）の告知：決めた文をそのまま入れる =====
@@ -96,6 +97,14 @@
   const TEXT_KEY = { story: "storyBody", igp: "igBody", reel: "reelBody", gbp: "gbpBody", blog: "blogBody" };
   // 12/4（金）のストーリーズ：決めた文を一度だけ入れる
   const ST_1204 = "【1枚目】今夜の営業（画像タブ「今夜の営業」）\n今夜も営業します🌙\n\n12/4（金）\n19:00〜3:00\n\n金曜の夜は、ゆっくり遅くまで☕️🍸\n→ スタンプ：位置情報（セレネス）／リンク（WEB予約）\n\n【2枚目】週末の営業（店内やコーヒーの写真）\n週末の営業\n━━━━━━━━\n12/5（土）19:00〜3:00\n12/6（日）19:00〜1:00\n━━━━━━━━\n※12/9（水）は定休日です\n\n【3枚目】問いかけ（コーヒーかお酒のアップ）\n今夜の一杯は、どっち？\n→ スタンプ：アンケート「☕️ コーヒー」／「🍸 お酒」";
+  // かわばた日和の記事の予定を一度だけ足す（月2本）
+  function addKb(a) {
+    try { if (localStorage.getItem("postTool_kbAdded")) return a; } catch (e) {}
+    [["2026-12-08", "bonen2", "忘年会の二次会は川反で"], ["2026-12-22", "winter", "雪の夜の川反を楽しむ"], ["2027-01-12", "shinnen", "新年会を川反で"], ["2027-01-26", "solo-winter", "冬の夜に、ひとりで川反へ"]]
+      .forEach(([d, id, t]) => { if (!a.some(x => x.topic === "kb:" + id)) a.push({ id: uid(), date: d, time: "", ch: "kb", title: "かわばた日和：" + t, memo: "✍️で記事の下書きが開きます。公開したらインスタでも紹介", topic: "kb:" + id, done: false }); });
+    try { localStorage.setItem("postTool_kbAdded", "1"); } catch (e) {}
+    save(a); return a;
+  }
   function patch1204(a) {
     try { if (localStorage.getItem("postTool_p1204")) return a; } catch (e) {}
     const x = a.find(y => y.date === "2026-12-04" && y.ch === "story");
@@ -137,7 +146,7 @@
       html += '<div class="sItem' + (x.done ? " done" : "") + (isLate ? " late" : "") + '" data-id="' + x.id + '">' +
         '<label class="sCheck"><input type="checkbox" ' + (x.done ? "checked" : "") + ' data-act="done"></label>' +
         '<div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
-        '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
+        '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影|かわばた日和)：/, "")) + "</div>" + (x.memo ? '<div class="sMemo">' + esc(x.memo) + "</div>" : "") + "</div>" +
         '<div class="sBtns">' + (x.topic || x.text ? '<button type="button" data-act="make" aria-label="この話題で文を作る" title="この話題で文を作る">✍️</button>' : "") +
         '<button type="button" data-act="edit" aria-label="編集">✎</button><button type="button" data-act="del" aria-label="削除">🗑</button></div></div>';
     });
@@ -163,7 +172,7 @@
         const d = new Date(x.date + "T00:00:00");
         return '<div class="tdItem' + (x.done ? " done" : "") + '" data-id="' + x.id + '"><div class="sBody"><div class="sTop"><span class="sCh" style="background:' + c.color + '">' + c.label + "</span>" +
           (late ? '<span class="tdLate">' + (d.getMonth() + 1) + "/" + d.getDate() + "の分</span>" : "") + (x.time ? '<span class="sTime">' + esc(x.time) + "</span>" : "") + "</div>" +
-          '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")) + "</div></div>" +
+          '<div class="sTitle">' + esc(String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影|かわばた日和)：/, "")) + "</div></div>" +
           '<div class="tdBtns">' + (x.topic && !x.done ? '<button type="button" class="btn" data-act="make">✍️ 文を作る</button>' : "") +
           '<button type="button" class="btn' + (x.done ? "" : " main") + '" data-act="toggle">' + (x.done ? "戻す" : "✓ やった") + "</button></div></div>";
       }).join("") + "</details>";
@@ -181,7 +190,7 @@
       const st = new Date(y, m - 1, d, hh, mm), en = new Date(st.getTime() + 30 * 60000);
       const c = CH[x.ch] || CH.other;
       L.push("BEGIN:VEVENT", "UID:" + x.id + "@sereness-post-tool", "DTSTAMP:" + stamp(now), "DTSTART:" + stamp(st), "DTEND:" + stamp(en),
-        "SUMMARY:" + escI("【" + c.label + "】" + String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影)：/, "")),
+        "SUMMARY:" + escI("【" + c.label + "】" + String(x.title).replace(/^(ブログ|Google|インスタ|リール|ストーリーズ|撮影|かわばた日和)：/, "")),
         "DESCRIPTION:" + escI((x.memo ? x.memo + "\n" : "") + "投稿づくりツール：https://sereness25-cyber.github.io/Cafe-Bar-Sereness/post-tool.html"),
         "URL:https://sereness25-cyber.github.io/Cafe-Bar-Sereness/post-tool.html",
         "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + escI(c.label + "の時間です"), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
@@ -246,7 +255,8 @@
 
   function setup() {
     $("sfCh").innerHTML = Object.keys(CH).map(k => '<option value="' + k + '">' + CH[k].label + "</option>").join("");
-    $("sfTopic").innerHTML = Object.keys(TOPICS).map(k => '<option value="' + k + '">' + TOPICS[k] + "</option>").join("");
+    $("sfTopic").innerHTML = Object.keys(TOPICS).map(k => '<option value="' + k + '">' + TOPICS[k] + "</option>").join("") +
+      (window.KB_IDEAS ? '<optgroup label="かわばた日和の記事">' + window.KB_IDEAS.map(x => '<option value="kb:' + x.id + '">' + x.title.replace(/\s*―.*$/, "") + "</option>").join("") + "</optgroup>" : "");
     $("schedAdd").onclick = () => openForm(null);
     $("sfCancel").onclick = closeForm;
     $("sfSave").onclick = () => {
@@ -278,7 +288,8 @@
       else if (act === "cal") exportOne(x);
       else if (act === "del") { if (confirm("「" + x.title + "」を削除しますか？")) { save(a.filter(y => y.id !== id)); render(); } }
       else if (act === "make") {
-        if (typeof current !== "undefined" && (x.topic || x.text)) {
+        if (x.ch === "kb" || /^kb:/.test(x.topic || "")) { if (window.kbOpen) window.kbOpen(String(x.topic || "").replace(/^kb:/, "")); }
+        else if (typeof current !== "undefined" && (x.topic || x.text)) {
           if (x.topic) { current = x.topic; if (typeof angleShift !== "undefined") angleShift = 0; window.render(); }
           const go = x.ch === "blog" ? "blog" : x.ch === "gbp" ? "gbp" : (x.ch === "igp" || x.ch === "reel" || x.ch === "story") ? "ig" : "topic";
           const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click();
