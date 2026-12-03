@@ -261,6 +261,19 @@
         .ph-card em { font-style:normal; font-size:0.7em; letter-spacing:0; color:#8A6A55; line-height:1.5; }
         .ph-note { margin:12px 0 0; font-size:0.82em; color:#8A6A55; }
         .ph-note b { color:var(--accent-color); }
+
+        /* ===== 右上のメニュー（3本線） ===== */
+        header { position:sticky; top:0; z-index:60; }
+        .nav-btn { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:transparent; cursor:pointer; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px; padding:0; }
+        .nav-btn span { display:block; width:24px; height:2px; background:#F3E6CC; border-radius:2px; transition:transform .25s, opacity .25s; }
+        .nav-btn[aria-expanded="true"] span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+        .nav-btn[aria-expanded="true"] span:nth-child(2) { opacity:0; }
+        .nav-btn[aria-expanded="true"] span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+        .nav-panel { position:absolute; left:0; right:0; top:100%; background:#3E2A20; border-top:1px solid rgba(201,164,104,.35); box-shadow:0 12px 24px rgba(0,0,0,.25); padding:6px 0 10px; max-height:calc(100vh - 80px); overflow:auto; text-align:left; }
+        .nav-panel a { display:block; padding:13px 24px; color:#F3E6CC; text-decoration:none; font-size:0.95em; letter-spacing:.08em; border-bottom:1px solid rgba(201,164,104,.15); }
+        .nav-panel a:active, .nav-panel a:hover { background:rgba(201,164,104,.12); }
+        .nav-panel a.nav-sub { color:#E0B87A; font-size:0.9em; }
+        html { scroll-padding-top:80px; scroll-behavior:smooth; }
 </style>
     <script src="article-popup.js?v=20261130b"></script>
     <script>
@@ -276,6 +289,20 @@
 <body>
     <header>
         <div class="header-title">Café <span class="normal-amp">&</span> Bar Sereness</div>
+            <button type="button" class="nav-btn" id="navBtn" aria-label="メニューをひらく" aria-expanded="false" aria-controls="navPanel"><span></span><span></span><span></span></button>
+        <nav class="nav-panel" id="navPanel" hidden aria-label="ページ内メニュー">
+            <a href="#about">お店について</a>
+            <a href="#price">料金</a>
+            <a href="#menu">メニュー</a>
+            <a href="#enjoy">楽しみ方</a>
+            <a href="#calendar">営業カレンダー</a>
+            <a href="#news">お知らせ・ブログ</a>
+            <a href="#faq">よくある質問</a>
+            <a href="#contact">ご予約・お問い合わせ</a>
+            <a href="#access">アクセス</a>
+            <a class="nav-sub" href="reserve.html">📅 WEB予約</a>
+            <a class="nav-sub" href="https://sereness25-cyber.github.io/sereness.main1/">🌙 セレネスの楽しみ方・店内ギャラリー</a>
+        </nav>
     </header>
 
     <div class="hero">
@@ -284,7 +311,7 @@
     </div>
 
     <div class="container">
-        <section class="concept-section section-wrapper" style="background: transparent; border: none; box-shadow: none; margin-bottom: 20px;">
+        <section id="about" class="concept-section section-wrapper" style="background: transparent; border: none; box-shadow: none; margin-bottom: 20px;">
             <h2 style="color: var(--text-main); font-size: 1.3em; border: none; margin-bottom: 30px; letter-spacing: 0.1em;">夜のカフェで、<br>ほっとひと息。</h2>
             <div class="concept-text">
                 <p>あたたかいコーヒーと、焼きたてのホットサンドやスイーツ。</p>
@@ -304,7 +331,7 @@
             </span>
         </a>
 
-        <section class="system section-wrapper">
+        <section id="price" class="system section-wrapper">
             <h2 class="elegant-font">System <span class="normal-amp">&</span> Price<small class="ja">料金</small></h2>
             <div class="price-hl">
                 <p class="ph-lead">はじめての方は、まず <b>Cafe Plan</b> がおすすめです</p>
@@ -320,7 +347,7 @@
             </div>
         </section>
 
-        <section class="menu-list-section section-wrapper">
+        <section id="menu" class="menu-list-section section-wrapper">
             <h2 class="elegant-font">Menus<small class="ja">メニュー</small></h2>
             <p style="font-size: 0.9em; color: #666; margin-bottom: 25px;">各プランやフードの詳細メニューをご覧いただけます。</p>
             <div class="menu-link-grid">
@@ -332,7 +359,7 @@
         </section>
     </div>
 
-    <div class="enjoy-wrapper">
+    <div id="enjoy" class="enjoy-wrapper">
         <h2 class="elegant-font">How to enjoy<small class="ja">セレネスの楽しみ方</small></h2>
         <div class="enjoy-grid">
             <div class="enjoy-card"><div class="enjoy-step-num">01</div><h3>くつろぐ</h3><p>コーヒーやスイーツで、夜にほっとひと息。ひとりでゆっくり過ごすのも大歓迎です。</p></div>
@@ -363,7 +390,7 @@
         </div>
 
         <div class="section-wrapper">
-            <section class="info-section">
+            <section id="news" class="info-section">
                 <h2 class="elegant-font">Information<small class="ja">お知らせ</small></h2>
                 <div class="info-grid">
                     <div>
@@ -384,7 +411,7 @@
             </section>
         </div>
 
-        <section class="faq-section section-wrapper">
+        <section id="faq" class="faq-section section-wrapper">
             <h2 class="elegant-font">FAQ<small class="ja">よくある質問</small></h2>
             <div class="faq-list">
                 <div class="faq-item">
@@ -410,7 +437,7 @@
             </div>
         </section>
 
-        <div class="contact-wrapper" style="margin-top: 50px; text-align: center;">
+        <div id="contact" class="contact-wrapper" style="margin-top: 50px; text-align: center;">
             <h2 class="elegant-font" style="font-size: 1.2em; color: var(--text-main); margin-bottom: 20px; letter-spacing: 0.1em;">Reservation <span class="normal-amp">&</span> Contact<small class="ja">ご予約・お問い合わせ</small></h2>
             <div style="background-color: white; border: 1px solid #EAEAEA; padding: 20px; max-width: 400px; margin: 0 auto 40px; border-radius: 4px;">
                 <a href="reserve.html" class="contact-btn contact-btn--main">📅 WEBで予約する</a>
@@ -430,7 +457,7 @@
         </div>
     </div>
 
-    <div class="access">
+    <div id="access" class="access">
         <h2 class="elegant-font" style="font-size:1.3em; margin-bottom:20px; color:#fff; font-weight: normal; letter-spacing: 0.1em;">Access <span class="normal-amp">&</span> Information<small class="ja">アクセス・店舗情報</small></h2>
         <div class="access-info">
             <p><strong class="elegant-font" style="font-size: 1.2em;">Café <span class="normal-amp">&</span> Bar Sereness</strong><br>〒010-0921 秋田県秋田市大町5-2-7 SCビル2F</p>
@@ -701,5 +728,18 @@
 <!-- ▼クリスマスの飾り（この2行を消すと元に戻ります） --><script>window.XMAS={after:".hero",heroLogo:{sel:".hero-logo",src:"img/xmas/logo.webp"},heroBg:{sel:".hero",src:"img/xmas/snow-path.webp"}};</script><script src="christmas.js?v=6"></script>
 <!-- ▼年末年始・お正月の飾り（12/26〜1/10だけ自動で出ます。この2行を消すと元に戻ります） --><script>window.NEWYEAR={after:".hero",heroBg:".hero"};</script><script src="newyear.js?v=2"></script>
 <script src="track.js?v=2" defer></script>
+
+<script>
+// 右上のメニュー（3本線）：ひらく・とじる、項目を押したら閉じる
+(function(){
+    var b = document.getElementById('navBtn'), p = document.getElementById('navPanel');
+    if (!b || !p) return;
+    function set(o){ p.hidden = !o; b.setAttribute('aria-expanded', String(o)); b.setAttribute('aria-label', o ? 'メニューをとじる' : 'メニューをひらく'); }
+    b.addEventListener('click', function(){ set(p.hidden); });
+    p.addEventListener('click', function(e){ if (e.target.closest('a')) set(false); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') set(false); });
+    document.addEventListener('click', function(e){ if (!p.hidden && !e.target.closest('header')) set(false); });
+})();
+</script>
 </body>
 </html>
