@@ -9,7 +9,7 @@ const HOOKS = {
   price:  ["秋田の夜カフェ、いくらで遊べる？", "女性は時間無制限550円☕️", "仕事帰りに30分だけ寄れる店", "90分でこんなに遊べる⏰", "飲む人も、飲まない人も一緒に🥂", "はじめての人の質問に答えます"],
   sweets: ["夜に食べたい、ご褒美スイーツ🍓", "今だけの限定スイーツ✨", "焼きたて、ザクッ🥪", "スイーツ×コーヒーの組み合わせ☕️", "お酒のおともは、これ🍸", "迷ったら、まずはこれ✨"],
   style:  ["ひとりの夜も、ここなら大丈夫", "女子会するなら、夜カフェで🥂", "カフェで、遊ぶ夜🎲", "まっすぐ帰るの、もったいない夜に", "誕生日は、ここでお祝い🎂", "みんなで観て、みんなで応援📺"],
-  notice: ["今月の営業日まとめ🗓", "保存して！営業カレンダー📌", "来店前にチェック☕️", "新メニュー出ました✨", "イベントのお知らせ🎉", "うれしいお声をいただきました☺️"]
+  notice: ["今月の営業日まとめ🗓", "保存して！営業日📌", "来店前にチェック☕️", "新メニュー出ました✨", "イベントのお知らせ🎉", "うれしいお声をいただきました☺️"]
 };
 const SHOTS = {
   price:  ["入口からお店に入る（手持ちで歩く）", "ロゴ入りのコーヒーカップのアップ", "ソフトドリンクを注ぐ手元", "カクテルを作る手元", "カラオケ→ボードゲーム→ダーツを1秒ずつ"],
@@ -443,7 +443,7 @@ function slidesFree(story) {
   return [cv];
 }
 
-/* ---------- 営業カレンダー（月の表） ---------- */
+/* ---------- 営業日（月の表） ---------- */
 function dayInfo(d) {
   const e = ((DATA && DATA.calendar) || []).find(x => x.date === ymd(d));
   const late = d.getDay() === 5 || d.getDay() === 6;
@@ -461,7 +461,7 @@ function slidesCalendar(offset, story) {
   const W = 1080, H = story ? 1920 : 1350, [cv, ctx] = newCanvas(W, H);
   const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const y0 = first.getFullYear(), m0 = first.getMonth(), days = new Date(y0, m0 + 1, 0).getDate();
-  let y = heading(ctx, "Schedule", (m0 + 1) + "月の営業カレンダー", story ? 360 : 120);
+  let y = heading(ctx, "Schedule", (m0 + 1) + "月の営業日", story ? 360 : 120);
   const rows = Math.ceil((first.getDay() + days) / 7), cw = 920 / 7, ch = story ? 170 : (rows > 5 ? 118 : 138);
   // 曜日
   ["日", "月", "火", "水", "木", "金", "土"].forEach((w, i) => {
@@ -659,7 +659,7 @@ function calCaption(offset, story) {
   // 続けてのお休みを「12/31（木）〜1/3（日）」のようにまとめる
   const m = (m0 + 1) + "月";
   const lines = [];
-  lines.push(story ? "🗓 " + m + "の営業日です" : "🗓 " + m + "の営業カレンダー");
+  lines.push(story ? "🗓 " + m + "の営業日です" : "🗓 " + m + "の営業日");
   lines.push("");
   lines.push("【定休日】毎週水曜日");
   if (off.length) lines.push("【お休み】\n" + off.map(o => (o.start === o.end ? o.lab : o.lab + "〜" + o.endLab.replace(/^\d+\//, "")) + o.note).join("\n"));
@@ -668,7 +668,7 @@ function calCaption(offset, story) {
   lines.push("");
   lines.push("🕖 月〜木・日 19:00〜1:00／金・土・祝前日 19:00〜3:00");
   if (story) { lines.push("", "保存しておくと便利です📌"); return lines.join("\n"); }
-  lines.push("📍 " + SHOP.address, "", "来店前に【保存】しておくと便利です📌", "ご予約はプロフィールのリンク・DMから。", "", SHOP.tags + " #営業カレンダー #" + m + "の営業日 " + SEASON[m0].tags);
+  lines.push("📍 " + SHOP.address, "", "来店前に【保存】しておくと便利です📌", "ご予約はプロフィールのリンク・DMから。", "", SHOP.tags + " #営業日 #" + m + "の営業日 " + SEASON[m0].tags);
   return lines.join("\n");
 }
 function menuCaption(full) {

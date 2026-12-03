@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261202-1">
+<meta name="tool-version" content="20261203-2">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -453,7 +453,7 @@
         <button type="button" data-kind="story">営業日<small>ストーリーズ</small></button>
         <button type="button" data-kind="event">イベント<small>カレンダーから</small></button>
       </div>
-      <p class="imgGroup">営業カレンダー</p>
+      <p class="imgGroup">営業日（月の表）</p>
       <div class="themes">
         <button type="button" data-kind="cal">今月<small>投稿</small></button>
         <button type="button" data-kind="calNext">来月<small>投稿</small></button>
@@ -588,7 +588,7 @@ const ANGLES = {
   price:  ["料金まとめ", "女性向け（時間無制限550円）", "男性向け（ワンドリンク制）", "90分でできること", "飲む人と飲まない人の組み合わせ", "よくある質問"],
   sweets: ["フルーツサンド・スイーツ", "限定メニュー", "軽食・ホットサンド", "コーヒーとスイーツの組み合わせ", "お酒に合う軽食", "お店のおすすめ"],
   style:  ["ひとりでゆっくり", "女子会・グループ", "ボードゲーム・カラオケで遊ぶ", "仕事帰りの寄り道", "誕生日会・お祝い", "スポーツ観戦"],
-  notice: ["営業日のまとめ", "今月の営業カレンダー", "来店前のチェック", "新メニュー・限定メニュー", "イベントのお知らせ", "お客さまの声"]
+  notice: ["営業日のまとめ", "今月の営業日", "来店前のチェック", "新メニュー・限定メニュー", "イベントのお知らせ", "お客さまの声"]
 };
 const N = 6;
 let angleShift = 0;
@@ -766,11 +766,11 @@ function buildBase(id) {
         gbpLink: SITE,
         ig: "🗓 営業日のお知らせ\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています☕️\n\n" + S.tags,
         photo: "コーヒーやお店の灯りの写真＋営業日を書いた画像（ストーリーズにも）" },
-      { title: "今月の営業カレンダー｜秋田市川反の夜カフェ",
-        blog: hi + "今月の営業カレンダーをお知らせします🗓\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています。\n最新の営業日は、ホームページのカレンダーでご確認ください。" + foot,
-        gbp: "今月の営業カレンダーです🗓\n" + spText,
+      { title: "今月の営業日｜秋田市川反の夜カフェ",
+        blog: hi + "今月の営業日をお知らせします🗓\n\n" + spText + "\n\nそのほかの日は、いつもどおり営業しています。\n最新の営業日は、ホームページのカレンダーでご確認ください。" + foot,
+        gbp: "今月の営業日です🗓\n" + spText,
         gbpLink: SITE,
-        ig: "🗓 今月の営業カレンダー\n\n" + spText + "\n\n保存しておくと便利です📌\n\n" + S.tags,
+        ig: "🗓 今月の営業日\n\n" + spText + "\n\n保存しておくと便利です📌\n\n" + S.tags,
         photo: "カレンダーの画像（ホームページのカレンダーの画面でもOK）" },
       { title: "ご来店前にチェック｜営業日と営業時間のご案内",
         blog: hi + "ご来店の前に、営業日をチェックしてください☕️\n\n" + spText + "\n\n■ いつもの営業時間\n" + S.hours + "\n\n■ 場所\n" + S.address + "\n建物の2階です。",
@@ -918,7 +918,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261224"></script>
+<script src="post-tool-extras.js?v=20261203"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -951,9 +951,9 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory", "igSticker"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
-<script src="post-tool-schedule.js?v=20261203b"></script>
+<script src="post-tool-schedule.js?v=20261203c"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
-<script src="post-tool-stickers.js?v=20261202"></script>
+<script src="post-tool-stickers.js?v=20261203"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {
