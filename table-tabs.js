@@ -2,10 +2,22 @@
    ・?t=1 がついているときだけ動く（ホームページから開いたメニューは、今までどおり） */
 (function () {
   var q = location.search;
-  if (!/[?&]t=(1|price)/.test(q)) return;
-  var TABS = [["drink", "Bar Plan", "menu_drink.html?t=1"], ["cafe", "Cafe Plan", "menu_cafe.html?t=1"], ["premium", "単品ドリンク", "menu_drink_premium.html?t=1"], ["food", "フード＆スイーツ", "menu_food.html?t=1"], ["price", "料金", "table.html?t=price"]];
+  if (!/[?&]t=(1|price|pick)/.test(q)) return;
+  var TABS = [["pick", "おすすめ", "table.html?t=pick"], ["drink", "Bar Plan", "menu_drink.html?t=1"], ["cafe", "Cafe Plan", "menu_cafe.html?t=1"], ["premium", "単品ドリンク", "menu_drink_premium.html?t=1"], ["food", "フード＆スイーツ", "menu_food.html?t=1"], ["price", "料金", "table.html?t=price"]];
   var file = location.pathname.split("/").pop() || "table.html", cur = "price";
   TABS.forEach(function (t) { if (t[2].split("?")[0] === file && file !== "table.html") cur = t[0]; });
+  if (file === "table.html" && /[?&]t=pick/.test(q)) cur = "pick";
+  // おすすめ（POPの画像）：あるときだけタブを出す。前に見た内容をこのスマホに覚えておき、すぐ出す
+  var PK = "srPick";
+  function pickOf(data) {
+    var list = ((data && data.menu) || []).filter(function (i) { return i.timeMode === "today" && i.image; });
+    var it = list[list.length - 1]; if (!it) return null;
+    var u = /until:(\S+)/.exec(String(it.description || ""));
+    if (u && new Date() > new Date(u[1])) return null;
+    return { src: String(it.image).replace(/sz=w\d+/, "sz=w1600"), until: u ? u[1] : "" };
+  }
+  function cachedPick() { try { var c = JSON.parse(localStorage.getItem(PK) || "null"); if (c && c.src && !(c.until && new Date() > new Date(c.until))) return c; } catch (e) {} return null; }
+  window.srPickOf = pickOf; window.srCachedPick = cachedPick;
   try { sessionStorage.setItem("tableTab", cur); } catch (e) {}
   document.documentElement.classList.add("tabbed");
   var st = document.createElement("style");
@@ -20,10 +32,9 @@
     ".tt-nav::-webkit-scrollbar{display:none}" +
     ".tt-nav a{flex:none;padding:9px 14px;border:1px solid #E4DCCF;border-radius:999px;background:#fff;font-size:13.5px;font-weight:700;color:#3E2A20;text-decoration:none;white-space:nowrap}" +
     ".tt-nav a.on{background:#3E2A20;color:#FFF7EE;border-color:#3E2A20}" +
-    ".tt-pick{max-width:560px;margin:12px auto 0;padding:0 12px;font-family:'Hiragino Sans','Noto Sans JP',sans-serif}" +
-    ".tt-pick h3{margin:0 0 8px;text-align:center;font-size:14px;letter-spacing:.12em;color:#A0652B}" +
-    ".tt-pick h3::before,.tt-pick h3::after{content:'';display:inline-block;width:28px;height:1px;background:#C9A468;vertical-align:4px;margin:0 8px}" +
-    ".tt-pick img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margin:0 auto;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:zoom-in;background:#f3ede4}" +
+    ".tt-nav a.pk{border-color:#C9A468;color:#A0652B}.tt-nav a.pk.on{background:#A0652B;border-color:#A0652B;color:#fff}" +
+    ".tt-pickfull{display:flex;align-items:center;justify-content:center;height:var(--avail,80vh);padding:8px}" +
+    ".tt-pickfull img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}" +
     ".tt-zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:14px}" +
     ".tt-zoom img{max-width:100%;max-height:100%;border-radius:8px}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
@@ -32,28 +43,35 @@
     var head = document.createElement("header"); head.className = "tt-head";
     head.innerHTML = "<b>Café &amp; Bar Sereness</b><small>店内メニュー</small>";
     var nav = document.createElement("nav"); nav.className = "tt-nav";
-    nav.innerHTML = TABS.map(function (t) { return '<a href="' + t[2] + '"' + (t[0] === cur ? ' class="on"' : "") + ">" + t[1] + "</a>"; }).join("");
+    nav.innerHTML = TABS.map(function (t) { return '<a href="' + t[2] + '" class="' + (t[0] === "pick" ? "pk " : "") + (t[0] === cur ? "on" : "") + '">' + t[1] + "</a>"; }).join("");
+    var pkTab = nav.querySelector("a.pk");
     document.body.insertBefore(nav, document.body.firstChild);
     document.body.insertBefore(head, nav);
     var foot = document.createElement("p"); foot.className = "tt-foot";
     foot.innerHTML = 'ご注文は、スタッフにお声がけください。<br><a href="index.html">ホームページを見る</a>';
     document.body.appendChild(foot);
     var on = nav.querySelector(".on"); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
-    var pick = document.createElement("section"); pick.className = "tt-pick"; pick.hidden = true;
-    nav.parentNode.insertBefore(pick, nav.nextSibling);
-    // 今日のおすすめ：管理画面・POPづくりで入れたPOPの画像（timeMode "today"）
-    function showPick(data) {
-      var list = ((data && data.menu) || []).filter(function (i) { return i.timeMode === "today" && i.image; });
-      var it = list[list.length - 1], until = it && /until:(\S+)/.exec(String(it.description || "") + " " + (it.price || ""));
-      if (!it || (until && new Date() > new Date(until[1]))) { pick.hidden = true; pick.innerHTML = ""; return; }
-      var src = String(it.image).replace(/sz=w\d+/, "sz=w1200");
-      pick.innerHTML = '<h3>今日のおすすめ</h3><img alt="今日のおすすめ" src="' + src.replace(/"/g, "&quot;") + '">';
-      pick.hidden = false;
-      pick.querySelector("img").onerror = function () { pick.hidden = true; };
-      pick.querySelector("img").onclick = function () { var z = document.createElement("div"); z.className = "tt-zoom"; z.innerHTML = '<img alt="" src="' + this.src + '">'; z.onclick = function () { z.remove(); }; document.body.appendChild(z); };
+    var full = null;
+    if (cur === "pick") { full = document.createElement("section"); full.className = "tt-pickfull"; nav.parentNode.insertBefore(full, nav.nextSibling); }
+    function fit() { if (full) document.documentElement.style.setProperty("--avail", Math.max(240, window.innerHeight - nav.getBoundingClientRect().bottom - (window.scrollY || 0)) + "px"); }
+    function apply(p, first) {
+      pkTab.style.display = p ? "" : "none";
+      if (!full) return;
+      if (!p) { if (!first) location.replace("menu_drink.html?t=1"); return; }
+      var im = full.querySelector("img");
+      if (!im || im.getAttribute("src") !== p.src) {
+        full.innerHTML = '<img alt="今日のおすすめ" src="' + p.src.replace(/"/g, "&quot;") + '">';
+        full.querySelector("img").onclick = function () { var z = document.createElement("div"); z.className = "tt-zoom"; z.innerHTML = '<img alt="" src="' + this.src + '">'; z.onclick = function () { z.remove(); }; document.body.appendChild(z); };
+      }
+      fit();
     }
-    (window.srMenuHooks = window.srMenuHooks || []).push(showPick);
-    if (!window.loadSiteData) fetch("data.json?v=" + Math.floor(Date.now() / 6e5)).then(function (r) { return r.json(); }).then(showPick).catch(function () {});
+    apply(cachedPick(), true);
+    addEventListener("resize", fit);
+    (window.srMenuHooks = window.srMenuHooks || []).push(function (data) {
+      var p = pickOf(data);
+      try { if (p) localStorage.setItem(PK, JSON.stringify(p)); else localStorage.removeItem(PK); } catch (e) {}
+      apply(p);
+    });
   }
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();

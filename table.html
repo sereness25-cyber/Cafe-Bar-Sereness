@@ -8,18 +8,32 @@
 <title>店内メニュー｜Café &amp; Bar Sereness</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <script>
-// テーブルのQRから来たら、メニューのページ（タブつき）へ。料金のタブのときだけ、このページを表示
+// テーブルのQRから来たら：おすすめ（POPの画像）があれば最初にそれを、なければメニューのページ（タブつき）へ
 (function () {
   var q = location.search;
-  if (/[?&]t=price/.test(q)) return;
+  if (/[?&]t=(price|pick)/.test(q)) return;
   var P = { drink: "menu_drink.html", cafe: "menu_cafe.html", premium: "menu_drink_premium.html", food: "menu_food.html", price: "table.html" };
-  var t = "drink"; try { var s = sessionStorage.getItem("tableTab"); if (s && P[s]) t = s; } catch (e) {}
-  var from = (q.match(/[?&](from=[^&]*)/) || [])[1];
-  location.replace(P[t] + (t === "price" ? "?t=price" : "?t=1") + (from ? "&" + from : ""));
+  var from = (q.match(/[?&](from=[^&]*)/) || [])[1], fq = from ? "&" + from : "";
+  var done = false;
+  function go(hasPick) {
+    if (done) return; done = true;
+    if (hasPick) return location.replace("table.html?t=pick" + fq);
+    var t = "drink"; try { var s = sessionStorage.getItem("tableTab"); if (s && P[s]) t = s; } catch (e) {}
+    location.replace(P[t] + (t === "price" ? "?t=price" : "?t=1") + fq);
+  }
+  // まず、このスマホに覚えている内容。なければホームページのデータ（data.json）で確かめる
+  try { var c = JSON.parse(localStorage.getItem("srPick") || "null"); if (c && c.src && !(c.until && new Date() > new Date(c.until))) return go(true); } catch (e) {}
+  fetch("data.json?v=" + Math.floor(Date.now() / 6e4)).then(function (r) { return r.json(); }).then(function (d) {
+    var list = ((d && d.menu) || []).filter(function (i) { return i.timeMode === "today" && i.image; }), it = list[list.length - 1];
+    var u = it && /until:(\S+)/.exec(String(it.description || ""));
+    go(!!it && !(u && new Date() > new Date(u[1])));
+  }).catch(function () { go(false); });
+  setTimeout(function () { go(false); }, 2500);
 })();
 </script>
-<script src="table-tabs.js?v=5"></script>
+<script src="table-tabs.js?v=6"></script>
 <style>
+  html.entry body { display:none; }
   :root { --cocoa:#3E2A20; --accent:#A0652B; --line:#E4DCCF; --muted:#8A6A55; }
   * { box-sizing:border-box; }
   html, body { margin:0; background:#fff; color:var(--cocoa); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; -webkit-text-size-adjust:100%; }
@@ -36,6 +50,10 @@
 </style>
 </head>
 <body>
+<script>
+if (!/[?&]t=(price|pick)/.test(location.search)) document.documentElement.classList.add("entry");
+if (/[?&]t=pick/.test(location.search)) document.write('<style>#price{display:none}</style>');
+</script>
 <section id="price">
   <p class="lead">はじめての方は、まず Cafe Plan がおすすめです。お酒は単品でもご注文いただけます。</p>
   <div class="plan"><h3>Cafe Plan<small>ソフトドリンク</small></h3><table>
@@ -47,6 +65,14 @@
     <tr><td>女性（時間無制限）</td><td>1,100円</td></tr></table></div>
   <p class="note">※男性の延長は30分ごと550円<br>※カラオケ・ボードゲームは、どのプランでもご自由にどうぞ</p>
 </section>
-<script src="track.js?v=5" defer></script>
+<script src="site-data.js?v=3"></script>
+<script>
+// おすすめのタブ：最新の内容を確かめる（なくなっていたら、メニューへ）
+if (/[?&]t=(price|pick)/.test(location.search)) loadSiteData("https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec", function () {}, function () {});
+</script>
+<script>
+// 訪問数は、行き先のページで1回だけ数える（入口では数えない）
+if (/[?&]t=(price|pick)/.test(location.search)) { var tk = document.createElement("script"); tk.src = "track.js?v=5"; document.body.appendChild(tk); }
+</script>
 </body>
 </html>
