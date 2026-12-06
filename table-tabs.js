@@ -21,7 +21,11 @@
   try { sessionStorage.setItem("tableTab", cur); } catch (e) {}
   document.documentElement.classList.add("tabbed");
   var st = document.createElement("style");
-  st.textContent = "html.tabbed{background:#fff!important}" +
+  // 横にずれないように：ページは縦のスクロールだけ（タブの列だけは横に動かせる）。拡大もしない
+  try { var vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"); } catch (e) {}
+  st.textContent = "html.tabbed{background:#fff!important;touch-action:pan-y;overscroll-behavior-x:none}" +
+    "html.tabbed body{touch-action:pan-y;overscroll-behavior-x:none;max-width:100vw}" +
+    "html.tabbed .tt-nav{touch-action:pan-x}" +
     "html.tabbed body{background:#fff!important;padding:0 0 30px!important}" +
     "html.tabbed .back-link,html.tabbed .print-btn-container{display:none!important}" +
     "html.tabbed .menu-paper{margin:10px auto 0!important;box-shadow:none!important}" +
