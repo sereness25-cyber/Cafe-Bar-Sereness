@@ -20,7 +20,7 @@
     return o;
   }
   // nodes: 印刷する紙（1枚ずつ）の要素、mmw: 紙の横幅（mm）
-  async function exportImages(nodes, mmw, baseName) {
+  async function exportImages(nodes, mmw, baseName, extra) {
     const o = overlay();
     o.innerHTML = '<div class="box"><p>画像を作っています…（数秒かかります）</p></div>';
     try { await loadH2C(); } catch (e) { o.innerHTML = '<div class="box"><p>画像を作る部品を読み込めませんでした。電波のよい所で、もう一度お試しください。</p><button class="no">閉じる</button></div>'; o.querySelector(".no").onclick = () => o.remove(); return; }
@@ -60,7 +60,9 @@
       <p><b>画像ができました（${files.length}枚）</b><br>${canShare ? "「共有する」を押して、<b>プリント</b>（印刷）か<b>画像を保存</b>を選んでください。" : "画像を長押しして保存してから、写真アプリで印刷してください。"}<br>印刷するときは、用紙サイズを紙に合わせてください。</p>
       <div class="imgs">${urls.map(u => `<img src="${u}" alt="">`).join("")}</div>
       ${canShare ? '<button class="go">📤 共有する（プリント・保存）</button>' : ""}
+      ${extra ? '<div class="ex">' + extra.html + '</div>' : ""}
       <button class="no">閉じる</button></div>`;
+    if (extra && extra.bind) extra.bind(o, files);
     const close = () => { urls.forEach(u => URL.revokeObjectURL(u)); o.remove(); };
     o.querySelector(".no").onclick = close;
     const go = o.querySelector(".go");

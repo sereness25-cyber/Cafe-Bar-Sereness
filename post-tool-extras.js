@@ -41,7 +41,7 @@ function reelAndStory(id, o) {
   const lines = o.ig.split("\n").map(s => s.trim())
     .filter(s => s && !/^#/.test(s) && s !== season().invite && s.length <= 26).slice(1, 4);
   const scenes = [["0〜2秒", shots[0], hook]];
-  const names = ((DATA && DATA.menu) || []).map(m => m.name).filter(Boolean);
+  const names = ((DATA && DATA.menu) || []).filter(m => m.timeMode !== "today").map(m => m.name).filter(Boolean);
   lines.forEach((l, i) => {
     const hit = names.find(nm => l.indexOf(nm) >= 0);
     scenes.push([(2 + i * 3) + "〜" + (5 + i * 3) + "秒", hit ? "「" + hit + "」のアップ（湯気・断面・切る瞬間など）" : shots[(i + 1) % shots.length], l]);
@@ -519,7 +519,7 @@ function boardTitle(ctx, en, ja, idx, total) {
   return 320;
 }
 function slidesMenuBoard() {
-  const W = 1080, H = 1350, out = [], all = (DATA && DATA.menu) || [];
+  const W = 1080, H = 1350, out = [], all = ((DATA && DATA.menu) || []).filter(m => m.timeMode !== "today");
   MENU_PAGES.forEach(pg => {
     const items = all.filter(i => pg.modes.includes(i.timeMode));
     if (!items.length) return;

@@ -176,6 +176,13 @@
     .sold-btn { border:1px solid #999; background:#fff; color:#555; border-radius:6px; padding:6px 8px; font-size:12px; font-weight:bold; cursor:pointer; }
     .sold-btn.on { background:#777; color:#fff; border-color:#777; }
     .sold-btn-anchor{}
+    .pick-card { background:#FFF8EC; border:1px solid #E8D2A8; border-radius:10px; padding:12px; margin-bottom:16px; }
+    .pick-card b { color:#8C6A2A; }
+    .pick-hint { font-size:12px; color:#888; margin:4px 0 0; line-height:1.6; }
+    .pick-img { display:block; max-width:220px; width:100%; border-radius:8px; margin-top:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+    .pick-ck { display:flex !important; align-items:center; gap:6px; font-size:13px; margin-top:8px !important; } .pick-ck input { width:auto !important; margin:0 !important; }
+    .pick-btn { flex:1; padding:10px; border:none; border-radius:8px; background:#A68B5B; color:#fff; font-weight:bold; cursor:pointer; }
+    .pick-btn.sub { background:#fff; color:#A68B5B; border:1px solid #A68B5B; }
 </style>
 </head>
 <body>
@@ -249,6 +256,14 @@
         </div>
 
         <div id="menu-section" style="display: none;">
+            <div class="pick-card">
+                <b>📣 今日のおすすめ（店内メニューのいちばん上）</b>
+                <p class="pick-hint">テーブルのQRで開くメニューの上に、POPの画像を大きく出します。「POPづくり」で「画像にする」→「今日のおすすめにする」でも入れられます。</p>
+                <div id="pickNow"></div>
+                <input type="file" id="pickFile" accept="image/*" style="border:none; padding:0; margin-top:8px;">
+                <label class="pick-ck"><input type="checkbox" id="pickToday" checked> 今日だけ出す（明日の朝5時に自動で消える）</label>
+                <div style="display:flex; gap:8px; margin-top:8px;"><button type="button" class="pick-btn" onclick="savePick()">この画像を出す</button><button type="button" class="pick-btn sub" id="pickDel" onclick="deletePick()">今出ているものを消す</button></div>
+            </div>
             <input type="hidden" id="oldMenuName">
             <input type="hidden" id="oldMenuTimeMode">
             
@@ -513,6 +528,35 @@
         sendDataAsync({ type: "menu", timeMode: m.timeMode, category: m.category, name: m.name, price: m.price,
             description: joinBadges(m.badges, m.description, m.soldout), oldName: m.name, oldTimeMode: m.timeMode, removeImage: false });
     }
+    // 今日のおすすめ：メニューの表に、ジャンル「today」の1件として保存する（ホームページのメニューには出ない）
+    const PICK_NAME = '今日のおすすめ';
+    const pickUntil = () => { const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(5, 0, 0, 0); return d.toISOString(); };
+    function renderPick() {
+        const box = document.getElementById('pickNow'); if (!box) return;
+        const p = (allData.menu || []).filter(m => m.timeMode === 'today').pop();
+        const u = p && /until:(\S+)/.exec(String(p.description || ''));
+        const live = p && !(u && new Date() > new Date(u[1]));
+        box.innerHTML = live && p.image ? `<img src="${String(p.image).replace(/sz=w\d+/, 'sz=w600')}" alt="" class="pick-img"><p class="pick-hint">${u ? new Date(u[1]).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric' }) + 'まで表示' : '消すまで表示'}</p>` : '<p class="pick-hint" style="margin:6px 0 0">今は出ていません。</p>';
+        document.getElementById('pickDel').style.display = p ? '' : 'none';
+    }
+    function savePick() {
+        const f = document.getElementById('pickFile').files[0]; if (!f) return alert('画像を選んでください');
+        const old = (allData.menu || []).filter(m => m.timeMode === 'today').pop();
+        const desc = document.getElementById('pickToday').checked ? 'until:' + pickUntil() : '';
+        showSyncBadge("↻ 画像を準備中...");
+        resizeImage(f, 1200).then(dataUrl => {
+            const payload = { type: "menu", timeMode: "today", category: PICK_NAME, name: PICK_NAME, price: "", description: desc, image: dataUrl, mimeType: "image/jpeg", filename: "today_pick.jpg", removeImage: false };
+            if (old) { payload.oldName = old.name; payload.oldTimeMode = 'today'; old.image = dataUrl; old.description = desc; }
+            else allData.menu.push({ timeMode: 'today', category: PICK_NAME, name: PICK_NAME, price: '', description: desc, badges: [], image: dataUrl });
+            document.getElementById('pickFile').value = '';
+            renderPick(); sendDataAsync(payload);
+        }).catch(() => { hideSyncBadge(); alert('画像を読み込めませんでした。別の画像でお試しください。'); });
+    }
+    function deletePick() {
+        if (!confirm('今日のおすすめを消しますか？')) return;
+        allData.menu = allData.menu.filter(m => m.timeMode !== 'today');
+        renderPick(); sendDataAsync({ type: "menu_delete", name: PICK_NAME, timeMode: "today" });
+    }
     function sendDataAsync(payload) {
         showSyncBadge("↻ データを保存中...");
         
@@ -723,7 +767,8 @@
         const filterTime = document.getElementById('filterTime').value;
         const filterCat = document.getElementById('filterCat').value;
 
-        filteredMenuList = allData.menu.filter(m => {
+        renderPick();
+        filteredMenuList = allData.menu.filter(m => m.timeMode !== 'today').filter(m => {
             const matchSearch = m.name.toLowerCase().includes(searchQuery);
             const matchTime = (filterTime === 'all') || (m.timeMode === filterTime);
             const matchCat = (filterCat === 'all') || (m.category === filterCat);

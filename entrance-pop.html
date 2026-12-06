@@ -653,7 +653,33 @@ $("ownFile").onchange = e => {
 const exportPop = () => SrExport.exportImages([$("stage").firstChild], window.__paperW || 210, "sereness-pop");
 $("borderless").onchange = e => document.documentElement.style.setProperty("--ps", e.target.checked ? "1" : ".88");
 $("printBtn").onclick = () => SrExport.isStandalone() ? exportPop() : window.print();
-$("imgBtn").onclick = exportPop;
+// 画像にしたあと、そのまま店内メニューの「今日のおすすめ」にできる
+const MAIN_GAS = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+const PICK = {
+  html: '<label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#5E4A42"><input type="checkbox" class="pk-today" checked style="width:auto;margin:0"> 今日だけ（明日の朝5時に消える）</label><button class="pk" style="background:#A68B5B;color:#fff;width:100%">📣 店内メニューの「今日のおすすめ」にする</button><p class="pk-msg" style="text-align:center"></p>',
+  bind(o, files) {
+    const btn = o.querySelector(".pk"), msg = o.querySelector(".pk-msg");
+    btn.onclick = async () => {
+      if (!files[0]) return;
+      btn.disabled = true; msg.textContent = "送っています…";
+      try {
+        const bmp = await createImageBitmap(files[0]), sc = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+        const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+        const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(5, 0, 0, 0);
+        const desc = o.querySelector(".pk-today").checked ? "until:" + d.toISOString() : "";
+        let has = (MENU || []).some(m => m.timeMode === "today"); try { has = has || localStorage.getItem("srTodayPick") === "1"; } catch (e) {}
+        const p = { type: "menu", timeMode: "today", category: "今日のおすすめ", name: "今日のおすすめ", price: "", description: desc, image: cv.toDataURL("image/jpeg", 0.88), mimeType: "image/jpeg", filename: "today_pick.jpg", removeImage: false };
+        if (has) { p.oldName = "今日のおすすめ"; p.oldTimeMode = "today"; }
+        const j = await (await fetch(MAIN_GAS, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(p) })).json();
+        if (j.status !== "success") throw new Error(j.message || "保存できませんでした");
+        try { localStorage.setItem("srTodayPick", "1"); } catch (e) {}
+        msg.innerHTML = "✓ 店内メニューに出しました<br><small>（反映まで少しかかることがあります）</small>";
+      } catch (e) { msg.textContent = "送れませんでした：" + e.message; btn.disabled = false; }
+    };
+  }
+};
+$("imgBtn").onclick = () => SrExport.exportImages([$("stage").firstChild], window.__paperW || 210, "sereness-pop", $("stage").firstChild && $("stage").firstChild.classList.contains("pop") ? PICK : null);
 $("a4").onchange = e => { S.a4 = e.target.checked; draw(); };
 addEventListener("resize", draw);
 drawEdit(); draw();

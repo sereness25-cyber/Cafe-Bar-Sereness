@@ -32,7 +32,7 @@
         (document.head || document.documentElement).appendChild(st);
     } catch (e) {}
     window.loadSiteData = function (gasUrl, onDataRaw, onFail) {
-        var onData = function (d) { onDataRaw(prep(d)); };
+        var onData = function (d) { var p = prep(d); onDataRaw(p); try { (window.srMenuHooks || []).forEach(function (h) { h(p); }); } catch (e) {} };
         var shown = false, live = false;
         try {
             var c = localStorage.getItem(KEY);
