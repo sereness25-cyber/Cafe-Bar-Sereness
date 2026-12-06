@@ -81,6 +81,12 @@
         @media print { .item-img { width: 44px; height: 44px; flex-basis: 44px; } }
     </style>
     <link rel="stylesheet" href="menu-board.css?v=20261129">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<style>/* 店内メニュー（table.html）の中に表示するとき */
+html.embed body { background:#fff !important; padding:8px 0 0 !important; }
+html.embed .menu-paper { border:0 !important; box-shadow:none !important; }
+html.embed .back-link, html.embed .print-btn-container, html.embed .no-print { display:none !important; }
+</style>
 </head>
 <body>
 
@@ -223,6 +229,6 @@
         }
     </script>
 <script src="menu-print.js?v=20261129"></script>
-<script src="track.js?v=3" defer></script>
+<script src="track.js?v=4" defer></script>
 </body>
 </html>
