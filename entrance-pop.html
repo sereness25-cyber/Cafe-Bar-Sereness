@@ -514,6 +514,7 @@ function draw() {
   else
   if (store) { w = MM[S.size]; page = S.size; if (S.nup && S.size !== "A4") { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
   else { w = S.a4 && k === "street" ? 210 : SIZES[k].w; page = S.a4 && k === "street" ? "A4" : SIZES[k].page; }
+  if (page === "A6") page = orient === "landscape" ? "148mm 105mm" : "105mm 148mm";   // A6 はブラウザによって名前で通じないので mm で指定
   $("pageSize").textContent = `@page { size:${page}${/mm/.test(page) ? "" : " " + orient}; margin:0; }`;
   window.__paperW = n > 1 ? (orient === "landscape" ? 297 : 210) : w;
   { // 印刷する紙の大きさ（mm）
