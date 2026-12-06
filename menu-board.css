@@ -68,18 +68,18 @@ body { background: radial-gradient(circle at 50% 0%, #6b4a32 0%, #2e2119 60%, #1
 .desc { color: #6b4e3a; }
 /* おすすめ・人気：商品の左上に重ねるギザギザの吹き出し */
 .item.has-burst { position: relative; }
-.mb-bursts { position: absolute; left: -14px; top: -14px; z-index: 3; display: flex; flex-direction: row; align-items: flex-start; pointer-events: none; }
-.mb-burst { display: block; width: 44px; height: 44px; filter: drop-shadow(0 2px 2px rgba(60, 25, 5, 0.35)); transform: rotate(-12deg); }
+.mb-bursts { position: absolute; left: -12px; top: -10px; z-index: 3; display: flex; flex-direction: row; align-items: flex-start; pointer-events: none; }
+.mb-burst { display: block; width: 34px; height: 34px; filter: drop-shadow(0 2px 2px rgba(60, 25, 5, 0.35)); transform: rotate(-12deg); }
 .mb-burst > span {
     display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
     clip-path: polygon(50.0% 0.0%, 57.1% 9.6%, 67.1% 3.0%, 70.5% 14.5%, 82.1% 11.7%, 81.4% 23.6%, 93.3% 25.0%, 88.5% 36.0%, 99.2% 41.3%, 91.0% 50.0%, 99.2% 58.7%, 88.5% 64.0%, 93.3% 75.0%, 81.4% 76.4%, 82.1% 88.3%, 70.5% 85.5%, 67.1% 97.0%, 57.1% 90.4%, 50.0% 100.0%, 42.9% 90.4%, 32.9% 97.0%, 29.5% 85.5%, 17.9% 88.3%, 18.6% 76.4%, 6.7% 75.0%, 11.5% 64.0%, 0.8% 58.7%, 9.0% 50.0%, 0.8% 41.3%, 11.5% 36.0%, 6.7% 25.0%, 18.6% 23.6%, 17.9% 11.7%, 29.5% 14.5%, 32.9% 3.0%, 42.9% 9.6%);
-    color: #fff; font-weight: 800; font-size: 9.5px; letter-spacing: -0.02em; line-height: 1; text-shadow: 0 1px 1px rgba(0,0,0,0.25);
+    color: #fff; font-weight: 800; font-size: 7.5px; letter-spacing: -0.02em; line-height: 1; text-shadow: 0 1px 1px rgba(0,0,0,0.25);
 }
 .mb-b-osusume > span { background: radial-gradient(circle at 40% 35%, #ff5a4a, #c4170c 70%); }
-.mb-b-ninki > span { background: radial-gradient(circle at 40% 35%, #ffd34d, #e08a00 70%); color: #5a2a00; text-shadow: 0 1px 0 rgba(255,255,255,0.35); font-size: 11px; }
-.mb-bursts .mb-burst:nth-child(2) { margin-left: -8px; margin-top: 8px; transform: rotate(10deg); }
-.item.has-burst.no-img { padding-left: 38px; }
-html.printing .mb-burst { width: 38px; height: 38px; }
+.mb-b-ninki > span { background: radial-gradient(circle at 40% 35%, #ffd34d, #e08a00 70%); color: #5a2a00; text-shadow: 0 1px 0 rgba(255,255,255,0.35); font-size: 8.5px; }
+.mb-bursts .mb-burst:nth-child(2) { margin-left: -6px; margin-top: 6px; transform: rotate(10deg); }
+.item.has-burst.no-img, .item.has-burst.has-img:not(:has(img)) { padding-left: 34px; }
+html.printing .mb-burst { width: 32px; height: 32px; }
 
 /* おすすめ・人気のラベル（商品名の前） */
 .mb-chip { display: inline-block; font-size: 10.5px; font-weight: bold; color: #fff; border-radius: 999px; padding: 1px 7px; line-height: 1.6; margin-right: 5px; vertical-align: 2px; letter-spacing: 0.05em; white-space: nowrap; }
