@@ -9,7 +9,7 @@
   try { sessionStorage.setItem("tableTab", cur); } catch (e) {}
   document.documentElement.classList.add("tabbed");
   var st = document.createElement("style");
-  st.textContent = "html.tabbed{overflow-x:hidden!important}html.tabbed body{overflow-x:clip!important;max-width:100%}" +
+  st.textContent = "html.tabbed{background:#fff!important}" +
     "html.tabbed body{background:#fff!important;padding:0 0 30px!important}" +
     "html.tabbed .back-link,html.tabbed .print-btn-container{display:none!important}" +
     "html.tabbed .menu-paper{margin:10px auto 0!important;box-shadow:none!important}" +

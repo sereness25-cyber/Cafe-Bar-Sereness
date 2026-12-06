@@ -69,6 +69,8 @@ body { background: radial-gradient(circle at 50% 0%, #6b4a32 0%, #2e2119 60%, #1
 /* おすすめ・人気：商品の左上に重ねるギザギザの吹き出し */
 .item.has-burst { position: relative; display: flex; align-items: center; gap: 8px; }
 .item.has-burst .item-body { flex: 1; min-width: 0; }
+/* 写真があるときは、写真の左上に重ねる（文字にはかからない） */
+.item.has-burst.has-img:has(img) .mb-bursts { position: absolute; left: -8px; top: -8px; }
 .mb-bursts { position: static; flex: none; z-index: 3; display: flex; flex-direction: row; align-items: flex-start; pointer-events: none; }
 .mb-burst { display: block; width: 34px; height: 34px; filter: drop-shadow(0 2px 2px rgba(60, 25, 5, 0.35)); transform: rotate(-12deg); }
 .mb-burst > span {
