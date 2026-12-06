@@ -51,11 +51,11 @@
 <body>
 <header><b>Café &amp; Bar Sereness</b><small>店内メニュー</small></header>
 <nav id="tabs">
-  <button type="button" data-t="food" class="on">フード</button>
-  <button type="button" data-t="sweets">スイーツ</button>
+  <button type="button" data-t="drink" class="on">Bar Plan ドリンク</button>
   <button type="button" data-t="cafe">Cafe Plan ドリンク</button>
-  <button type="button" data-t="drink">Bar Plan ドリンク</button>
   <button type="button" data-t="premium">単品ドリンク</button>
+  <button type="button" data-t="sweets">スイーツ</button>
+  <button type="button" data-t="food">フード</button>
   <button type="button" data-t="price">料金</button>
 </nav>
 <main id="main"><p class="empty">読み込み中…</p></main>
@@ -72,8 +72,8 @@ const TABS = {
   drink:   { modes: ["drink"], lead: "Bar Plan（飲み放題）でお楽しみいただけるドリンクです。", list: true },
   premium: { modes: ["premium"], lead: "どのプランでも、1杯ずつご注文いただけます。" }
 };
-let MENU = [], cur = "food";
-try { cur = sessionStorage.getItem("tableTab") || "food"; } catch (e) {}
+let MENU = [], cur = "drink";
+try { cur = sessionStorage.getItem("tableTab") || "drink"; } catch (e) {}
 
 function img(u) { return u ? String(u).replace(/sz=w\d+/, "sz=w300") : ""; }
 function tags(d) {
