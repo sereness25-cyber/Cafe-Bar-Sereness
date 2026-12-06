@@ -520,7 +520,7 @@ function draw() {
   { // 印刷する紙の大きさ（mm）
     const P = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148] };
     let pw, ph;
-    if (/mm/.test(page)) { pw = 91; ph = 55; } else { [pw, ph] = P[page] || [210, 297]; if (orient === "landscape") [pw, ph] = [ph, pw]; }
+    if (isCard && !S.nup) { pw = 91; ph = 55; } else { [pw, ph] = P[page] || (/^105mm/.test(page) ? [105, 148] : /^148mm/.test(page) ? [148, 105] : [210, 297]); if (orient === "landscape") [pw, ph] = [ph, pw]; }
     $("stageWrap").style.setProperty("--pw", pw + "mm"); $("stageWrap").style.setProperty("--ph", ph + "mm");
   }
   const deco = S.deco, corners = deco === "corner" ? ["tl", "tr", "bl", "br"].map(c => `<i class="cn ${c}">${CN}</i>`).join("")
