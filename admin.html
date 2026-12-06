@@ -172,7 +172,11 @@
             .item-actions .edit-btn, .item-actions .del-btn-small { flex: 1; }
             #syncBadge { left: 50%; right: auto; transform: translateX(-50%); bottom: 16px; white-space: nowrap; }
         }
-    </style>
+        .mb-chip.mb-sold { background:#777; color:#fff; }
+    .sold-btn { border:1px solid #999; background:#fff; color:#555; border-radius:6px; padding:6px 8px; font-size:12px; font-weight:bold; cursor:pointer; }
+    .sold-btn.on { background:#777; color:#fff; border-color:#777; }
+    .sold-btn-anchor{}
+</style>
 </head>
 <body>
 
@@ -478,7 +482,7 @@
             if(allData.menu) {
                 allData.menu.forEach((m, idx) => {
                     m._originalIndex = idx;
-                    const sp = splitBadges(m.description); m.badges = sp.badges; m.description = sp.desc;
+                    const sp = splitBadges(m.description); m.badges = sp.badges; m.description = sp.desc; m.soldout = sp.soldout;
                     if(m.timeMode === 'day') m.timeMode = 'drink';
                     if(m.timeMode === 'night') m.timeMode = 'food';
                 });
@@ -501,6 +505,14 @@
         });
     }
 
+    // 売り切れ：ボタン1つで切りかえて、すぐ保存（ホームページ・店内メニューに「売り切れ」と出る）
+    function toggleSoldOut(index) {
+        const m = allData.menu[index]; if (!m) return;
+        m.soldout = !m.soldout;
+        renderMenuList();
+        sendDataAsync({ type: "menu", timeMode: m.timeMode, category: m.category, name: m.name, price: m.price,
+            description: joinBadges(m.badges, m.description, m.soldout), oldName: m.name, oldTimeMode: m.timeMode, removeImage: false });
+    }
     function sendDataAsync(payload) {
         showSyncBadge("↻ データを保存中...");
         
@@ -629,10 +641,11 @@
     const BADGES = ['おすすめ', '人気'];
     function splitBadges(raw) {
         let desc = String(raw || ''), badges = [], m;
-        while ((m = /^\s*\[(おすすめ|人気)\]/.exec(desc))) { if (!badges.includes(m[1])) badges.push(m[1]); desc = desc.slice(m[0].length); }
-        return { badges, desc: desc.trim() };
+        let soldout = false;
+        while ((m = /^\s*\[(おすすめ|人気|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') soldout = true; else if (!badges.includes(m[1])) badges.push(m[1]); desc = desc.slice(m[0].length); }
+        return { badges, desc: desc.trim(), soldout };
     }
-    const joinBadges = (badges, desc) => BADGES.filter(b => (badges || []).includes(b)).map(b => `[${b}]`).join('') + (desc || '');
+    const joinBadges = (badges, desc, soldout) => (soldout ? '[売り切れ]' : '') + BADGES.filter(b => (badges || []).includes(b)).map(b => `[${b}]`).join('') + (desc || '');
     const badgeChips = (badges) => (badges || []).map(b => `<span class="mb-chip ${b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki'}">${b}</span>`).join('');
     function formBadges() { const b = []; if (document.getElementById('menuBadgeOsusume').checked) b.push('おすすめ'); if (document.getElementById('menuBadgeNinki').checked) b.push('人気'); return b; }
 
@@ -751,7 +764,7 @@
             html += `<div class="item-card">
                 ${thumb}
                 <div class="item-main">
-                    <div class="item-name">${badgeChips(m.badges)}${m.name}</div>
+                    <div class="item-name">${m.soldout ? '<span class="mb-chip mb-sold">売り切れ</span>' : ''}${badgeChips(m.badges)}${m.name}</div>
                     <div class="item-meta">${badge}<span>${m.category || ''}</span>${m.price ? `<span class="item-price">${m.price}</span>` : ''}</div>
                     ${descHtml}
                 </div>
@@ -759,6 +772,7 @@
                     <button type="button" class="btn-move btn-top" onclick="moveMenuTop(${m._originalIndex})" ${isFirst ? 'disabled' : ''} aria-label="このジャンルの一番上へ">⤒</button>
                     <button type="button" class="btn-move" onclick="moveMenu(${m._originalIndex}, -1)" ${isFirst ? 'disabled' : ''} aria-label="上へ">▲</button>
                     <button type="button" class="btn-move" onclick="moveMenu(${m._originalIndex}, 1)" ${isLast ? 'disabled' : ''} aria-label="下へ">▼</button>
+                    <button type="button" class="sold-btn${m.soldout ? ' on' : ''}" onclick="toggleSoldOut(${m._originalIndex})">${m.soldout ? '売り切れを解除' : '売り切れ'}</button>
                     <button type="button" class="edit-btn" onclick="editMenu(${m._originalIndex})">編集</button>
                     <button type="button" class="copy-btn" onclick="copyMenu(${m._originalIndex})">コピー</button>
                     <button type="button" class="del-btn-small" onclick="deleteMenu('${m.name}', '${m.timeMode}')">削除</button>
@@ -1239,7 +1253,7 @@
                 if (index > -1) {
                     const currentImage = allData.menu[index].image || "";
                     const newImage = imgFile ? "pending" : (removeImage ? "" : currentImage);
-                    savedItem = { timeMode: timeMode, category: category, name: name, price: price, description: desc, badges: badges, image: newImage, _originalIndex: index };
+                    savedItem = { timeMode: timeMode, category: category, name: name, price: price, description: desc, badges: badges, soldout: !!allData.menu[index].soldout, image: newImage, _originalIndex: index };
                     allData.menu[index] = savedItem;
                 }
             } else {
@@ -1249,7 +1263,7 @@
             renderMenuList();
             resetMenuForm();
 
-            let payload = { type: "menu", timeMode: timeMode, category: category, name: name, price: price, description: joinBadges(badges, desc), removeImage: removeImage && !imgFile };
+            let payload = { type: "menu", timeMode: timeMode, category: category, name: name, price: price, description: joinBadges(badges, desc, savedItem && savedItem.soldout), removeImage: removeImage && !imgFile };
             if (copyImageUrl) payload.imageUrl = copyImageUrl;   // コピー元と同じ写真を使う
             if (oldName) { payload.oldName = oldName; payload.oldTimeMode = oldTimeMode; }
 

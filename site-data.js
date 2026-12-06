@@ -7,23 +7,30 @@
     // 説明欄の先頭の [おすすめ][人気] を取り出して i.badges に入れ、説明からは外す
     function prep(d) {
         if (d && d.menu) d.menu.forEach(function (i) {
-            var desc = String(i.description || ''), b = [], m;
-            while ((m = /^\s*\[(おすすめ|人気)\]/.exec(desc))) { if (b.indexOf(m[1]) < 0) b.push(m[1]); desc = desc.slice(m[0].length); }
-            i.badges = b; i.description = desc.trim();
+            var desc = String(i.description || ''), b = [], m, sold = false;
+            while ((m = /^\s*\[(おすすめ|人気|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') sold = true; else if (b.indexOf(m[1]) < 0) b.push(m[1]); desc = desc.slice(m[0].length); }
+            i.badges = b; i.description = desc.trim(); i.soldout = sold;
         });
         return d;
     }
     // 商品の左上に重ねる、ギザギザの吹き出し（おすすめ＝赤、人気＝金）
     window.menuBurstHtml = function (i) {
-        var b = i.badges || [];
+        var b = (i.soldout ? ['売り切れ'] : []).concat(i.badges || []);
         if (!b.length) return '';
         return '<span class="mb-bursts">' + b.map(function (x) {
+            if (x === '売り切れ') return '<span class="mb-burst mb-b-sold"><span>売り切れ</span></span>';
             return '<span class="mb-burst ' + (x === 'おすすめ' ? 'mb-b-osusume' : 'mb-b-ninki') + '"><span>' + x + '</span></span>';
         }).join('') + '</span>';
     };
     window.menuBadgeHtml = function (i) {
-        return (i.badges || []).map(function (b) { return '<span class="mb-chip ' + (b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki') + '">' + b + '</span>'; }).join('');
+        return (i.soldout ? '<span class="mb-chip mb-sold">売り切れ</span>' : '') + (i.badges || []).map(function (b) { return '<span class="mb-chip ' + (b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki') + '">' + b + '</span>'; }).join('');
     };
+    // 売り切れの見た目（どのメニューのページでも同じ）
+    try {
+        var st = document.createElement('style');
+        st.textContent = '.mb-burst.mb-b-sold{background:#6b6b6b!important;color:#fff!important}.mb-chip.mb-sold{display:inline-block;background:#6b6b6b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:bold;margin-right:4px;vertical-align:2px}';
+        (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
     window.loadSiteData = function (gasUrl, onDataRaw, onFail) {
         var onData = function (d) { onDataRaw(prep(d)); };
         var shown = false, live = false;
