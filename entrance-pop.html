@@ -204,6 +204,23 @@
   /* 右上のリボン（NEW など） */
   .pop .ribbon { position:absolute !important; top:0; right:0; width:calc(var(--u)*30); height:calc(var(--u)*30); overflow:hidden; z-index:3 !important; pointer-events:none; }
   .pop .ribbon span { position:absolute; top:calc(var(--u)*7); right:calc(var(--u)*-9); width:calc(var(--u)*42); transform:rotate(45deg); background:var(--rose); color:#fff; text-align:center; font-family:Georgia,"Hiragino Sans",sans-serif; font-weight:800; font-size:calc(var(--u)*4.6); letter-spacing:.12em; padding:calc(var(--u)*1.2) 0; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(0,0,0,.25); }
+  /* 三角に折って立てる（A4を3つに折る） */
+  .sheet.tent { display:block; position:relative; width:210mm; height:297mm; }
+  .tf-cell { height:99mm; overflow:hidden; }
+  .tf-back { transform:rotate(180deg); }
+  .pop.tentface { flex-direction:row; justify-content:center; align-items:center; gap:calc(var(--u)*7); text-align:left; padding:calc(var(--u)*6) calc(var(--u)*9); }
+  .pop.tentface .bigqr { margin:0; width:calc(var(--u)*52); height:calc(var(--u)*52); }
+  .pop.tentface .tf-tx { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+  .pop.tentface .season-en { margin:0; }
+  .pop.tentface .season-ttl { margin-top:calc(var(--u)*1); }
+  .pop.tentface .season-body { margin-top:calc(var(--u)*2.4); }
+  .pop.tentface .mnote { margin-top:calc(var(--u)*2); padding-top:0; }
+  .pop.tentface .shopname { margin-top:calc(var(--u)*2.4); padding-top:0; }
+  .tf-base { background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3mm; color:#A89482; font-family:"Hiragino Sans",sans-serif; text-align:center; padding:0 20mm; }
+  .tf-base b { font-size:6mm; letter-spacing:.3em; border:.4mm dashed #C8B8A6; border-radius:3mm; padding:2mm 8mm; }
+  .tf-base span { font-size:3.4mm; line-height:1.8; }
+  .tf-fold { position:absolute; left:0; right:0; height:0; border-top:.35mm dashed #9C8775; z-index:5; }
+  .tf-fold em { position:absolute; right:4mm; top:-2.2mm; background:#fff; padding:0 1.5mm; font-style:normal; font-size:3mm; color:#9C8775; font-family:"Hiragino Sans",sans-serif; line-height:4.4mm; }
   /* A4にまとめて印刷 */
   .sheet { display:grid; background:#fff; }
   .sheet .pop { box-shadow:none; }
@@ -375,6 +392,9 @@ function popHtml() {
       </table>
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
   }
+  if (k === "tableqr" && d.tent) {
+    return `<div class="bigqr">${qrSvg(TABLE_URL)}</div><div class="tf-tx"><div class="season-en">Menu</div><div class="season-ttl">${esc(d.ttl)}</div><div class="season-body">📱 ${esc(d.sub)}</div><div class="mnote">${esc(d.note)}</div><div class="shopname">Café &amp; Bar Sereness</div></div>`;
+  }
   if (k === "tableqr") {
     return `<div class="season-en">Menu</div><div class="season-ttl">${esc(d.ttl)}</div><div class="bigqr">${qrSvg(TABLE_URL)}</div><div class="season-body">📱 ${esc(d.sub)}</div><div class="mnote">${esc(d.note)}</div><div class="shopname" style="margin-top:calc(var(--u)*1.6)">Café &amp; Bar Sereness</div>`;
   }
@@ -441,7 +461,7 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
-  if (k === "tableqr") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "QRの下の一言")}${t("note", "下の小さい文字")}<p class="hint">QRコードは、店内用メニューのページにつながります。テーブルに置くなら A6 がおすすめ。「A4の紙にならべて印刷」で4枚まとめて作れます。</p>`;
+  if (k === "tableqr") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "QRの下の一言")}${t("note", "下の小さい文字")}<label class="ck"><input type="checkbox" data-key="tent" ${d.tent ? "checked" : ""}> 三角に折って、テーブルに立てる（A4の紙1枚）</label><p class="hint">${d.tent ? "印刷したら、点線を2か所「山折り」して三角にし、いちばん下の「のりしろ」を上の面のはしにテープでとめると、両側から見えるように立ちます。" : ""}</p><p class="hint">QRコードは、店内用メニューのページにつながります。テーブルに置くなら A6 がおすすめ。「A4の紙にならべて印刷」で4枚まとめて作れます。</p>`;
   if (k === "rules") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "その下の一言")}${t("banner", "赤い帯の文字")}${t("lead", "注意の見出し（改行OK）", 1)}${t("items", "ご遠慮いただく行為（1行に1つ）", 1)}${t("warn", "対応についての文", 1)}${t("foot", "いちばん下の文（改行OK）", 1)}<p class="hint">入口のドアやレジ横に貼る用です。A4がおすすめです。強すぎる言い方にならないよう、最後はお願いの言葉で終わるようにしています。</p>`;
   if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> QRコードをつける</label>
     <div class="seg" id="cdQr" style="margin-top:6px">${[["line", "LINE（スタンプ）"], ["ig", "インスタ"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(d.qrTo || "line") === v ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -509,7 +529,10 @@ function frameSvg(deco) {
 }
 function draw() {
   const k = S.kind, isCard = k === "card" || k === "stamp", store = STORE.includes(k);
+  const tent = k === "tableqr" && !!S.tableqr.tent;
   let w, page, orient = "portrait", n = 1, cols = 1;
+  if (tent) { w = 130; page = "A4"; }
+  else
   if (isCard) { w = 91; page = S.nup ? "A4" : "91mm 55mm"; if (S.nup) { n = 10; cols = 2; } }
   else
   if (store) { w = MM[S.size]; page = S.size; if (S.nup && S.size !== "A4") { page = "A4"; if (S.size === "A5") { n = 2; cols = 2; orient = "landscape"; } else { n = 4; cols = 2; } } }
@@ -530,11 +553,11 @@ function draw() {
   const ff = (FONTS.find(f => f[0] === S.font) || FONTS[0])[2];
   const one = `<div class="pop deco-${deco} k-${k}"${ff ? ` data-ff style="--ff:${ff.replace(/"/g, "&quot;")};--u:${(w / 100).toFixed(3)}mm"` : ` style="--u:${(w / 100).toFixed(3)}mm"`}>${corners}${popHtml()}</div>`;
   const stage = $("stage");
-  stage.innerHTML = n > 1 ? `<div class="sheet${isCard ? " cards" : ""}" style="grid-template-columns:repeat(${cols},auto)${isCard ? ";width:210mm;height:297mm;box-sizing:border-box;align-content:start;justify-content:center" : ""}">${one.repeat(n)}</div>` : one;
+  stage.innerHTML = tent ? `<div class="sheet tent"><div class="tf-cell tf-back">${one.replace('class="pop ', 'class="pop tentface ')}</div><div class="tf-cell">${one.replace('class="pop ', 'class="pop tentface ')}</div><div class="tf-cell tf-base"><b>のりしろ</b><span>① 点線を2か所「山折り」して三角にする　② この面をテーブルに置いて、上の面のはしにテープでとめる</span></div><i class="tf-fold" style="top:99mm"><em>山折り</em></i><i class="tf-fold" style="top:198mm"><em>山折り</em></i></div>` : n > 1 ? `<div class="sheet${isCard ? " cards" : ""}" style="grid-template-columns:repeat(${cols},auto)${isCard ? ";width:210mm;height:297mm;box-sizing:border-box;align-content:start;justify-content:center" : ""}">${one.repeat(n)}</div>` : one;
   // 文字や写真が多くて枠からはみ出すときは、中身を少しずつ小さくして収める（紙の大きさはそのまま）
   stage.querySelectorAll(".pop").forEach(pop => {
-    const W = isCard ? 91 : w, H = isCard ? 55 : w * 1.4142;
-    pop.style.width = W + "mm"; pop.style.height = H + "mm"; pop.style.setProperty("--w", W + "mm");
+    const W = tent ? 210 : isCard ? 91 : w, H = tent ? 99 : isCard ? 55 : w * 1.4142;
+    pop.style.width = W + "mm"; pop.style.height = H + "mm"; pop.style.setProperty("--w", (tent ? 130 : W) + "mm");
     const base = W / 100;
     const over = () => {
       const pr = pop.getBoundingClientRect(), padB = parseFloat(getComputedStyle(pop).paddingBottom) * (pr.height / pop.offsetHeight);
@@ -561,7 +584,7 @@ function draw() {
     ml.classList.toggle("two", useTwo); ml.style.setProperty("--mls", (useTwo ? two : (one || 0.6)).toFixed(2));
   });
   $("a4wrap").hidden = k !== "street";
-  $("sizeSeg").hidden = !store; $("nupWrap").hidden = isCard ? false : (!store || S.size === "A4");
+  $("sizeSeg").hidden = !store || tent; $("nupWrap").hidden = isCard ? false : (!store || tent || S.size === "A4");
   $("sizeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.s === S.size));
   $("nupLabel").textContent = isCard ? "A4の紙に10枚ならべて印刷する（切り取り線つき）" : S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
   $("deco").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === S.deco));
