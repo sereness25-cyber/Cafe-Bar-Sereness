@@ -243,6 +243,7 @@
     </div>
     <p class="grp">店内に貼る・置く</p>
     <div class="seg" id="kind2">
+      <button data-k="tableqr">テーブルのQR</button>
       <button data-k="menulist">メニュー表</button>
       <button data-k="menu">おすすめ・新作メニュー</button>
       <button data-k="camp">キャンペーン</button>
@@ -313,8 +314,9 @@ const FONTS = [["", "明朝（標準）", ""], ["shippori", "上品な明朝", '
   ["maru", "丸ゴシック", '"Zen Maru Gothic", sans-serif'], ["rounded", "まるっこい", '"M PLUS Rounded 1c", sans-serif'], ["klee", "手書き風", '"Klee One", cursive'], ["yusei", "マジック", '"Yusei Magic", sans-serif'],
   ["yomogi", "ゆるい手書き", '"Yomogi", cursive'], ["dela", "太いポップ", '"Dela Gothic One", sans-serif']];
 const MM = { A4: 210, A5: 148, A6: 105 };
-const STORE = ["rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
+const STORE = ["tableqr", "rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free"];   // サイズを選べる（A5／A6）
 const LINE_URL = "https://lin.ee/Zdq8CC1";
+const TABLE_URL = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/table.html?from=table";
 const IG_URL = "https://www.instagram.com/cafe_bar.sereness/";
 const CN = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M2 38V12Q2 2 12 2H38" stroke-width="1.6"/><path d="M6.5 38V15Q6.5 6.5 15 6.5H38" stroke-width=".7"/><path d="M12 12l3-6 3 6-3 6z" fill="currentColor" stroke="none" transform="translate(-1.5 -1.5) scale(.9)"/><circle cx="24" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="24" r="1.1" fill="currentColor" stroke="none"/></svg>';
 const MOON = '<svg viewBox="0 0 40 40" fill="currentColor"><path d="M15 6a11 11 0 1 0 12 15A9 9 0 0 1 15 6z"/><path d="M31 6l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><path d="M34 22l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z"/><circle cx="25" cy="31" r="1"/></svg>';
@@ -328,6 +330,7 @@ const S = {
   street: { kicker: "秋田の夜カフェ", catch: "コーヒーとお酒、そしてエンタメ", female: "550", femaleCond: "ソフトドリンク飲み放題\n時間無制限", male: "330", maleCond: "30分・ワンドリンク制\n（＋ドリンク代）", badge: badgeDefault, chips: "おひとりさま歓迎、ノンアルもOK、カラオケ・ゲームも", photo: "img/cafe.webp" },
   door: { hello: "いらっしゃいませ", sub: "はじめての方も、どうぞお気軽に", badge: badgeDefault, photo: "" },
   image: { fit: "contain", label: "", price: "", note: "", photo: "" },
+  tableqr: { ttl: "スマホで\nメニューを見る", sub: "写真つきで見られます", note: "ご注文は、スタッフにお声がけください" },
   rules: { ttl: "当店は相席屋では\nございません。", sub: "くつろいでお食事・遊び・お酒も楽しめる", banner: "カフェです。", lead: "皆さまに気持ちよくご利用いただくため\n以下の行為はご遠慮ください。", items: "店内をのぞく行為\n特定の女性の有無を確認するための入店\n好きなお酒がないなど、偽りの理由ですぐに退店すること\nほかのお客様にご不快な思いを与える行為", warn: "ほかのお客様のご迷惑となる行為には、退店・出入り禁止などの対応をとらせていただきます。", foot: "マナーと節度を守り、\nみんなが心地よく過ごせる空間づくりにご協力ください。" },
   card: { ttl: "また会える夜を、\n楽しみにしています。", offer: "次回ご来店時\nソフトドリンク1杯サービス", limit: "有効期限：　　月　　日まで", note: "このカードをスタッフにお見せください", qr: true, qrTo: "line" },
   stamp: { ttl: "Stamp Card", n: "6", reward: "6個たまったら、ドリンク1杯サービス", note: "ご来店ごとに1つ押します", qr: true },
@@ -339,8 +342,8 @@ const S = {
   free: { en: "Café & Bar Sereness", ttl: "ご自由に\nどうぞ", body: "ここに説明を書きます", photo: "" },
   season: { en: "Winter at Sereness", ttl: "あたたかい一杯で、\nほっとひと息。", body: "冬の夜カフェ、はじめました。\nおしるこ・ホットドリンクもどうぞ。", photo: "img/sozai/winter-oshiruko.webp" }
 };
-try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free", "card", "stamp"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
-function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, card: S.card, rules: S.rules, stamp: S.stamp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
+try { const saved = JSON.parse(localStorage.getItem("entrancePop") || "null"); if (saved) { ["street", "door", "tableqr", "rules", "season", "menu", "menulist", "camp", "image", "play", "insta", "free", "card", "stamp"].forEach(k => Object.assign(S[k], saved[k] || {})); ["deco", "size", "font"].forEach(k => { if (saved[k]) S[k] = saved[k]; }); } } catch (e) {}
+function persist() { try { localStorage.setItem("entrancePop", JSON.stringify({ street: S.street, door: S.door, season: S.season, menu: S.menu, menulist: S.menulist, camp: S.camp, image: S.image, card: S.card, rules: S.rules, tableqr: S.tableqr, stamp: S.stamp, play: S.play, insta: S.insta, free: S.free, deco: S.deco, size: S.size, font: S.font })); } catch (e) {} }
 
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url || QR_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const br = s => esc(s).replace(/\n/g, "<br>");
@@ -371,6 +374,9 @@ function popHtml() {
         <tr><td>女性</td><td class="p">時間無制限 1,100円</td></tr>
       </table>
       <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
+  }
+  if (k === "tableqr") {
+    return `<div class="season-en">Menu</div><div class="season-ttl">${esc(d.ttl)}</div><div class="bigqr">${qrSvg(TABLE_URL)}</div><div class="season-body">📱 ${esc(d.sub)}</div><div class="mnote">${esc(d.note)}</div><div class="shopname" style="margin-top:calc(var(--u)*1.6)">Café &amp; Bar Sereness</div>`;
   }
   if (k === "rules") {
     const items = d.items.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
@@ -435,6 +441,7 @@ function editHtml() {
   const badge = `<label class="ck"><input type="checkbox" data-key="badge" ${d.badge ? "checked" : ""}> 「12/10〜」の印をつける（12/10より前に貼るとき）</label>`;
   if (k === "street") return `<h2>② 文字（そのままでもOK）</h2>${t("kicker", "上の小さい文字")}${t("catch", "キャッチフレーズ")}${t("female", "女性の料金（円）")}${t("femaleCond", "女性の条件", 1)}${t("male", "男性の料金（円）")}${t("maleCond", "男性の条件", 1)}${badge}${t("chips", "安心の一言（「、」で区切る）")}`;
   if (k === "door") return `<h2>② 文字（そのままでもOK）</h2>${t("hello", "あいさつ")}${t("sub", "その下の一言")}${badge}<p class="hint">料金の表は、ホームページと同じ内容です。</p>`;
+  if (k === "tableqr") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "QRの下の一言")}${t("note", "下の小さい文字")}<p class="hint">QRコードは、店内用メニューのページにつながります。テーブルに置くなら A6 がおすすめ。「A4の紙にならべて印刷」で4枚まとめて作れます。</p>`;
   if (k === "rules") return `<h2>② 文字</h2>${t("ttl", "大きい文字（改行OK）", 1)}${t("sub", "その下の一言")}${t("banner", "赤い帯の文字")}${t("lead", "注意の見出し（改行OK）", 1)}${t("items", "ご遠慮いただく行為（1行に1つ）", 1)}${t("warn", "対応についての文", 1)}${t("foot", "いちばん下の文（改行OK）", 1)}<p class="hint">入口のドアやレジ横に貼る用です。A4がおすすめです。強すぎる言い方にならないよう、最後はお願いの言葉で終わるようにしています。</p>`;
   if (k === "card") return `<h2>② 文字</h2>${t("ttl", "メッセージ（改行OK）", 1)}${t("offer", "特典（改行OK・空欄なら出さない）", 1)}${t("limit", "有効期限（手書きで書き込めるように空けておけます）")}${t("note", "小さい文字")}<label class="ck"><input type="checkbox" data-key="qr" ${d.qr ? "checked" : ""}> QRコードをつける</label>
     <div class="seg" id="cdQr" style="margin-top:6px">${[["line", "LINE（スタンプ）"], ["ig", "インスタ"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${(d.qrTo || "line") === v ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -557,7 +564,7 @@ function draw() {
   $("sizeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.s === S.size));
   $("nupLabel").textContent = isCard ? "A4の紙に10枚ならべて印刷する（切り取り線つき）" : S.size === "A5" ? "A4の紙に2枚ならべて印刷する" : "A4の紙に4枚ならべて印刷する（テーブル用にたくさん作るとき）";
   $("deco").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === S.deco));
-  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", rules: "お店のルールやお願いを伝える用。相席屋ではないことや、ご遠慮いただく行為を、はっきり伝えます。", card: "次に来てもらうためのカード。お会計のときに手渡しします。", stamp: "通うほどお得になるスタンプカード。リピートのきっかけになります。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
+  $("kindHint").textContent = { street: "通りがかりの人が足を止める用。「2F↑」と料金を大きく。", door: "ドアの前で、最後の一押しをする用。料金を全部見せて安心してもらいます。", season: "季節のお知らせ用。月ごとに文字と写真を変えて使います。", menulist: "メニュー表。ホームページのメニューからまとめて入れて、名前や値段を直せます。", image: "デザインが入った画像（Canvaなどで作ったもの）を、そのまま印刷する用。下に値段をつけられます。", tableqr: "テーブルに置くQRコード。読むと、写真つきの店内用メニューが開きます。", rules: "お店のルールやお願いを伝える用。相席屋ではないことや、ご遠慮いただく行為を、はっきり伝えます。", card: "次に来てもらうためのカード。お会計のときに手渡しします。", stamp: "通うほどお得になるスタンプカード。リピートのきっかけになります。", camp: "キャンペーンや割引のお知らせ用。丸い印で、お得さを目立たせます。", menu: "テーブルや壁で、今月のおすすめを伝える用。写真があると注文につながりやすいです。", play: "カラオケやゲームが遊び放題なことを伝える用。はじめての人が気軽に遊べるように。", insta: "店内でフォローしてもらう用。QRコードでインスタのページが開きます。", free: "Wi-Fi・お会計・貸切のお知らせなど、なんでも。" }[k];
 }
 function drawEdit() {
   $("edit").innerHTML = editHtml();
