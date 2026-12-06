@@ -67,8 +67,9 @@ body { background: radial-gradient(circle at 50% 0%, #6b4a32 0%, #2e2119 60%, #1
 .price { order: 3; background: none; padding: 0; color: #8a4b22; font-size: 15px; white-space: nowrap; }
 .desc { color: #6b4e3a; }
 /* おすすめ・人気：商品の左上に重ねるギザギザの吹き出し */
-.item.has-burst { position: relative; }
-.mb-bursts { position: absolute; left: -12px; top: -10px; z-index: 3; display: flex; flex-direction: row; align-items: flex-start; pointer-events: none; }
+.item.has-burst { position: relative; display: flex; align-items: center; gap: 8px; }
+.item.has-burst .item-body { flex: 1; min-width: 0; }
+.mb-bursts { position: static; flex: none; z-index: 3; display: flex; flex-direction: row; align-items: flex-start; pointer-events: none; }
 .mb-burst { display: block; width: 34px; height: 34px; filter: drop-shadow(0 2px 2px rgba(60, 25, 5, 0.35)); transform: rotate(-12deg); }
 .mb-burst > span {
     display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
@@ -78,7 +79,7 @@ body { background: radial-gradient(circle at 50% 0%, #6b4a32 0%, #2e2119 60%, #1
 .mb-b-osusume > span { background: radial-gradient(circle at 40% 35%, #ff5a4a, #c4170c 70%); }
 .mb-b-ninki > span { background: radial-gradient(circle at 40% 35%, #ffd34d, #e08a00 70%); color: #5a2a00; text-shadow: 0 1px 0 rgba(255,255,255,0.35); font-size: 8.5px; }
 .mb-bursts .mb-burst:nth-child(2) { margin-left: -6px; margin-top: 6px; transform: rotate(10deg); }
-.item.has-burst.no-img, .item.has-burst.has-img:not(:has(img)) { padding-left: 34px; }
+
 html.printing .mb-burst { width: 32px; height: 32px; }
 
 /* おすすめ・人気のラベル（商品名の前） */

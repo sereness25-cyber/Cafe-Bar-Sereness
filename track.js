@@ -4,7 +4,8 @@
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
   var me = document.currentScript;
-  try { if (window.self !== window.top) return; } catch (e) { return; }   // 店内メニューの中に表示されたページは数えない（二重に数えない）
+  try { if (window.self !== window.top) return; } catch (e) { return; }
+  if (/[?&]t=(1|price)/.test(location.search) && !/[?&]from=/.test(location.search)) return;   // 店内メニューのタブの切りかえは数えない   // 店内メニューの中に表示されたページは数えない（二重に数えない）
   try {
     if (/[?&]notrack=1/.test(location.search)) localStorage.setItem("sr_notrack", "1");
     if (/[?&]notrack=0/.test(location.search)) localStorage.removeItem("sr_notrack");

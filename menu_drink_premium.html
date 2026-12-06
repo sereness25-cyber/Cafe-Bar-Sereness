@@ -73,13 +73,8 @@
         .item-body .price { white-space: nowrap; }
         @media print { .item-img { width: 44px; height: 44px; flex-basis: 44px; } }
     </style>
-    <link rel="stylesheet" href="menu-board.css?v=20261206">
-<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
-<style>/* 店内メニュー（table.html）の中に表示するとき */
-html.embed body { background:#fff !important; padding:8px 0 0 !important; }
-html.embed .menu-paper { border:0 !important; box-shadow:none !important; }
-html.embed .back-link, html.embed .print-btn-container, html.embed .no-print { display:none !important; }
-</style>
+    <link rel="stylesheet" href="menu-board.css?v=20261206b">
+<script src="table-tabs.js?v=2"></script>
 </head>
 <body>
 
@@ -170,7 +165,7 @@ html.embed .back-link, html.embed .print-btn-container, html.embed .no-print { d
                     <div class="item-row${priceLabel(i) ? '' : ' no-price'}"><span class="name">${i.name}</span><span class="price${i.price ? '' : ' price-note'}">${priceLabel(i)}</span></div>
                     <div class="desc">${i.description || ''}</div>`;
                 const burst = window.menuBurstHtml ? menuBurstHtml(i) : '';
-                if (!i.image) return `<div class="item${burst ? ' has-burst no-img' : ''}">${burst}${body}</div>`;
+                if (!i.image) return `<div class="item${burst ? ' has-burst no-img' : ''}">${burst}${burst ? `<div class="item-body">${body}</div>` : body}</div>`;
                 return `<div class="item has-img${burst ? ' has-burst' : ''}">${burst}<img class="item-img" src="${smallImg(i.image)}" alt="" width="56" height="56" loading="lazy" decoding="async" onerror="this.remove()"><div class="item-body">${body}</div></div>`;
             }).join('');
         }
@@ -222,6 +217,6 @@ html.embed .back-link, html.embed .print-btn-container, html.embed .no-print { d
         }
     </script>
 <script src="menu-print.js?v=20261129"></script>
-<script src="track.js?v=4" defer></script>
+<script src="track.js?v=5" defer></script>
 </body>
 </html>
