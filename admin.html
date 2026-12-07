@@ -264,6 +264,12 @@
                 <label class="pick-ck"><input type="checkbox" id="pickToday" checked> 今日だけ出す（明日の朝5時に自動で消える）</label>
                 <div style="display:flex; gap:8px; margin-top:8px;"><button type="button" class="pick-btn" onclick="savePick()">この画像を出す</button><button type="button" class="pick-btn sub" id="pickDel" onclick="deletePick()">今出ているものを消す</button></div>
             </div>
+            <div class="pick-card">
+                <b>📷 ホームページのInstagram（最新の投稿）</b>
+                <p class="pick-hint">Instagramの投稿の「…」→「リンクをコピー」で貼り付けて追加。トップページに新しい順で3件まで出ます（4件目からは自動で外れます）。</p>
+                <div id="instaNow"></div>
+                <div style="display:flex; gap:8px; margin-top:8px;"><input type="url" id="instaUrl" placeholder="https://www.instagram.com/p/..." style="flex:1; margin:0;"><button type="button" class="pick-btn" onclick="addInsta()">追加</button></div>
+            </div>
             <input type="hidden" id="oldMenuName">
             <input type="hidden" id="oldMenuTimeMode">
             
@@ -531,6 +537,30 @@
     // 今日のおすすめ：メニューの表に、ジャンル「today」の1件として保存する（ホームページのメニューには出ない）
     const PICK_NAME = '今日のおすすめ';
     const pickUntil = () => { const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(5, 0, 0, 0); return d.toISOString(); };
+
+    // ホームページのInstagram：menu の timeMode:'insta' に、description=投稿のURL・price=登録日時で保存
+    const instaList = () => (allData.menu || []).filter(m => m.timeMode === 'insta').sort((a, b) => String(b.price || '').localeCompare(String(a.price || '')));
+    function renderInsta() {
+        const box = document.getElementById('instaNow'); if (!box) return;
+        const l = instaList();
+        box.innerHTML = l.length ? l.map((m, i) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #ddd;font-size:13px;"><span style="flex:1;word-break:break-all;${i > 2 ? 'color:#aaa' : ''}">${i < 3 ? '✓ ' : ''}${String(m.description).replace(/[<>&"']/g, '')}</span><button type="button" class="del-btn-small" onclick="delInsta('${m.name}')">削除</button></div>`).join('') : '<p class="pick-hint">まだ登録がありません（トップページにはInstagramへのボタンだけ出ます）。</p>';
+    }
+    function addInsta() {
+        const el = document.getElementById('instaUrl'), m = /instagram\.com\/(?:[\w.]+\/)?(p|reel)\/([\w-]+)/.exec(el.value.trim());
+        if (!m) return alert('Instagramの投稿のリンクを貼ってください（https://www.instagram.com/p/… の形）');
+        const url = `https://www.instagram.com/${m[1]}/${m[2]}/`, name = 'insta_' + m[2];
+        if (instaList().some(x => x.name === name)) return alert('この投稿はもう入っています');
+        const now = new Date().toISOString(), item = { timeMode: 'insta', category: 'Instagram', name, price: now, description: url, badges: [], image: '' };
+        allData.menu.push(item); el.value = ''; renderInsta();
+        sendDataAsync({ type: "menu", timeMode: "insta", category: "Instagram", name, price: now, description: url, removeImage: false });
+        const old = instaList().slice(3); old.forEach(o => { allData.menu = allData.menu.filter(x => x !== o); sendDataAsync({ type: "menu_delete", name: o.name, timeMode: "insta" }); });
+        if (old.length) renderInsta();
+    }
+    function delInsta(name) {
+        if (!confirm('この投稿をホームページから外しますか？')) return;
+        allData.menu = allData.menu.filter(m => !(m.timeMode === 'insta' && m.name === name)); renderInsta();
+        sendDataAsync({ type: "menu_delete", name, timeMode: "insta" });
+    }
     function renderPick() {
         const box = document.getElementById('pickNow'); if (!box) return;
         const p = (allData.menu || []).filter(m => m.timeMode === 'today').pop();
@@ -767,8 +797,8 @@
         const filterTime = document.getElementById('filterTime').value;
         const filterCat = document.getElementById('filterCat').value;
 
-        renderPick();
-        filteredMenuList = allData.menu.filter(m => m.timeMode !== 'today').filter(m => {
+        renderPick(); renderInsta();
+        filteredMenuList = allData.menu.filter(m => m.timeMode !== 'today' && m.timeMode !== 'insta').filter(m => {
             const matchSearch = m.name.toLowerCase().includes(searchQuery);
             const matchTime = (filterTime === 'all') || (m.timeMode === filterTime);
             const matchCat = (filterCat === 'all') || (m.category === filterCat);

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>はじめての方へ｜秋田 川反のCafé &amp; Bar Sereness</title>
+<meta name="description" content="はじめてCafé &amp; Bar Serenessに来る方へ。入り方、料金プランの選び方、カラオケ・ボードゲームの楽しみ方、お会計まで、4コマでかんたんにご案内します。ひとりでも、お酒が飲めなくても大丈夫です。">
+<link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/first.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Café &amp; Bar Sereness">
+<meta property="og:title" content="はじめての方へ｜Café &amp; Bar Sereness">
+<meta property="og:description" content="入り方から料金、楽しみ方、お会計まで。はじめてでも安心のセレネスガイド。">
+<meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/sozai/solo-coffee-book.webp">
+<meta property="og:locale" content="ja_JP">
+<meta name="theme-color" content="#2A1A14">
+<link rel="icon" href="favicon.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#FBF7F1; --ink:#3E2A20; --muted:#7A6152; --gold:#B8924E; --line:#E6DACB; --card:#fff; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; line-height:1.8; -webkit-text-size-adjust:100%; }
+  a { color:inherit; }
+  .top { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#2A1A14; color:#F6E9D6; }
+  .top a { text-decoration:none; font-family:"Playfair Display",serif; letter-spacing:.06em; }
+  .top .back { font-family:inherit; font-size:13px; color:#E3C68E; }
+  .head { text-align:center; padding:30px 18px 6px; }
+  .en { font-family:"Playfair Display",serif; font-style:italic; color:var(--gold); font-size:16px; }
+  h1 { margin:2px 0 6px; font-size:clamp(24px,6.6vw,32px); letter-spacing:.06em; }
+  .head p { margin:0; color:var(--muted); font-size:14.5px; }
+  main { max-width:640px; margin:0 auto; padding:8px 16px 120px; }
+  section { margin:30px 0; }
+  h2 { font-size:19px; margin:0 0 12px; padding-left:12px; border-left:4px solid var(--gold); line-height:1.5; }
+
+  /* 4コマ */
+  .koma { display:grid; gap:14px; counter-reset:k; }
+  .panel { position:relative; background:var(--card); border:2.5px solid #3E2A20; border-radius:6px; overflow:hidden; box-shadow:4px 4px 0 rgba(62,42,32,.15); }
+  .panel::before { counter-increment:k; content:counter(k); position:absolute; top:8px; left:8px; z-index:2; width:28px; height:28px; border-radius:50%; background:#3E2A20; color:#fff; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; }
+  .scene { position:relative; height:190px; background:#2A1A14 center/cover no-repeat; }
+  .scene.emoji { display:flex; align-items:center; justify-content:center; font-size:64px; background:linear-gradient(160deg,#3b2a22,#1f1612); }
+  .scene .sfx { position:absolute; right:12px; top:10px; color:#FFE3A6; font-weight:900; font-size:18px; transform:rotate(-8deg); text-shadow:2px 2px 0 rgba(0,0,0,.4); letter-spacing:.05em; }
+  .bubble { position:absolute; left:12px; bottom:12px; max-width:78%; background:#fff; color:#3E2A20; border:2px solid #3E2A20; border-radius:16px; padding:6px 12px; font-size:14px; font-weight:700; line-height:1.5; }
+  .bubble::after { content:""; position:absolute; left:22px; top:100%; border:8px solid transparent; border-top-color:#3E2A20; }
+  .bubble.r { left:auto; right:12px; }
+  .bubble.r::after { left:auto; right:22px; }
+  .cap { padding:12px 14px 14px; }
+  .cap b { display:block; font-size:16px; margin-bottom:2px; }
+  .cap p { margin:0; font-size:14px; color:#5a4337; }
+  .mini { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:8px; }
+  .mini td { padding:5px 0; border-bottom:1px dashed var(--line); }
+  .mini td:last-child { text-align:right; font-weight:800; white-space:nowrap; }
+  .mini tr:last-child td { border-bottom:0; }
+
+  .ways { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .way { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .way img { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; }
+  .way div { padding:8px 10px 10px; font-size:13.5px; line-height:1.6; }
+  .way b { display:block; font-size:14.5px; }
+
+  .faq details { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:8px; padding:0 14px; }
+  .faq summary { cursor:pointer; padding:13px 0; font-weight:700; font-size:15px; list-style:none; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::before { content:"Q. "; color:var(--gold); }
+  .faq details p { margin:0 0 13px; font-size:14.5px; color:#5a4337; }
+  .links { display:grid; gap:8px; }
+  .links a { display:block; text-align:center; padding:12px; border:1px solid var(--gold); border-radius:999px; text-decoration:none; color:#7A5A2E; font-weight:700; background:#fff; }
+  .cta { position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(42,26,20,.96); }
+  .cta a { flex:1; text-align:center; text-decoration:none; padding:12px 4px; border-radius:999px; font-weight:700; font-size:15px; }
+  .cta .r { background:#A0652B; color:#fff; flex:1.4; }
+  .cta .t { border:1px solid #E3C68E; color:#E3C68E; }
+  .cta .l { background:#06C755; color:#fff; }
+  footer { text-align:center; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">Café &amp; Bar Sereness</a><a class="back" href="index.html">← トップへ</a></div>
+
+<div class="head">
+  <div class="en">For your first visit</div>
+  <h1>はじめての方へ</h1>
+  <p>ひとりでも、お酒が飲めなくても大丈夫。<br>セレネスの過ごし方を、4コマでご案内します。</p>
+</div>
+
+<main>
+  <section>
+    <div class="koma">
+      <div class="panel">
+        <div class="scene emoji"><span aria-hidden="true">🚪</span><span class="sfx">ガチャ…</span><span class="bubble">2階…ここかな？</span></div>
+        <div class="cap"><b>川反のSCビル、2階です</b><p>秋田市大町5-2-7。ドアを開けたら、スタッフに声をかけてください。予約がなくても、空いていれば大丈夫です。</p></div>
+      </div>
+      <div class="panel">
+        <div class="scene" style="background-image:url(img/sozai/drinks-strawberry-lemon.webp)"><span class="bubble r">どっちにしよう？</span></div>
+        <div class="cap"><b>プランを選びます</b><p>迷ったら、まずは Cafe Plan がおすすめ。お酒も飲みたい方は Bar Plan をどうぞ。</p>
+          <table class="mini">
+            <tr><td>Cafe Plan 男性（ワンドリンク制・30分）</td><td>330円＋ドリンク</td></tr>
+            <tr><td>Cafe Plan 女性（ソフトドリンク飲み放題）</td><td>550円</td></tr>
+            <tr><td>Bar Plan 男性（お酒も飲み放題・90分）</td><td>2,650円</td></tr>
+            <tr><td>Bar Plan 女性（お酒も飲み放題・時間無制限）</td><td>1,100円</td></tr>
+          </table>
+          <p style="margin-top:6px;font-size:12.5px;color:var(--muted)">ほかのプランは <a href="index.html#price">料金のページ</a> へ</p></div>
+      </div>
+      <div class="panel">
+        <div class="scene" style="background-image:url(img/sozai/play-boardgame.webp)"><span class="sfx">わいわい♪</span><span class="bubble">カラオケも無料なんだ！</span></div>
+        <div class="cap"><b>好きなように過ごします</b><p>カラオケとボードゲームは、どのプランでも自由に使えます。テーブルのQRを読むと、メニューがスマホで見られます。</p></div>
+      </div>
+      <div class="panel">
+        <div class="scene emoji"><span aria-hidden="true">🌙</span><span class="bubble r">また来よう</span></div>
+        <div class="cap"><b>お会計して、おやすみなさい</b><p>男性の時間制プランは、30分ごとに550円で延長できます。女性は時間無制限です。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>こんな過ごし方ができます</h2>
+    <div class="ways">
+      <div class="way"><img src="img/sozai/solo-coffee-book.webp" alt="窓辺の席でコーヒーと本" loading="lazy"><div><b>ひとりで、ゆっくり</b>コーヒーと本で、夜のひとり時間。</div></div>
+      <div class="way"><img src="img/sozai/play-boardgame.webp" alt="ボードゲームで盛り上がる様子" loading="lazy"><div><b>みんなで、わいわい</b>カラオケやボードゲームで二次会にも。</div></div>
+      <div class="way"><img src="img/sozai/honey-cheese-toast.webp" alt="ハニーチーズトーストとコーヒー" loading="lazy"><div><b>小腹を満たしに</b>ホットサンドやスイーツもあります。</div></div>
+      <div class="way"><img src="img/sozai/winter-oshiruko.webp" alt="雪の夜の窓辺とおしるこ" loading="lazy"><div><b>帰る前に、ほっと一息</b>あたたかい一杯で、冬の夜をしめくくり。</div></div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>はじめての方からよくある質問</h2>
+    <details><summary>ひとりでも入りやすいですか？</summary><p>はい。カウンターや窓辺の席で、コーヒーを飲みながらひとりでゆっくり過ごせます。</p></details>
+    <details><summary>お酒が飲めなくても大丈夫ですか？</summary><p>大丈夫です。Cafe Plan なら、ソフトドリンクで楽しめます。</p></details>
+    <details><summary>予約は必要ですか？</summary><p>なくても大丈夫です。人数が多いときや、確実に入りたいときは <a href="reserve.html">WEB予約</a> が便利です。</p></details>
+    <details><summary>何時までやっていますか？</summary><p>月・火・木・日は19:00〜1:00、金・土・祝前日は19:00〜3:00です（水曜定休）。臨時のお休みは <a href="index.html#calendar">営業カレンダー</a> でご確認ください。</p></details>
+    <details><summary>カラオケやボードゲームにお金はかかりますか？</summary><p>かかりません。どのプランでもご自由にどうぞ。</p></details>
+  </section>
+
+  <section>
+    <h2>もっと知りたい方は</h2>
+    <div class="links">
+      <a href="tour.html">🔄 店内をぐるっと見る</a>
+      <a href="menu.html">📖 メニューを見る</a>
+      <a href="index.html#access">📍 アクセス・地図</a>
+    </div>
+  </section>
+
+  <footer>Café &amp; Bar Sereness<br>秋田市大町5-2-7 SCビル2F（川反）</footer>
+</main>
+
+<nav class="cta">
+  <a class="r" href="reserve.html">📅 WEB予約</a>
+  <a class="t" href="tel:07011479049">📞 電話</a>
+  <a class="l" href="https://lin.ee/5yuGMRS">LINE</a>
+</nav>
+<script src="track.js?v=5" defer></script>
+</body>
+</html>

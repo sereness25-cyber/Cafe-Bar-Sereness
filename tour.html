@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>店内ツアー｜秋田 川反のCafé &amp; Bar Sereness</title>
+<meta name="description" content="Café &amp; Bar Serenessの店内を、スマホを動かしてぐるっと見渡せます。カウンター、テーブル席、カラオケの雰囲気を来店前にチェック。">
+<link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/tour.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Café &amp; Bar Sereness">
+<meta property="og:title" content="店内ツアー｜Café &amp; Bar Sereness">
+<meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/sozai/counter-bread-soup.webp">
+<meta property="og:locale" content="ja_JP">
+<meta name="theme-color" content="#120c09">
+<link rel="icon" href="favicon.png" type="image/png">
+<style>
+  :root { --gold:#E3C68E; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#120c09; color:#F6E9D6; font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+  .top { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0)); }
+  .top a { color:#F6E9D6; text-decoration:none; font-size:13px; }
+  .top b { font-family:Georgia,serif; font-weight:normal; letter-spacing:.06em; }
+  #view { position:fixed; inset:0; overflow:hidden; cursor:grab; touch-action:none; background:#120c09; }
+  #view.drag { cursor:grabbing; }
+  #pano { position:absolute; top:0; left:0; height:100%; background-repeat:repeat-x; background-size:auto 100%; will-change:background-position; }
+  .ttl { position:fixed; left:0; right:0; top:52px; z-index:4; text-align:center; pointer-events:none; }
+  .ttl h1 { margin:0; font-size:20px; letter-spacing:.08em; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+  .ttl p { margin:2px 0 0; font-size:12.5px; color:#e9dcc8; text-shadow:0 1px 6px rgba(0,0,0,.9); }
+  .hint { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:4; background:rgba(0,0,0,.55); padding:10px 18px; border-radius:999px; font-size:14px; pointer-events:none; transition:opacity .6s; }
+  .bar { position:fixed; left:0; right:0; bottom:0; z-index:5; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.8) 30%); }
+  .scenes { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  .scenes button { border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.45); color:#fff; border-radius:999px; padding:7px 14px; font-size:13.5px; cursor:pointer; }
+  .scenes button.on { background:var(--gold); color:#2A1A14; border-color:var(--gold); font-weight:700; }
+  .acts { display:flex; gap:8px; justify-content:center; }
+  .acts button, .acts a { border:0; border-radius:999px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; }
+  #gyro { background:#fff; color:#2A1A14; }
+  #gyro.on { background:var(--gold); }
+  .acts a { background:#A0652B; color:#fff; }
+  .sample { position:fixed; right:10px; top:96px; z-index:4; background:#b3262e; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html"><b>Café &amp; Bar Sereness</b></a><a href="first.html">はじめての方へ ›</a></div>
+<div id="view"><div id="pano"></div></div>
+<div class="ttl"><h1 id="sc-name"></h1><p id="sc-note"></p></div>
+<div class="hint" id="hint">👆 指でなぞって、ぐるっと見渡せます</div>
+<div class="sample" id="sample" hidden>サンプル写真</div>
+<div class="bar">
+  <div class="scenes" id="scenes"></div>
+  <div class="acts"><button id="gyro" type="button">📱 スマホを動かして見る</button><a href="reserve.html">📅 予約する</a></div>
+</div>
+<script>
+/* 店内ツアー
+   ・スマホの「パノラマ」モードで撮った横長の写真を img/tour/ に入れて、下の SCENES に書くだけで増やせます
+   ・ぐるっと一周（360°）撮った写真は loop:true にすると、つなぎ目なしで回り続けます
+   ・sample:true の写真は仮のもの（本物の写真を入れたら消す） */
+var SCENES = [
+  { name: "窓辺の席", note: "ひとりでゆっくり過ごせる席", src: "img/xmas/window.webp", loop: false, sample: true },
+  { name: "カウンター", note: "パンとスープ、コーヒーを", src: "img/sozai/counter-bread-soup.webp", loop: false, sample: true },
+  { name: "テーブル席", note: "カラオケやボードゲームも", src: "img/xmas/table.webp", loop: false, sample: true }
+];
+(function () {
+  var view = document.getElementById("view"), pano = document.getElementById("pano");
+  var cur = 0, x = 0, imgW = 0, maxX = 0, loop = false, auto = true, gyro = false, last = 0;
+  function show(i) {
+    cur = i; var s = SCENES[i];
+    document.getElementById("sc-name").textContent = s.name;
+    document.getElementById("sc-note").textContent = s.note || "";
+    document.getElementById("sample").hidden = !s.sample;
+    [].forEach.call(document.querySelectorAll("#scenes button"), function (b, k) { b.classList.toggle("on", k === i); });
+    var im = new Image(); im.onload = function () {
+      loop = !!s.loop; imgW = Math.round(im.width * view.clientHeight / im.height);
+      pano.style.width = loop ? "100%" : Math.max(imgW, view.clientWidth) + "px";
+      pano.style.backgroundImage = "url(" + s.src + ")";
+      pano.style.backgroundRepeat = loop ? "repeat-x" : "no-repeat";
+      maxX = Math.max(0, imgW - view.clientWidth); x = loop ? 0 : maxX / 2; auto = true; draw();
+    };
+    im.src = s.src;
+  }
+  function draw() {
+    if (loop) { pano.style.transform = "none"; pano.style.backgroundPosition = (-x) + "px 0"; }
+    else { x = Math.max(0, Math.min(maxX, x)); pano.style.transform = "translateX(" + (-x) + "px)"; pano.style.backgroundPosition = "0 0"; }
+  }
+  // ゆっくり自動で動く（さわったら止まる）
+  var dir = 1;
+  function tick(t) {
+    if (auto && !gyro) { var d = Math.min(50, t - (last || t)); x += dir * d * 0.02; if (!loop && (x >= maxX || x <= 0)) dir = -dir; draw(); }
+    last = t; requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  // 指・マウスでなぞる
+  var sx = null, sxx = 0;
+  view.addEventListener("pointerdown", function (e) { sx = e.clientX; sxx = x; auto = false; view.classList.add("drag"); hideHint(); view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointermove", function (e) { if (sx === null) return; x = sxx - (e.clientX - sx) * 1.2; draw(); });
+  ["pointerup", "pointercancel"].forEach(function (ev) { view.addEventListener(ev, function () { sx = null; view.classList.remove("drag"); }); });
+  // スマホを動かす（ジャイロ）
+  var g0 = null;
+  function onOri(e) { if (e.alpha == null) return; if (g0 === null) { g0 = e.alpha; sxx = x; } var d = ((e.alpha - g0 + 540) % 360) - 180; x = sxx - d * (imgW / (loop ? 360 : 120)); draw(); }
+  document.getElementById("gyro").addEventListener("click", function () {
+    var b = this; hideHint();
+    if (gyro) { gyro = false; b.classList.remove("on"); b.textContent = "📱 スマホを動かして見る"; window.removeEventListener("deviceorientation", onOri); return; }
+    function start() { gyro = true; auto = false; g0 = null; b.classList.add("on"); b.textContent = "📱 動かして見ています（止める）"; window.addEventListener("deviceorientation", onOri); }
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function (r) { if (r === "granted") start(); else alert("スマホの設定で「モーションと画面の向き」を許可すると使えます"); }).catch(function () {});
+    } else if ("DeviceOrientationEvent" in window) start();
+    else alert("この端末では使えません。指でなぞって見てください");
+  });
+  function hideHint() { document.getElementById("hint").style.opacity = 0; }
+  setTimeout(hideHint, 4000);
+  document.getElementById("scenes").innerHTML = SCENES.map(function (s, i) { return '<button type="button" data-i="' + i + '">' + s.name + "</button>"; }).join("");
+  document.getElementById("scenes").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+  window.addEventListener("resize", function () { show(cur); });
+  show(0);
+})();
+</script>
+<script src="track.js?v=5" defer></script>
+</body>
+</html>

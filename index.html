@@ -82,6 +82,10 @@
             z-index: -1; 
             pointer-events: none;
         }
+        .insta-list { display: grid; gap: 14px; justify-items: center; margin: 0 auto 18px; max-width: 540px; }
+        .insta-list .instagram-media { margin: 0 auto !important; min-width: 0 !important; width: 100% !important; max-width: 540px !important; }
+        .insta-more { border: 1px solid #ccc; background: #fff; color: #666; border-radius: 999px; padding: 8px 18px; font-size: 0.9em; cursor: pointer; }
+        .insta-btn { display: inline-block; padding: 12px 22px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: bold; background: linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); box-shadow: 0 4px 14px rgba(204,35,102,.25); }
         .hero-logo { width: 100%; max-width: 640px; height: auto; display: inline-block; margin-bottom: 20px; opacity: 1; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
        .hero p { 
             font-family: 'Shippori Mincho', "Noto Serif JP", serif; 
@@ -291,6 +295,8 @@
         <div class="header-title">Café <span class="normal-amp">&</span> Bar Sereness</div>
             <button type="button" class="nav-btn" id="navBtn" aria-label="メニューをひらく" aria-expanded="false" aria-controls="navPanel"><span></span><span></span><span></span></button>
         <nav class="nav-panel" id="navPanel" hidden aria-label="ページ内メニュー">
+            <a href="first.html">🔰 はじめての方へ</a>
+            <a href="tour.html">🔄 店内ツアー</a>
             <a href="#about">お店について</a>
             <a href="#price">料金</a>
             <a href="party.html">🥂 忘年会・二次会</a>
@@ -298,6 +304,7 @@
             <a href="#enjoy">夜更かしの過ごし方</a>
             <a href="#calendar">営業日</a>
             <a href="#news">お知らせ・ブログ</a>
+            <a href="#insta">Instagram</a>
             <a href="#faq">よくある質問</a>
             <a href="#contact">ご予約・お問い合わせ</a>
             <a href="#access">アクセス</a>
@@ -320,6 +327,10 @@
                 <p style="margin-top: 20px; font-weight: bold; color: var(--accent-color); border: 1px dashed var(--accent-color); padding: 15px; border-radius: 4px; text-align: center;">
                     お酒を飲まない方も、お気軽にどうぞ。
                 </p>
+                <div class="first-links" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;">
+                    <a href="first.html" style="padding:10px 18px;border-radius:999px;background:var(--accent-color);color:#fff;text-decoration:none;font-weight:bold;">🔰 はじめての方へ</a>
+                    <a href="tour.html" style="padding:10px 18px;border-radius:999px;border:1px solid var(--accent-color);color:var(--accent-color);text-decoration:none;font-weight:bold;">🔄 店内をぐるっと見る</a>
+                </div>
             </div>
         </section>
 
@@ -412,6 +423,12 @@
                 </div>
             </section>
         </div>
+
+        <section id="insta" class="info-section" style="text-align:center;">
+            <h2 class="elegant-font">Instagram<small class="ja">最新の投稿</small></h2>
+            <div id="insta-list" class="insta-list"></div>
+            <a class="insta-btn" href="https://www.instagram.com/cafe_bar.sereness/" target="_blank" rel="noopener">📷 Instagramでもっと見る</a>
+        </section>
 
         <section id="faq" class="faq-section section-wrapper">
             <h2 class="elegant-font">FAQ<small class="ja">よくある質問</small></h2>
@@ -587,16 +604,30 @@
         document.getElementById('calendarBody').innerHTML = html;
     }
 
+
+    // Instagram：管理画面で登録した投稿（新しい順）を、画面に近づいたら読み込む
+    function renderInsta(menu) {
+        const box = document.getElementById('insta-list'); if (!box) return;
+        const posts = (menu || []).filter(m => m.timeMode === 'insta' && /instagram\.com\/(p|reel)\//.test(m.description || '')).sort((a, b) => String(b.price || '').localeCompare(String(a.price || '')));
+        if (!posts.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+        const key = posts.map(p => p.description).join('|'); if (box.dataset.key === key) return; box.dataset.key = key; box.style.display = '';
+        const card = (p, hide) => `<blockquote class="instagram-media" data-instgrm-permalink="${p.description.split('?')[0].replace(/[<>"']/g, '')}?utm_source=ig_embed" data-instgrm-version="14"${hide ? ' hidden' : ''}><a href="${p.description.split('?')[0].replace(/[<>"']/g, '')}" target="_blank" rel="noopener">Instagramで投稿を見る</a></blockquote>`;
+        box.innerHTML = posts.slice(0, 3).map((p, i) => card(p, i > 0)).join('') + (posts.length > 1 ? `<button class="insta-more" onclick="this.remove();document.querySelectorAll('#insta-list .instagram-media[hidden]').forEach(e=>e.hidden=false);window.instgrm&&instgrm.Embeds.process()">ほかの投稿も見る（${Math.min(posts.length, 3) - 1}件）</button>` : '');
+        const load = () => { if (window.instgrm) return instgrm.Embeds.process(); const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.instagram.com/embed.js'; document.body.appendChild(sc); };
+        if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '400px' }); io.observe(box); } else load();
+    }
     function renderPageData(data) {
         if(data.news) allNews = data.news.sort((a, b) => (b.date > a.date) ? 1 : -1);
         if(data.blog) allBlog = data.blog.sort((a, b) => (b.date > a.date) ? 1 : -1);
 
         renderNewsList();
         renderBlogList();
+        renderInsta(data.menu);
 
         if(data.calendar) {
             calData = data.calendar;
             renderCalendar(currYear, currMonth);
+            if (window.SrOpen) SrOpen.update(calData);
         }
     }
 
@@ -729,6 +760,7 @@
 <script>/* 「12/10〜」などの印：その日になったら自動で消す */(function(){var t=new Date(),d=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");document.querySelectorAll(".from-badge[data-until]").forEach(function(e){if(d>=e.getAttribute("data-until"))e.remove();});})();</script>
 <!-- ▼クリスマスの飾り（この2行を消すと元に戻ります） --><script>window.XMAS={after:".hero",party:"party.html",heroLogo:{sel:".hero-logo",src:"img/xmas/logo.webp"},heroBg:{sel:".hero",src:"img/xmas/snow-path.webp"}};</script><script src="christmas.js?v=7"></script>
 <!-- ▼年末年始・お正月の飾り（12/26〜1/10だけ自動で出ます。この2行を消すと元に戻ります） --><script>window.NEWYEAR={after:".hero",heroBg:".hero"};</script><script src="newyear.js?v=2"></script>
+<script src="open-status.js?v=1"></script>
 <script src="track.js?v=5" defer></script>
 
 <script>
