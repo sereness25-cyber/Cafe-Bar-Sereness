@@ -124,8 +124,8 @@
             let col2Html = renderSection('ソフトドリンク', softdrink) + 
                            renderSection('スペシャルドリンク', special) + 
                            renderSection('フード', food) +
-                           renderSection('缶', can) +
-                           renderSection('おつまみ', otsumami);
+                           renderSection('おつまみ', otsumami) +
+                           renderSection('缶', can);
 
             if (col1Html === '' && col2Html === '') {
                 container.innerHTML = "<div style='text-align:center; grid-column: 1 / -1; color:#999;'>メニューが登録されていません。</div>";
