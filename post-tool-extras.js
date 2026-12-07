@@ -193,7 +193,7 @@ function slidesPrice() {
     ctx.fillStyle = C.text; ctx.font = "bold 44px " + SANS; ctx.fillText(it[1], x + 223, yy + 240);
     ctx.fillStyle = C.accent; ctx.font = "bold 38px " + SANS; ctx.fillText(it[2], x + 223, yy + 300); ctx.textAlign = "left"; ctx.fillStyle = C.text;
   });
-  ctx.fillStyle = "#7A5A44"; ctx.font = "34px " + SANS; ctx.fillText("🎮 テレビゲームは 30分100円", 80, y + 850);
+  ctx.fillStyle = "#7A5A44"; ctx.font = "34px " + SANS; ctx.fillText("🎮 レトロゲームは 30分100円", 80, y + 850);
   footer(ctx, W, H, 4, T); out.push(cv);
   [cv, ctx] = newCanvas(W, H); y = heading(ctx, "Information", "お店の情報", 130);
   y = infoCard(ctx, 80, y, 920) + 40;
