@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>夜カフェ占い「今夜のあなたのドリンク」｜秋田 川反のCafé &amp; Bar Sereness</title>
+<meta name="description" content="5つの質問に答えるだけ。今夜のあなたの“月のタイプ”と、ぴったりのドリンクを占います。秋田・川反の夜カフェ Café & Bar Sereness。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Café &amp; Bar Sereness">
+<meta property="og:title" content="夜カフェ占い「今夜のあなたのドリンク」">
+<meta property="og:description" content="5つの質問で、今夜のあなたの“月のタイプ”とぴったりのドリンクがわかる。">
+<meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/xmas/table.webp">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#4a3442; --muted:#8a7383; --pink:#e7a9b9; --rose:#c9768f; --lav:#b9a7d6; --cream:#fff7f0; --gold:#e3c68e; --night1:#2a2346; --night2:#5b4677; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:linear-gradient(170deg,var(--night1) 0%,var(--night2) 55%,#c98aa3 100%) fixed; -webkit-text-size-adjust:100%; line-height:1.75; }
+  #sky { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .wrap { position:relative; z-index:1; max-width:460px; margin:0 auto; padding:16px 16px 40px; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+  .top { display:flex; justify-content:space-between; align-items:center; color:#f3e6ee; font-size:13px; }
+  .top a { color:#f3e6ee; text-decoration:none; }
+  .top .logo { font-family:"Playfair Display",serif; font-style:italic; font-size:16px; letter-spacing:.04em; }
+  .screen { flex:1; display:none; flex-direction:column; justify-content:center; animation:fade .45s ease; }
+  .screen.on { display:flex; }
+  @keyframes fade { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  .card { background:rgba(255,247,240,.96); border-radius:24px; padding:26px 20px; box-shadow:0 12px 40px rgba(20,10,40,.35); }
+  .center { text-align:center; }
+  .en { font-family:"Playfair Display",serif; font-style:italic; color:var(--rose); font-size:15px; letter-spacing:.06em; }
+  h1 { font-size:clamp(23px,6.4vw,28px); line-height:1.45; margin:6px 0 10px; }
+  .lead { font-size:14.5px; color:var(--muted); margin:0 0 18px; }
+  .moonbig { width:96px; height:96px; margin:4px auto 10px; display:block; }
+  .btn { display:block; width:100%; border:0; border-radius:999px; padding:15px 18px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; text-decoration:none; text-align:center; }
+  .btn.pri { background:linear-gradient(90deg,#d98ba3,#b98fcf); color:#fff; box-shadow:0 6px 18px rgba(185,110,150,.4); }
+  .btn.sub { background:#fff; color:var(--rose); border:1.5px solid #ecc6d2; margin-top:10px; }
+  .btn:active { transform:scale(.98); }
+  .note { font-size:12px; color:var(--muted); margin-top:14px; }
+  /* 質問 */
+  .prog { display:flex; gap:6px; justify-content:center; margin-bottom:14px; }
+  .prog i { width:9px; height:9px; border-radius:50%; background:#e7d7e0; }
+  .prog i.on { background:var(--rose); }
+  .qn { font-size:13px; color:var(--rose); letter-spacing:.1em; }
+  .qt { font-size:19px; font-weight:700; line-height:1.55; margin:4px 0 16px; }
+  .opts { display:grid; gap:10px; }
+  .opt { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:1.5px solid #eedde5; background:#fff; border-radius:16px; padding:13px 14px; font:inherit; font-size:15px; color:var(--ink); cursor:pointer; transition:background .15s,border-color .15s; }
+  .opt .e { font-size:24px; width:30px; text-align:center; flex:none; }
+  .opt:hover { border-color:var(--pink); }
+  .opt.pick { background:#fbe9ef; border-color:var(--rose); }
+  .back { background:none; border:0; color:var(--muted); font:inherit; font-size:13px; margin-top:14px; cursor:pointer; }
+  /* 占い中 */
+  .loading { color:#fff; text-align:center; font-size:16px; }
+  .loading .moonbig { animation:spin 2.2s ease-in-out infinite; }
+  @keyframes spin { 0% { transform:rotate(-10deg) scale(.95); } 50% { transform:rotate(10deg) scale(1.05); } 100% { transform:rotate(-10deg) scale(.95); } }
+  /* 結果 */
+  .rtype { font-size:13px; color:var(--muted); margin:0; }
+  .rname { font-size:clamp(26px,7.4vw,32px); font-weight:700; margin:0; line-height:1.4; }
+  .rcatch { font-size:15px; color:var(--rose); margin:4px 0 14px; font-weight:700; }
+  .rtext { font-size:14.5px; margin:0 0 16px; text-align:left; }
+  .drink { background:linear-gradient(135deg,#fdeef3,#f1eafa); border-radius:18px; padding:16px; margin-bottom:14px; text-align:left; }
+  .drink .lb { font-size:12px; color:var(--rose); letter-spacing:.08em; font-weight:700; }
+  .drink .nm { font-size:21px; font-weight:700; line-height:1.4; margin:2px 0 4px; }
+  .drink .why { font-size:13.5px; color:var(--muted); margin:0; }
+  .drink .alc { margin-top:10px; padding-top:10px; border-top:1px dashed #e3cbd6; font-size:13.5px; }
+  .drink .alc b { font-size:15px; }
+  .lucky { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  .lucky div { background:#fff; border:1px solid #f0e2e8; border-radius:14px; padding:10px; font-size:13px; text-align:center; }
+  .lucky small { display:block; color:var(--muted); font-size:11.5px; }
+  .shop { font-size:13px; color:var(--muted); background:#fff; border-radius:14px; padding:12px 14px; margin:14px 0 0; text-align:left; }
+  .links { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .links a { display:block; text-align:center; padding:11px 8px; border-radius:14px; background:#fff; border:1px solid #ecd9e1; color:var(--ink); text-decoration:none; font-size:14px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:rgba(40,30,50,.92); color:#fff; padding:10px 16px; border-radius:999px; font-size:13.5px; z-index:9; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  #preview { width:100%; border-radius:16px; margin:12px 0 4px; display:none; box-shadow:0 4px 16px rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrap">
+  <div class="top"><a class="logo" href="index.html">Café &amp; Bar Sereness</a><a href="index.html">ホームへ ›</a></div>
+
+  <!-- はじめ -->
+  <section class="screen on" id="s-start">
+    <div class="card center">
+      <div class="en">Tonight's Drink Fortune</div>
+      <svg class="moonbig" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="mg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#f2cf7e"/></radialGradient></defs><circle cx="50" cy="50" r="34" fill="url(#mg)"/><circle cx="64" cy="40" r="30" fill="#fff7f0"/><circle cx="22" cy="22" r="2.4" fill="#e7a9b9"/><circle cx="82" cy="76" r="3" fill="#b9a7d6"/><circle cx="76" cy="16" r="1.8" fill="#e3c68e"/></svg>
+      <h1>夜カフェ占い<br>今夜のあなたのドリンク</h1>
+      <p class="lead">5つの質問に答えるだけ。<br>今夜のあなたの“月のタイプ”と、<br>ぴったりの1杯を占います🌙</p>
+      <button class="btn pri" id="go">占ってみる</button>
+      <p class="note">所要時間 約30秒 ・ 名前などの入力はいりません</p>
+    </div>
+  </section>
+
+  <!-- 質問 -->
+  <section class="screen" id="s-q">
+    <div class="card">
+      <div class="prog" id="prog"></div>
+      <div class="qn" id="qn"></div>
+      <div class="qt" id="qt"></div>
+      <div class="opts" id="opts"></div>
+      <button class="back" id="qback">‹ ひとつ前にもどる</button>
+    </div>
+  </section>
+
+  <!-- 占い中 -->
+  <section class="screen" id="s-load">
+    <div class="loading">
+      <svg class="moonbig" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="#f6dc9a"/><circle cx="64" cy="40" r="30" fill="#4a3a6a"/></svg>
+      <p>月にきいています…</p>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="screen" id="s-res">
+    <div class="card center">
+      <div class="en" id="r-en"></div>
+      <canvas id="r-moon" width="200" height="200" style="width:100px;height:100px;display:block;margin:6px auto 6px"></canvas>
+      <p class="rtype">今夜のあなたは</p>
+      <p class="rname" id="r-name"></p>
+      <p class="rcatch" id="r-catch"></p>
+      <p class="rtext" id="r-text"></p>
+      <div class="drink">
+        <div class="lb">YOUR DRINK ─ 今夜のあなたの1杯</div>
+        <div class="nm" id="r-drink"></div>
+        <p class="why" id="r-why"></p>
+        <div class="alc">🍸 お酒の気分なら <b id="r-alc"></b><br><small style="color:var(--muted)">※お酒は20歳になってから</small></div>
+      </div>
+      <div class="lucky">
+        <div><small>ラッキーアイテム</small><span id="r-item"></span></div>
+        <div><small>相性のいいタイプ</small><span id="r-match"></span></div>
+      </div>
+      <button class="btn pri" id="save">📷 結果を画像で保存・シェア</button>
+      <img id="preview" alt="占い結果の画像">
+      <button class="btn sub" id="again">もう一度占う</button>
+      <p class="shop">セレネスでこの画面を見せて「この1杯ください」と言ってもらえれば、占いのドリンクをお作りします☕️<br>Cafe Plan・Bar Plan の飲み放題メニューから選んでいます。</p>
+      <div class="links"><a href="menu.html">🍹 メニューを見る</a><a href="reserve.html">📅 予約する</a></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // ---------- 8つの月のタイプ ----------
+  var TYPES = {
+    mika: { name: '三日月タイプ', en: 'Crescent Moon', catch: 'ひとり時間を、いちばん上手に楽しめる人',
+      text: '自分のペースを大切にできる、落ち着いた魅力の持ち主。にぎやかな場所も好きだけど、本当にほっとできるのは静かな夜。今夜は、がんばった自分をゆっくり甘やかしてあげて。',
+      drink: 'ショコラミルク', why: 'やさしい甘さで、心がふわっとほどける1杯。', alc: 'カルーアミルク',
+      item: '読みかけの本', match: '朧月タイプ', c1: '#f6dc9a', c2: '#3b3160', shape: 'crescent' },
+    mangetsu: { name: '満月タイプ', en: 'Full Moon', catch: 'その場をぱっと明るくする、みんなの満月',
+      text: 'あなたがいるだけで、まわりが笑顔になるムードメーカー。誘われることも多いけれど、実は誰よりも周りを気づかっている人。今夜は思いきり笑って、楽しい夜にしよう。',
+      drink: 'シャーリーテンプル', why: '赤いグレナデンがかわいい、パーティーの定番。', alc: 'カシスオレンジ',
+      item: 'お気に入りのリップ', match: '流れ星タイプ', c1: '#ffe7a6', c2: '#e2a1b6', shape: 'full' },
+    nagare: { name: '流れ星タイプ', en: 'Shooting Star', catch: '「行ってみたい！」が、そのまま行動になる人',
+      text: '好奇心いっぱいで、思い立ったらすぐ動けるのがあなたの魅力。新しいお店、新しい出会いが、今夜のあなたを待っているかも。気になったことは、迷わずやってみて。',
+      drink: 'サマーデライト', why: 'しゅわっと爽やか。気分を前向きに弾ませてくれる1杯。', alc: 'レモンサワー',
+      item: 'スニーカー', match: '満月タイプ', c1: '#fff1b8', c2: '#8fb6e0', shape: 'star' },
+    hoshikuzu: { name: '星くずタイプ', en: 'Stardust', catch: '甘え上手で、なぜか放っておけない人',
+      text: '素直な気持ちを言葉にできる、愛されキャラ。かわいいもの・甘いものに目がなくて、小さな幸せを見つけるのが得意。今夜は「好き」をたくさん集める夜にしよう。',
+      drink: 'シンデレラ', why: 'フルーツたっぷり、見た目も味もときめく1杯。', alc: 'ストロベリーミルク',
+      item: 'キラキラのヘアピン', match: '金星タイプ', c1: '#ffd6e2', c2: '#c9a7e0', shape: 'dust' },
+    yoake: { name: '夜明けタイプ', en: 'Daybreak', catch: 'こつこつ前に進める、がんばり屋さん',
+      text: 'まじめで、決めたことはきちんとやりとげる人。ちょっと疲れていても、つい笑顔でがんばってしまうところも。今夜は肩の力をぬいて、明日のための充電を。',
+      drink: 'オレンジジュース', why: 'ビタミンカラーで、明日の元気をチャージ。', alc: 'ファジーネーブル',
+      item: 'あたたかいマフラー', match: '三日月タイプ', c1: '#ffd39a', c2: '#e98f8f', shape: 'sun' },
+    aotsuki: { name: '青い月タイプ', en: 'Blue Moon', catch: 'クールに見えて、心はとても情熱的な人',
+      text: 'ひとことで言うと「ミステリアス」。自分の世界をしっかり持っていて、センスがいいと言われることも多いはず。今夜は、ふだん言えない本音を話してみるのも◎。',
+      drink: 'サファイアンクール', why: '青く澄んだ色が、あなたの雰囲気にぴったり。', alc: 'チャイナブルー',
+      item: 'シルバーのアクセサリー', match: '星くずタイプ', c1: '#cfe3ff', c2: '#5a6fb0', shape: 'crescent' },
+    oboro: { name: '朧月タイプ', en: 'Hazy Moon', catch: 'やさしさで、まわりを包みこむ聞き上手',
+      text: 'あなたと話すと、なぜか安心する——そう思っている人がきっといます。人の気持ちに寄りそえる、あたたかい人。今夜は聞き役をお休みして、あなたの話をしてみて。',
+      drink: 'ジャスミン茶', why: 'ふんわりやさしい香りで、ほっとひと息。', alc: 'ピーチウーロン',
+      item: 'ハンドクリーム', match: '夜明けタイプ', c1: '#f3e3f0', c2: '#a99bc9', shape: 'haze' },
+    kinsei: { name: '金星タイプ', en: 'Venus', catch: '華やかで、おしゃれが好きな夜のヒロイン',
+      text: '自分を素敵に見せるのが上手で、いつもどこか華やか。人の「いいところ」を見つけるのも得意です。今夜はちょっとだけ背のびして、大人の夜を楽しんで。',
+      drink: 'スノーホワイト', why: '白くてやさしい、写真映えする1杯。', alc: 'アマレット・ジンジャー',
+      item: 'パールのピアス', match: '青い月タイプ', c1: '#ffe9b0', c2: '#d98ba3', shape: 'venus' }
+  };
+  // ---------- 質問（各選択肢が、どのタイプに何点入るか） ----------
+  var QS = [
+    { q: '夜、ふと時間ができたら？', o: [
+      ['📖', '静かなカフェで、本や音楽にひたる', { mika: 2, oboro: 1 }],
+      ['📱', '友だちに「今から会える？」と連絡', { mangetsu: 2, kinsei: 1 }],
+      ['🚶‍♀️', '気になっていたお店に行ってみる', { nagare: 2, aotsuki: 1 }],
+      ['🍰', '甘いものでごほうびタイム', { hoshikuzu: 2, yoake: 1 }]] },
+    { q: 'いちばん好きな夜空は？', o: [
+      ['🌙', '細くてきれいな三日月', { mika: 2, aotsuki: 1 }],
+      ['🌕', 'まんまるで明るい満月', { mangetsu: 2, yoake: 1 }],
+      ['🌠', '一瞬だけ見える流れ星', { nagare: 2, hoshikuzu: 1 }],
+      ['✨', '星がいっぱいの夜空', { kinsei: 2, oboro: 1 }]] },
+    { q: '友だちからよく言われるのは？', o: [
+      ['🤍', '「話しやすいね」「やさしいね」', { oboro: 2, mika: 1 }],
+      ['😆', '「一緒にいると楽しい！」', { mangetsu: 2, hoshikuzu: 1 }],
+      ['💫', '「センスいいよね」「不思議な人」', { aotsuki: 2, kinsei: 1 }],
+      ['💪', '「しっかりしてるね」「がんばり屋」', { yoake: 2, nagare: 1 }]] },
+    { q: '今の気分に近い色は？', o: [
+      ['🩷', 'くすみピンク', { hoshikuzu: 2, kinsei: 1 }],
+      ['💙', '夜みたいなブルー', { aotsuki: 2, mika: 1 }],
+      ['💛', 'あたたかいイエロー', { yoake: 2, mangetsu: 1 }],
+      ['💜', 'やわらかいラベンダー', { oboro: 2, nagare: 1 }]] },
+    { q: '今夜、いちばん欲しいものは？', o: [
+      ['🛋️', 'ゆっくり休める時間', { mika: 1, oboro: 2 }],
+      ['🎤', '思いっきり笑える時間', { mangetsu: 1, nagare: 2 }],
+      ['💌', 'ときめくできごと', { kinsei: 2, hoshikuzu: 1 }],
+      ['🌱', '明日もがんばれる元気', { yoake: 2, aotsuki: 1 }]] }
+  ];
+  var ORDER = ['mika', 'mangetsu', 'nagare', 'hoshikuzu', 'yoake', 'aotsuki', 'oboro', 'kinsei'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var answers = [], qi = 0, resultKey = null;
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+    window.scrollTo(0, 0);
+  }
+  function renderQ() {
+    var Q = QS[qi];
+    $('prog').innerHTML = QS.map(function (_, i) { return '<i class="' + (i <= qi ? 'on' : '') + '"></i>'; }).join('');
+    $('qn').textContent = 'Q' + (qi + 1) + ' / ' + QS.length;
+    $('qt').textContent = Q.q;
+    $('opts').innerHTML = '';
+    Q.o.forEach(function (op, i) {
+      var b = document.createElement('button');
+      b.className = 'opt' + (answers[qi] === i ? ' pick' : '');
+      b.innerHTML = '<span class="e">' + op[0] + '</span><span>' + op[1] + '</span>';
+      b.onclick = function () { pick(i, b); };
+      $('opts').appendChild(b);
+    });
+    $('qback').style.visibility = qi ? 'visible' : 'hidden';
+  }
+  function pick(i, b) {
+    answers[qi] = i;
+    b.classList.add('pick');
+    setTimeout(function () {
+      if (qi < QS.length - 1) { qi++; renderQ(); }
+      else { show('s-load'); setTimeout(showResult, 1500); }
+    }, 220);
+  }
+  function judge() {
+    var sc = {};
+    ORDER.forEach(function (k) { sc[k] = 0; });
+    answers.forEach(function (a, i) { var w = QS[i].o[a][2]; for (var k in w) sc[k] += w[k]; });
+    // 同点のときは、最後の質問で選んだ答えを優先（同じ答えなら同じ結果になる）
+    var last = QS[QS.length - 1].o[answers[QS.length - 1]][2];
+    var best = ORDER[0];
+    ORDER.forEach(function (k) {
+      if (sc[k] > sc[best] || (sc[k] === sc[best] && (last[k] || 0) > (last[best] || 0))) best = k;
+    });
+    return best;
+  }
+  function showResult() {
+    resultKey = judge();
+    var t = TYPES[resultKey];
+    $('r-en').textContent = t.en;
+    $('r-name').textContent = t.name;
+    $('r-catch').textContent = t.catch;
+    $('r-text').textContent = t.text;
+    $('r-drink').textContent = t.drink;
+    $('r-why').textContent = t.why;
+    $('r-alc').textContent = t.alc;
+    $('r-item').textContent = t.item;
+    $('r-match').textContent = t.match;
+    var mc = $('r-moon').getContext('2d');
+    mc.clearRect(0, 0, 200, 200);
+    drawMoon(mc, 100, 100, 70, t);
+    $('preview').style.display = 'none';
+    show('s-res');
+    try { history.replaceState(null, '', '#' + resultKey); } catch (e) {}
+  }
+
+  // ---------- 月のイラスト（タイプごと） ----------
+  function drawMoon(c, x, y, r, t) {
+    c.save();
+    var g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#fffdf3'); g.addColorStop(1, t.c1);
+    c.shadowColor = t.c1; c.shadowBlur = r * 0.5;
+    if (t.shape === 'star') {
+      starPath(c, x, y, r, r * 0.45, 5); c.fillStyle = g; c.fill();
+      c.shadowBlur = 0; c.strokeStyle = t.c2; c.globalAlpha = 0.5; c.lineWidth = r * 0.08; c.lineCap = 'round';
+      for (var i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - r * (0.9 + i * 0.1), y + r * (0.7 + i * 0.2)); c.lineTo(x - r * (1.6 + i * 0.1), y + r * (1.2 + i * 0.2)); c.stroke(); }
+    } else if (t.shape === 'dust') {
+      c.fillStyle = g;
+      [[0, 0, 0.55], [-0.6, -0.5, 0.3], [0.6, -0.45, 0.25], [-0.5, 0.6, 0.22], [0.62, 0.55, 0.32]].forEach(function (p) { starPath(c, x + p[0] * r, y + p[1] * r, r * p[2], r * p[2] * 0.45, 5); c.fill(); });
+    } else if (t.shape === 'sun') {
+      c.fillStyle = g; c.beginPath(); c.arc(x, y + r * 0.25, r * 0.75, Math.PI, 0); c.closePath(); c.fill();
+      c.shadowBlur = 0; c.strokeStyle = t.c1; c.lineWidth = r * 0.09; c.lineCap = 'round';
+      for (i = 0; i < 5; i++) { var a = Math.PI + (i + 0.5) * Math.PI / 5; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.92, y + r * 0.25 + Math.sin(a) * r * 0.92); c.lineTo(x + Math.cos(a) * r * 1.15, y + r * 0.25 + Math.sin(a) * r * 1.15); c.stroke(); }
+      c.strokeStyle = t.c2; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(x - r * 1.1, y + r * 0.35); c.lineTo(x + r * 1.1, y + r * 0.35); c.stroke();
+    } else if (t.shape === 'venus') {
+      c.fillStyle = g; starPath(c, x, y, r, r * 0.3, 4); c.fill();
+      c.globalAlpha = 0.8; starPath(c, x + r * 0.75, y - r * 0.7, r * 0.25, r * 0.08, 4); c.fill();
+    } else {
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill();
+      c.shadowBlur = 0;
+      if (t.shape === 'crescent') {
+        c.globalCompositeOperation = 'destination-out';
+        c.beginPath(); c.arc(x + r * 0.38, y - r * 0.22, r * 0.7, 0, 7); c.fill();
+        c.globalCompositeOperation = 'source-over';
+      } else if (t.shape === 'haze') {
+        c.fillStyle = 'rgba(255,255,255,.55)';
+        [[-0.2, 0.2, 1.1], [0.3, 0.5, 0.9]].forEach(function (p) { c.beginPath(); c.ellipse(x + p[0] * r, y + p[1] * r, r * p[2], r * 0.16, 0, 0, 7); c.fill(); });
+      } else {
+        c.fillStyle = 'rgba(200,160,110,.18)';
+        [[-0.25, -0.2, 0.16], [0.28, 0.1, 0.12], [-0.05, 0.35, 0.1]].forEach(function (p) { c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, r * p[2], 0, 7); c.fill(); });
+      }
+    }
+    c.restore();
+  }
+  function starPath(c, x, y, R, r, n) {
+    c.beginPath();
+    for (var i = 0; i < n * 2; i++) { var a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r : R; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath();
+  }
+
+  // ---------- 結果の画像（ストーリーズの縦長サイズ） ----------
+  function wrapText(c, text, x, y, maxW, lh) {
+    var line = '', lines = [];
+    for (var i = 0; i < text.length; i++) {
+      var t = line + text[i];
+      if (c.measureText(t).width > maxW && line) { lines.push(line); line = text[i]; } else line = t;
+    }
+    if (line) lines.push(line);
+    lines.forEach(function (l, k) { c.fillText(l, x, y + k * lh); });
+    return y + lines.length * lh;
+  }
+  function makeImage() {
+    var t = TYPES[resultKey], W = 1080, H = 1920;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    var bg = c.createLinearGradient(0, 0, W * 0.3, H);
+    bg.addColorStop(0, '#2a2346'); bg.addColorStop(0.55, '#5b4677'); bg.addColorStop(1, '#c98aa3');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 140; i++) { c.globalAlpha = 0.25 + rnd() * 0.6; c.fillStyle = '#fff'; c.beginPath(); c.arc(rnd() * W, rnd() * H * 0.9, 1 + rnd() * 3, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    var F = '"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+    c.textAlign = 'center';
+    c.fillStyle = '#f3e6ee'; c.font = 'italic 44px "Playfair Display",serif';
+    c.fillText("Tonight's Drink Fortune", W / 2, 150);
+    drawMoon(c, W / 2, 400, 170, t);
+    // カード
+    var x0 = 90, y0 = 680, cw = W - 180, ch = 940;
+    c.fillStyle = 'rgba(255,247,240,.96)';
+    c.beginPath(); c.moveTo(x0 + 50, y0); c.arcTo(x0 + cw, y0, x0 + cw, y0 + ch, 50); c.arcTo(x0 + cw, y0 + ch, x0, y0 + ch, 50); c.arcTo(x0, y0 + ch, x0, y0, 50); c.arcTo(x0, y0, x0 + cw, y0, 50); c.fill();
+    c.fillStyle = '#8a7383'; c.font = '500 40px ' + F; c.fillText('今夜のあなたは', W / 2, y0 + 100);
+    c.fillStyle = '#4a3442'; c.font = '700 92px ' + F; c.fillText(t.name, W / 2, y0 + 215);
+    c.fillStyle = '#c9768f'; c.font = '700 38px ' + F;
+    var y = wrapText(c, t.catch, W / 2, y0 + 290, cw - 120, 54);
+    // ドリンク
+    var dy = y + 30;
+    var dg = c.createLinearGradient(x0 + 60, 0, x0 + cw - 60, 0); dg.addColorStop(0, '#fdeef3'); dg.addColorStop(1, '#f1eafa');
+    c.fillStyle = dg; c.fillRect(x0 + 60, dy, cw - 120, 330);
+    c.fillStyle = '#c9768f'; c.font = '700 32px ' + F; c.fillText('今夜のあなたの1杯', W / 2, dy + 70);
+    c.fillStyle = '#4a3442'; c.font = '700 76px ' + F; c.fillText(t.drink, W / 2, dy + 170);
+    c.fillStyle = '#8a7383'; c.font = '500 34px ' + F; c.fillText('お酒の気分なら ' + t.alc, W / 2, dy + 250);
+    c.font = '500 26px ' + F; c.fillText('※お酒は20歳になってから', W / 2, dy + 300);
+    c.fillStyle = '#4a3442'; c.font = '500 36px ' + F;
+    c.fillText('ラッキーアイテム：' + t.item, W / 2, dy + 410);
+    c.fillText('相性のいいタイプ：' + t.match, W / 2, dy + 470);
+    // お店
+    c.fillStyle = '#fff'; c.font = 'italic 56px "Playfair Display",serif'; c.fillText('Café & Bar Sereness', W / 2, 1800);
+    c.font = '500 34px ' + F; c.fillStyle = '#fbe9ef'; c.fillText('秋田・川反の夜カフェ ｜ 夜カフェ占いはプロフィールから', W / 2, 1860);
+    return cv;
+  }
+  function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2400); }
+  $('save').onclick = function () {
+    var load = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"'), document.fonts.load('500 40px "Zen Maru Gothic"'), document.fonts.load('italic 40px "Playfair Display"')]).catch(function () {}) : Promise.resolve();
+    load.then(function () {
+      var cv = makeImage();
+      cv.toBlob(function (blob) {
+        var name = 'sereness-uranai-' + resultKey + '.png';
+        var file = window.File ? new File([blob], name, { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: '夜カフェ占い', text: '今夜のわたしは「' + TYPES[resultKey].name + '」でした🌙 #セレネス占い #秋田カフェ' }).catch(function () {});
+        } else {
+          var url = URL.createObjectURL(blob);
+          var img = $('preview'); img.src = url; img.style.display = 'block';
+          var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+          toast('画像を保存しました。保存できないときは画像を長押ししてください');
+        }
+      }, 'image/png');
+    });
+  };
+
+  $('go').onclick = function () { answers = []; qi = 0; renderQ(); show('s-q'); };
+  $('qback').onclick = function () { if (qi > 0) { qi--; renderQ(); } };
+  $('again').onclick = function () { answers = []; qi = 0; try { history.replaceState(null, '', location.pathname); } catch (e) {} renderQ(); show('s-q'); };
+
+  // 結果のURL（#mika など）を開いたときは、その結果を表示
+  var h = location.hash.slice(1);
+  if (TYPES[h]) { resultKey = h; (function () { answers = []; showResultKey(h); })(); }
+  function showResultKey(k) {
+    var keep = judge; judge = function () { return k; };
+    showResult(); judge = keep;
+  }
+
+  // ---------- 背景の星 ----------
+  var sky = $('sky'), sc = sky.getContext('2d'), stars = [];
+  function sizeSky() {
+    var d = Math.min(window.devicePixelRatio || 1, 2);
+    sky.width = innerWidth * d; sky.height = innerHeight * d; sky.style.width = innerWidth + 'px'; sky.style.height = innerHeight + 'px';
+    sc.setTransform(d, 0, 0, d, 0, 0);
+    stars = [];
+    for (var i = 0; i < 70; i++) stars.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + 0.4, p: Math.random() * 6 });
+  }
+  sizeSky(); addEventListener('resize', sizeSky);
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tw(t) {
+    sc.clearRect(0, 0, innerWidth, innerHeight);
+    stars.forEach(function (s) { sc.globalAlpha = still ? 0.6 : 0.35 + 0.45 * Math.abs(Math.sin(t / 1400 + s.p)); sc.fillStyle = '#fff'; sc.beginPath(); sc.arc(s.x, s.y, s.r, 0, 7); sc.fill(); });
+    if (!still) requestAnimationFrame(tw);
+  }
+  requestAnimationFrame(tw);
+})();
+</script>
+</body>
+</html>
