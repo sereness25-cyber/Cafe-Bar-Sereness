@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f24">
+<title>星座つなぎ｜Café &amp; Bar Sereness</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<style>
+  :root { --gold:#F3D58A; --gold2:#E3B65A; --sky1:#0b0f24; --sky2:#1b1840; --ink:#F6EEDD; --muted:#b9b2c9; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; background:radial-gradient(120% 90% at 50% 0%, #2a2358 0%, var(--sky2) 40%, var(--sky1) 100%) fixed; color:var(--ink);
+    font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+  body { touch-action:manipulation; }
+  .wrap { max-width:520px; margin:0 auto; padding:12px 14px calc(20px + env(safe-area-inset-bottom)); }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+  .top a { color:var(--muted); text-decoration:none; }
+  .top b { font-family:Georgia,serif; font-weight:normal; letter-spacing:.06em; color:var(--ink); }
+  h1 { margin:14px 0 2px; text-align:center; font-family:Georgia,serif; font-style:italic; font-weight:normal; color:var(--gold); font-size:15px; letter-spacing:.12em; }
+  .stage-ttl { text-align:center; font-size:22px; font-weight:800; letter-spacing:.08em; margin:0; min-height:1.4em; }
+  .rule { text-align:center; font-size:12.5px; color:var(--muted); margin:2px 0 8px; min-height:1.2em; }
+  .dots { display:flex; justify-content:center; gap:8px; margin:8px 0 4px; }
+  .dots button { width:34px; height:34px; border-radius:50%; border:1px solid rgba(243,213,138,.4); background:rgba(255,255,255,.04); color:var(--muted); font-weight:800; font-size:13px; cursor:pointer; }
+  .dots button.done { background:rgba(243,213,138,.18); color:var(--gold); }
+  .dots button.cur { border-color:var(--gold); color:#1b1840; background:var(--gold); }
+  .dots button:disabled { opacity:.35; cursor:default; }
+  .board { position:relative; width:100%; aspect-ratio:1/1; border-radius:22px; overflow:hidden; background:radial-gradient(circle at 50% 40%, rgba(80,70,160,.35), rgba(10,12,35,.0) 70%); border:1px solid rgba(255,255,255,.08); }
+  svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .bg-star { fill:#fff; animation:tw 3s ease-in-out infinite; }
+  @keyframes tw { 0%,100% { opacity:.25 } 50% { opacity:.9 } }
+  .edge-todo { stroke:rgba(200,200,255,.28); stroke-width:.7; stroke-dasharray:1.4 1.6; stroke-linecap:round; }
+  .edge-done { stroke:var(--gold); stroke-width:1.3; stroke-linecap:round; filter:url(#glow); }
+  .drag-line { stroke:rgba(243,213,138,.55); stroke-width:.8; stroke-linecap:round; stroke-dasharray:1 1.2; }
+  .node { fill:#fff; filter:url(#glow); transition:r .15s; }
+  .node.used { fill:var(--gold); }
+  .node.cur { fill:#fff; }
+  .ring { fill:none; stroke:var(--gold); stroke-width:.5; opacity:0; }
+  .ring.on { animation:ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { opacity:.9; r:2.4 } 100% { opacity:0; r:6.5 } }
+  .hint-ring { fill:none; stroke:#8fe3ff; stroke-width:.6; animation:ring 1.2s ease-out infinite; }
+  .clear .edge-done { animation:shine 1.6s ease-in-out infinite; }
+  @keyframes shine { 0%,100% { stroke-width:1.3 } 50% { stroke-width:2 } }
+  .msg { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:rgba(10,10,30,.75); border:1px solid rgba(255,255,255,.15); padding:6px 14px; border-radius:999px; font-size:13px; white-space:nowrap; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .msg.on { opacity:1; }
+  .tools { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px; }
+  .tools button { padding:11px 4px; border-radius:12px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:var(--ink); font-size:14px; font-weight:700; cursor:pointer; }
+  .tools button:active { transform:scale(.97); }
+  .count { text-align:center; font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .ov { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(5,6,20,.6); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  .ov.on { display:flex; }
+  .card { width:100%; max-width:380px; background:linear-gradient(180deg,#221d4a,#141230); border:1px solid rgba(243,213,138,.35); border-radius:22px; padding:22px 20px 18px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.5); animation:pop .35s ease-out; }
+  @keyframes pop { from { transform:scale(.9); opacity:0 } to { transform:none; opacity:1 } }
+  .card .en { font-family:Georgia,serif; font-style:italic; color:var(--gold); letter-spacing:.12em; font-size:14px; }
+  .card h2 { margin:4px 0 6px; font-size:24px; letter-spacing:.08em; }
+  .card .stars { font-size:22px; letter-spacing:.3em; color:var(--gold); }
+  .card p { margin:8px 0 0; font-size:14px; line-height:1.8; color:#e6def0; }
+  .card .menu-link { display:inline-block; margin-top:10px; color:var(--gold); font-size:13.5px; }
+  .card .btns { display:grid; gap:8px; margin-top:16px; }
+  .card .btns button, .card .btns a { padding:12px; border-radius:999px; border:0; font-weight:800; font-size:15px; cursor:pointer; text-decoration:none; display:block; }
+  .card .pri { background:linear-gradient(90deg,var(--gold),var(--gold2)); color:#2a1d0c; }
+  .card .sub { background:rgba(255,255,255,.08); color:var(--ink); border:1px solid rgba(255,255,255,.18) !important; }
+  .reward { margin-top:14px; padding:12px; border:1px dashed var(--gold); border-radius:14px; background:rgba(243,213,138,.08); }
+  .reward b { display:block; color:var(--gold); font-size:17px; margin-bottom:2px; }
+  .reward small { color:var(--muted); font-size:12px; }
+  .foot { text-align:center; font-size:12px; color:var(--muted); margin-top:16px; line-height:1.7; }
+  .foot a { color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html"><b>Café &amp; Bar Sereness</b></a><a href="index.html">← トップへ</a></div>
+  <h1>Night Sky Puzzle</h1>
+  <p class="stage-ttl" id="ttl"></p>
+  <p class="rule" id="rule">星から星へ、指でなぞって線をつなごう。同じ線は1回だけ。</p>
+  <div class="dots" id="dots"></div>
+  <div class="board" id="board">
+    <svg id="svg" viewBox="0 0 100 100" aria-label="星座のパズル">
+      <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g id="bg"></g><g id="edges"></g><line id="drag" class="drag-line" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><g id="nodes"></g>
+    </svg>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="tools">
+    <button type="button" id="undo">↩ ひとつ戻す</button>
+    <button type="button" id="reset">↺ やり直す</button>
+    <button type="button" id="hint">💡 ヒント</button>
+  </div>
+  <p class="foot">ひとりの夜も、だれかと過ごす夜も。<br>本物の星空のつづきは、<a href="index.html">セレネス</a>で。</p>
+</div>
+
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+
+<script>
+/* 星座つなぎ（一筆書きパズル）
+   ・すべての線を、一度ずつ、続けてなぞるとクリア
+   ・REWARD に文字を入れると、全ステージクリアで「この画面をお見せください」の特典カードが出る（空なら出ない） */
+var REWARD = "";            // 例："トッピング1つ無料"
+var REWARD_NOTE = "ご来店時に、この画面をスタッフにお見せください（1日1回）";
+
+var LEVELS = [
+  { name: "三日月座", en: "The Crescent", text: "夜のはじまり。セレネスは19時に灯りがともります。",
+    nodes: { T: [58, 12], a: [33, 22], b: [22, 50], c: [33, 78], Bt: [58, 88], d: [44, 66], e: [44, 34] },
+    edges: [["T", "a"], ["a", "b"], ["b", "c"], ["c", "Bt"], ["Bt", "d"], ["d", "e"], ["e", "T"]] },
+  { name: "カクテル座", en: "The Cocktail", text: "Bar Planなら、お酒も飲み放題。好きな一杯を、好きなだけ。", link: ["menu_drink.html", "ドリンクメニューを見る"],
+    nodes: { L: [16, 18], R: [84, 18], V: [50, 52], S: [50, 80], BL: [30, 88], BR: [70, 88] },
+    edges: [["L", "R"], ["L", "V"], ["R", "V"], ["V", "S"], ["S", "BL"], ["S", "BR"], ["BL", "BR"]] },
+  { name: "コーヒーカップ座", en: "The Coffee Cup", text: "夜のカフェで、あたたかい一杯を。ひとり時間にもどうぞ。", link: ["menu_cafe.html", "カフェメニューを見る"],
+    nodes: { TL: [18, 28], TR: [66, 28], M1: [64, 42], M2: [61, 62], BR: [58, 74], BL: [26, 74], H: [84, 52], P1: [12, 86], P2: [74, 86] },
+    edges: [["TL", "TR"], ["TR", "M1"], ["M1", "M2"], ["M2", "BR"], ["TL", "BL"], ["M1", "H"], ["H", "M2"], ["BL", "P1"], ["P1", "P2"], ["P2", "BR"]] },
+  { name: "音符座", en: "The Song", text: "カラオケは、どのプランでも無料。今夜の1曲は？",
+    nodes: { h1: [22, 76], h2: [36, 66], h3: [50, 76], h4: [36, 87], M: [50, 40], T: [50, 12], F1: [76, 24], F2: [74, 50] },
+    edges: [["h1", "h2"], ["h2", "h3"], ["h3", "h4"], ["h4", "h1"], ["h3", "M"], ["M", "T"], ["T", "F1"], ["F1", "F2"], ["F2", "M"]] },
+  { name: "サイコロ座", en: "The Dice", text: "ボードゲームも遊び放題。知らない人とも、すぐ仲良く。",
+    nodes: { E: [36, 14], F: [84, 14], A: [16, 34], B: [64, 34], G: [84, 64], D: [16, 84], C: [64, 84], P: [40, 59] },
+    edges: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "E"], ["E", "F"], ["F", "B"], ["F", "G"], ["G", "C"], ["A", "P"], ["P", "C"]] },
+  { name: "セレネス座", en: "Sereness", text: "すべての星がつながりました。今夜も、あなたの席をご用意して待っています。", link: ["reserve.html", "予約する"],
+    nodes: (function () { var o = {}; for (var i = 0; i < 5; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / 5; o["p" + i] = [50 + 38 * Math.cos(a), 54 + 38 * Math.sin(a)]; } return o; })(),
+    edges: [["p0", "p2"], ["p2", "p4"], ["p4", "p1"], ["p1", "p3"], ["p3", "p0"], ["p0", "p1"], ["p1", "p2"], ["p2", "p3"], ["p3", "p4"], ["p4", "p0"]] }
+];
+
+(function () {
+  var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("svg");
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "srStarPuzzle";
+  var save = { done: [] }; try { save = JSON.parse(localStorage.getItem(KEY)) || save; } catch (e) {}
+  var lv = 0, L, path = [], used = [], dragging = false, hintOn = false;
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); (parent || svg).appendChild(n); return n; }
+  // 背景の星
+  (function () { var g = $("bg"), s = 7; for (var i = 0; i < 46; i++) { s = (s * 9301 + 49297) % 233280; var x = s / 233280 * 100; s = (s * 9301 + 49297) % 233280; var y = s / 233280 * 100; s = (s * 9301 + 49297) % 233280;
+    var c = el("circle", { cx: x, cy: y, r: .15 + (s / 233280) * .35, "class": "bg-star" }, g); c.style.animationDelay = (i % 9) * .37 + "s"; } })();
+
+  function unlocked(i) { return i === 0 || save.done.indexOf(i - 1) >= 0 || save.done.indexOf(i) >= 0; }
+  function dots() {
+    $("dots").innerHTML = LEVELS.map(function (_, i) { return '<button type="button" data-i="' + i + '" class="' + (i === lv ? "cur " : "") + (save.done.indexOf(i) >= 0 ? "done" : "") + '"' + (unlocked(i) ? "" : " disabled") + ">" + (save.done.indexOf(i) >= 0 && i !== lv ? "★" : i + 1) + "</button>"; }).join("");
+  }
+  $("dots").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && !b.disabled) load(+b.dataset.i); });
+
+  function load(i) {
+    lv = i; L = LEVELS[i]; path = []; used = L.edges.map(function () { return false; }); hintOn = false;
+    $("ttl").textContent = save.done.indexOf(i) >= 0 ? L.name : "？？？座";
+    $("board").classList.remove("clear"); dots(); draw();
+  }
+  function edgeIdx(a, b) { for (var k = 0; k < L.edges.length; k++) { var e = L.edges[k]; if (!used[k] && ((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) return k; } return -1; }
+  function cur() { return path.length ? path[path.length - 1] : null; }
+  function left() { return used.filter(function (u) { return !u; }).length; }
+  function draw() {
+    var ge = $("edges"), gn = $("nodes"); ge.innerHTML = ""; gn.innerHTML = "";
+    L.edges.forEach(function (e, k) { var a = L.nodes[e[0]], b = L.nodes[e[1]]; el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], "class": used[k] ? "edge-done" : "edge-todo" }, ge); });
+    var c = cur(), deg = {};
+    L.edges.forEach(function (e) { deg[e[0]] = (deg[e[0]] || 0) + 1; deg[e[1]] = (deg[e[1]] || 0) + 1; });
+    var odd = Object.keys(deg).filter(function (n) { return deg[n] % 2; });
+    Object.keys(L.nodes).forEach(function (n) {
+      var p = L.nodes[n], touched = path.indexOf(n) >= 0;
+      if (hintOn && !path.length && (odd.length ? odd.indexOf(n) >= 0 : true) && (odd.length || n === Object.keys(L.nodes)[0])) el("circle", { cx: p[0], cy: p[1], r: 3, "class": "hint-ring" }, gn);
+      el("circle", { cx: p[0], cy: p[1], r: 3, "class": "ring" + (n === c ? " on" : "") }, gn);
+      el("circle", { cx: p[0], cy: p[1], r: n === c ? 2.4 : 1.8, "class": "node" + (touched ? " used" : "") + (n === c ? " cur" : "") }, gn);
+      el("circle", { cx: p[0], cy: p[1], r: 6, fill: "transparent", "data-n": n }, gn);   // さわりやすくする
+    });
+    $("count").textContent = "のこりの線：" + left() + " 本";
+  }
+  function msg(t) { var m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(msg.t); msg.t = setTimeout(function () { m.classList.remove("on"); }, 1600); }
+  function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+  function pt(ev) { var r = svg.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * 100, (ev.clientY - r.top) / r.height * 100]; }
+  function near(p, rad) { var best = null, bd = rad * rad; Object.keys(L.nodes).forEach(function (n) { var q = L.nodes[n], d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = n; } }); return best; }
+  function step(n) {
+    var c = cur();
+    if (!c) { path.push(n); vib(8); draw(); return; }
+    if (n === c) return;
+    var k = edgeIdx(c, n);
+    if (k < 0) return false;
+    used[k] = true; path.push(n); vib(12); hintOn = false; draw();
+    if (!left()) return win();
+    var any = L.edges.some(function (e, i) { return !used[i] && (e[0] === n || e[1] === n); });
+    if (!any) { msg("行き止まり… 「ひとつ戻す」か「やり直す」で"); vib([30, 60, 30]); }
+    return true;
+  }
+  svg.addEventListener("pointerdown", function (ev) {
+    if ($("board").classList.contains("clear")) return;
+    var n = near(pt(ev), 7); if (!n) return;
+    if (!cur()) step(n);
+    else if (n !== cur()) { if (step(n) === false) { if (path.length === 1 && left() === L.edges.length) { path = [n]; draw(); } else msg("今の星から、線がつながっていません"); } }
+    dragging = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  });
+  svg.addEventListener("pointermove", function (ev) {
+    if (!dragging || !cur()) return;
+    var p = pt(ev), c = L.nodes[cur()], d = $("drag");
+    d.setAttribute("x1", c[0]); d.setAttribute("y1", c[1]); d.setAttribute("x2", p[0]); d.setAttribute("y2", p[1]); d.setAttribute("visibility", "visible");
+    var n = near(p, 5); if (n && n !== cur()) step(n);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { svg.addEventListener(t, function () { dragging = false; $("drag").setAttribute("visibility", "hidden"); }); });
+
+  $("undo").onclick = function () {
+    if (path.length <= 1) { path = []; draw(); return; }
+    var b = path.pop(), a = cur();
+    for (var k = L.edges.length - 1; k >= 0; k--) { var e = L.edges[k]; if (used[k] && ((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) { used[k] = false; break; } }
+    draw();
+  };
+  $("reset").onclick = function () { load(lv); };
+  $("hint").onclick = function () {
+    if (path.length) { msg("ヒント：線が奇数本の星から始めると…？"); load(lv); hintOn = true; draw(); return; }
+    hintOn = true; draw(); msg("光っている星から始めてみて");
+  };
+
+  function win() {
+    $("board").classList.add("clear"); vib([20, 40, 20, 40, 60]);
+    if (save.done.indexOf(lv) < 0) { save.done.push(lv); store(); }
+    $("ttl").textContent = L.name; dots();
+    var last = lv === LEVELS.length - 1, all = save.done.length >= LEVELS.length;
+    setTimeout(function () {
+      $("card").innerHTML = '<div class="en">' + L.en + '</div><h2>' + L.name + '</h2><div class="stars">' + LEVELS.map(function (_, i) { return save.done.indexOf(i) >= 0 ? "★" : "☆"; }).join("") + '</div>'
+        + '<p>' + L.text + '</p>' + (L.link ? '<a class="menu-link" href="' + L.link[0] + '">' + L.link[1] + ' ›</a>' : '')
+        + (all && REWARD ? '<div class="reward"><b>🎁 ' + REWARD + '</b><small>' + REWARD_NOTE + '</small></div>' : '')
+        + '<div class="btns">' + (!last ? '<button class="pri" id="next">つぎの星座へ</button>' : '<a class="pri" href="index.html">セレネスのホームページへ</a>')
+        + '<button class="sub" id="close">' + (last ? 'もう一度あそぶ' : 'この星座を見る') + '</button></div>';
+      $("ov").classList.add("on");
+      if ($("next")) $("next").onclick = function () { $("ov").classList.remove("on"); load(lv + 1); };
+      $("close").onclick = function () { $("ov").classList.remove("on"); if (last) load(0); };
+    }, 700);
+  }
+  // つづきから
+  var start = 0; for (var i = 0; i < LEVELS.length; i++) if (save.done.indexOf(i) < 0) { start = i; break; }
+  load(save.done.length >= LEVELS.length ? 0 : start);
+})();
+</script>
+<script src="track.js?v=5" defer></script>
+</body>
+</html>
