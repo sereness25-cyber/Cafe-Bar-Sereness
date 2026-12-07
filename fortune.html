@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>夜カフェ占い「今夜のあなたのドリンク」｜秋田 川反のCafé &amp; Bar Sereness</title>
-<meta name="description" content="5つの質問に答えるだけ。今夜のあなたの“月のタイプ”と、ぴったりのドリンクを占います。秋田・川反の夜カフェ Café & Bar Sereness。">
+<meta name="description" content="6つの質問に答えるだけ。今夜のあなたの“月のタイプ”と、ぴったりのドリンクを占います。秋田・川反の夜カフェ Café & Bar Sereness。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Café &amp; Bar Sereness">
 <meta property="og:title" content="夜カフェ占い「今夜のあなたのドリンク」">
-<meta property="og:description" content="5つの質問で、今夜のあなたの“月のタイプ”とぴったりのドリンクがわかる。">
+<meta property="og:description" content="6つの質問で、今夜のあなたの“月のタイプ”とぴったりのドリンクがわかる。">
 <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/xmas/table.webp">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
@@ -70,6 +70,10 @@
   .drink .alc b { font-size:15px; }
   .lucky { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
   .lucky div { background:#fff; border:1px solid #f0e2e8; border-radius:14px; padding:10px; font-size:13px; text-align:center; }
+  .msg { background:#fff; border:1px solid #f0e2e8; border-radius:16px; padding:12px 14px; margin:0 0 14px; font-size:15px; font-weight:700; color:var(--ink); }
+  .msg small { display:block; font-size:11.5px; color:var(--rose); letter-spacing:.08em; font-weight:700; }
+  .msg .stars { font-size:12.5px; color:var(--muted); font-weight:500; margin-top:4px; }
+  .msg .stars b { color:#e0a43c; letter-spacing:.08em; }
   .lucky small { display:block; color:var(--muted); font-size:11.5px; }
   .shop { font-size:13px; color:var(--muted); background:#fff; border-radius:14px; padding:12px 14px; margin:14px 0 0; text-align:left; }
   .links { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
@@ -90,7 +94,7 @@
       <div class="en">Tonight's Drink Fortune</div>
       <svg class="moonbig" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="mg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#f2cf7e"/></radialGradient></defs><circle cx="50" cy="50" r="34" fill="url(#mg)"/><circle cx="64" cy="40" r="30" fill="#fff7f0"/><circle cx="22" cy="22" r="2.4" fill="#e7a9b9"/><circle cx="82" cy="76" r="3" fill="#b9a7d6"/><circle cx="76" cy="16" r="1.8" fill="#e3c68e"/></svg>
       <h1>夜カフェ占い<br>今夜のあなたのドリンク</h1>
-      <p class="lead">5つの質問に答えるだけ。<br>今夜のあなたの“月のタイプ”と、<br>ぴったりの1杯を占います🌙</p>
+      <p class="lead">6つの質問に答えるだけ。<br>今夜のあなたの“月のタイプ”と、<br>ぴったりの1杯を占います🌙</p>
       <button class="btn pri" id="go">占ってみる</button>
       <p class="note">所要時間 約30秒 ・ 名前などの入力はいりません</p>
     </div>
@@ -124,6 +128,7 @@
       <p class="rname" id="r-name"></p>
       <p class="rcatch" id="r-catch"></p>
       <p class="rtext" id="r-text"></p>
+      <div class="msg"><small>今夜のひとこと</small><span id="r-msg"></span><div class="stars">今夜の運勢 <b id="r-stars"></b></div></div>
       <div class="drink">
         <div class="lb">YOUR DRINK ─ 今夜のあなたの1杯</div>
         <div class="nm" id="r-drink"></div>
@@ -133,6 +138,8 @@
       <div class="lucky">
         <div><small>ラッキーアイテム</small><span id="r-item"></span></div>
         <div><small>相性のいいタイプ</small><span id="r-match"></span></div>
+        <div><small>ラッキーカラー</small><span id="r-color"></span></div>
+        <div><small>ラッキータイム</small><span id="r-time"></span></div>
       </div>
       <button class="btn pri" id="save">📷 結果を画像で保存・シェア</button>
       <img id="preview" alt="占い結果の画像">
@@ -146,73 +153,109 @@
 
 <script>
 (function () {
-  // ---------- 8つの月のタイプ ----------
+  // ---------- 12の月のタイプ ----------
   var TYPES = {
     mika: { name: '三日月タイプ', en: 'Crescent Moon', catch: 'ひとり時間を、いちばん上手に楽しめる人',
       text: '自分のペースを大切にできる、落ち着いた魅力の持ち主。にぎやかな場所も好きだけど、本当にほっとできるのは静かな夜。今夜は、がんばった自分をゆっくり甘やかしてあげて。',
       drink: 'ショコラミルク', why: 'やさしい甘さで、心がふわっとほどける1杯。', alc: 'カルーアミルク',
-      item: '読みかけの本', match: '朧月タイプ', c1: '#f6dc9a', c2: '#3b3160', shape: 'crescent' },
+      item: '読みかけの本', match: '朧月タイプ', c1: '#f6dc9a', c2: '#3b3160', shape: 'crescent',
+      msg: ['今夜は「何もしない」をしてもいい日。', '好きな音楽を1曲、じっくり聴いてみて。', 'ひとりの時間が、明日のあなたを強くする。'] },
     mangetsu: { name: '満月タイプ', en: 'Full Moon', catch: 'その場をぱっと明るくする、みんなの満月',
       text: 'あなたがいるだけで、まわりが笑顔になるムードメーカー。誘われることも多いけれど、実は誰よりも周りを気づかっている人。今夜は思いきり笑って、楽しい夜にしよう。',
       drink: 'シャーリーテンプル', why: '赤いグレナデンがかわいい、パーティーの定番。', alc: 'カシスオレンジ',
-      item: 'お気に入りのリップ', match: '流れ星タイプ', c1: '#ffe7a6', c2: '#e2a1b6', shape: 'full' },
+      item: 'お気に入りのリップ', match: '流れ星タイプ', c1: '#ffe7a6', c2: '#e2a1b6', shape: 'full',
+      msg: ['今夜の笑い声が、だれかの元気になる。', '久しぶりの人に連絡すると吉。', '乾杯の音頭は、あなたにおまかせ。'] },
     nagare: { name: '流れ星タイプ', en: 'Shooting Star', catch: '「行ってみたい！」が、そのまま行動になる人',
       text: '好奇心いっぱいで、思い立ったらすぐ動けるのがあなたの魅力。新しいお店、新しい出会いが、今夜のあなたを待っているかも。気になったことは、迷わずやってみて。',
       drink: 'サマーデライト', why: 'しゅわっと爽やか。気分を前向きに弾ませてくれる1杯。', alc: 'レモンサワー',
-      item: 'スニーカー', match: '満月タイプ', c1: '#fff1b8', c2: '#8fb6e0', shape: 'star' },
+      item: 'スニーカー', match: '満月タイプ', c1: '#fff1b8', c2: '#8fb6e0', shape: 'star',
+      msg: ['いつもと違う道で帰ると、いいことがあるかも。', '「やってみたい」は、今夜言葉にしよう。', '初めて頼むメニューが当たりの予感。'] },
     hoshikuzu: { name: '星くずタイプ', en: 'Stardust', catch: '甘え上手で、なぜか放っておけない人',
       text: '素直な気持ちを言葉にできる、愛されキャラ。かわいいもの・甘いものに目がなくて、小さな幸せを見つけるのが得意。今夜は「好き」をたくさん集める夜にしよう。',
       drink: 'シンデレラ', why: 'フルーツたっぷり、見た目も味もときめく1杯。', alc: 'ストロベリーミルク',
-      item: 'キラキラのヘアピン', match: '金星タイプ', c1: '#ffd6e2', c2: '#c9a7e0', shape: 'dust' },
+      item: 'キラキラのヘアピン', match: '金星タイプ', c1: '#ffd6e2', c2: '#c9a7e0', shape: 'dust',
+      msg: ['小さな「かわいい」を3つ見つけてみて。', '甘いものは、今夜は解禁。', '素直な「ありがとう」が、運を呼ぶ。'] },
     yoake: { name: '夜明けタイプ', en: 'Daybreak', catch: 'こつこつ前に進める、がんばり屋さん',
       text: 'まじめで、決めたことはきちんとやりとげる人。ちょっと疲れていても、つい笑顔でがんばってしまうところも。今夜は肩の力をぬいて、明日のための充電を。',
       drink: 'オレンジジュース', why: 'ビタミンカラーで、明日の元気をチャージ。', alc: 'ファジーネーブル',
-      item: 'あたたかいマフラー', match: '三日月タイプ', c1: '#ffd39a', c2: '#e98f8f', shape: 'sun' },
+      item: 'あたたかいマフラー', match: '三日月タイプ', c1: '#ffd39a', c2: '#e98f8f', shape: 'sun',
+      msg: ['今日のあなたは、もう十分がんばった。', '「おつかれさま」を自分に言ってあげて。', '明日はきっと、いい朝になる。'] },
     aotsuki: { name: '青い月タイプ', en: 'Blue Moon', catch: 'クールに見えて、心はとても情熱的な人',
       text: 'ひとことで言うと「ミステリアス」。自分の世界をしっかり持っていて、センスがいいと言われることも多いはず。今夜は、ふだん言えない本音を話してみるのも◎。',
       drink: 'サファイアンクール', why: '青く澄んだ色が、あなたの雰囲気にぴったり。', alc: 'チャイナブルー',
-      item: 'シルバーのアクセサリー', match: '星くずタイプ', c1: '#cfe3ff', c2: '#5a6fb0', shape: 'crescent' },
+      item: 'シルバーのアクセサリー', match: '星くずタイプ', c1: '#cfe3ff', c2: '#5a6fb0', shape: 'crescent',
+      msg: ['今夜は、本音がいちばんの魔法。', '直感で選んだものが正解。', 'ふだん話さない人と話すと吉。'] },
     oboro: { name: '朧月タイプ', en: 'Hazy Moon', catch: 'やさしさで、まわりを包みこむ聞き上手',
       text: 'あなたと話すと、なぜか安心する——そう思っている人がきっといます。人の気持ちに寄りそえる、あたたかい人。今夜は聞き役をお休みして、あなたの話をしてみて。',
       drink: 'ジャスミン茶', why: 'ふんわりやさしい香りで、ほっとひと息。', alc: 'ピーチウーロン',
-      item: 'ハンドクリーム', match: '夜明けタイプ', c1: '#f3e3f0', c2: '#a99bc9', shape: 'haze' },
+      item: 'ハンドクリーム', match: '夜明けタイプ', c1: '#f3e3f0', c2: '#a99bc9', shape: 'haze',
+      msg: ['今夜は、あなたが話す番。', 'あたたかい飲みものが、心をほどく。', 'やさしさは、ちゃんと伝わっている。'] },
     kinsei: { name: '金星タイプ', en: 'Venus', catch: '華やかで、おしゃれが好きな夜のヒロイン',
       text: '自分を素敵に見せるのが上手で、いつもどこか華やか。人の「いいところ」を見つけるのも得意です。今夜はちょっとだけ背のびして、大人の夜を楽しんで。',
       drink: 'スノーホワイト', why: '白くてやさしい、写真映えする1杯。', alc: 'アマレット・ジンジャー',
-      item: 'パールのピアス', match: '青い月タイプ', c1: '#ffe9b0', c2: '#d98ba3', shape: 'venus' }
+      item: 'パールのピアス', match: '青い月タイプ', c1: '#ffe9b0', c2: '#d98ba3', shape: 'venus',
+      msg: ['今夜の写真は、きっと盛れる。', 'ほめ言葉は、素直に受けとって。', 'いつもより少し背のびが吉。'] },
+    shingetsu: { name: '新月タイプ', en: 'New Moon', catch: 'まだ見えない可能性を、たくさん秘めた人',
+      text: '静かだけれど、心の中にはやりたいことがいっぱい。ゆっくり準備して、ここぞというときに力を出せる人です。今夜は、小さな「はじめて」をひとつ始めるのにぴったりの夜。',
+      drink: 'ノンアル梅酒ソーダ', why: '甘ずっぱくて、すっきり。新しい気分にぴったり。', alc: '梅酒',
+      item: '新しいノート', match: '天の川タイプ', c1: '#e8e0f5', c2: '#3a3360', shape: 'new',
+      msg: ['願いごとを1つ、スマホのメモに書いてみて。', '今夜決めたことは、叶いやすい。', 'はじめての場所に、いい出会いあり。'] },
+    niji: { name: '月虹タイプ', en: 'Moonbow', catch: '自分らしさを、いちばん大事にできる人',
+      text: '夜にかかる虹のように、めずらしくて特別な存在。人と同じじゃなくていい、と自然に思える自由な人です。今夜は好きなものを好きなだけ楽しんで。',
+      drink: 'レッド・ソンブレロ', why: 'あざやかな色で、気分も明るく。', alc: 'アップルラム',
+      item: 'カラフルなネイル', match: '月うさぎタイプ', c1: '#ffe0f0', c2: '#9fd4e8', shape: 'bow',
+      msg: ['「好き」に理由はいらない。', '今夜は、いつもと違う色を身につけて。', 'あなたの個性が、だれかの憧れ。'] },
+    usagi: { name: '月うさぎタイプ', en: 'Moon Rabbit', catch: '人なつっこくて、みんなに愛される癒やし系',
+      text: 'ころころ笑って、だれとでもすぐ仲よくなれる人。じつはちょっぴりさみしがり屋なところも魅力です。今夜は気の合う人と、のんびりおしゃべりを楽しんで。',
+      drink: 'プッシーキャット', why: 'フルーティーでかわいい、癒やしの1杯。', alc: 'カシスミルク',
+      item: 'ふわふわのポーチ', match: '月虹タイプ', c1: '#fff3e0', c2: '#f0b8c8', shape: 'rabbit',
+      msg: ['今夜は、だれかに甘えてもいい日。', 'おそろいのものが、ラッキーを呼ぶ。', '「会いたい」は、言葉にすると届く。'] },
+    amanogawa: { name: '天の川タイプ', en: 'Milky Way', catch: '出会いを大切にする、ロマンチスト',
+      text: '人とのつながりを大切にして、偶然の出会いにも意味を見つけられる人。あなたのまわりには、自然と人が集まります。今夜は、新しい出会いや再会にときめきがありそう。',
+      drink: 'バージン・ピニャコラーダ', why: 'まろやかで甘い、南国気分の1杯。', alc: 'ジントニック',
+      item: '星のチャーム', match: '新月タイプ', c1: '#f7f1ff', c2: '#7d6bb3', shape: 'milky',
+      msg: ['となりの席の人と、話がはずむ予感。', '思い出の場所に、またいい縁がある。', '今夜の出会いは、長いおつきあいに。'] }
   };
+  // 日によって変わる「今夜のラッキー」
+  var COLORS = [['くすみピンク', '#d9a0b0'], ['ラベンダー', '#b9a7d6'], ['ミルクティー', '#c9a687'], ['ミントグリーン', '#9fd1bb'], ['ミッドナイトブルー', '#4a5a9a'], ['シャンパンゴールド', '#d8be86'], ['ホワイト', '#f2ece6'], ['ボルドー', '#8e3b52']];
+  var TIMES = ['19:00〜20:00', '20:00〜21:00', '21:00〜22:00', '22:00〜23:00', '23:00〜24:00', '24:00〜1:00'];
   // ---------- 質問（各選択肢が、どのタイプに何点入るか） ----------
   var QS = [
     { q: '夜、ふと時間ができたら？', o: [
-      ['📖', '静かなカフェで、本や音楽にひたる', { mika: 2, oboro: 1 }],
-      ['📱', '友だちに「今から会える？」と連絡', { mangetsu: 2, kinsei: 1 }],
-      ['🚶‍♀️', '気になっていたお店に行ってみる', { nagare: 2, aotsuki: 1 }],
-      ['🍰', '甘いものでごほうびタイム', { hoshikuzu: 2, yoake: 1 }]] },
+      ['📖', '静かなカフェで、本や音楽にひたる', { mika: 2, shingetsu: 1 }],
+      ['📱', '友だちに「今から会える？」と連絡', { mangetsu: 2, usagi: 1 }],
+      ['🚶‍♀️', '気になっていたお店に行ってみる', { nagare: 2, niji: 1 }],
+      ['🍰', '甘いものでごほうびタイム', { hoshikuzu: 2, oboro: 1 }]] },
     { q: 'いちばん好きな夜空は？', o: [
       ['🌙', '細くてきれいな三日月', { mika: 2, aotsuki: 1 }],
-      ['🌕', 'まんまるで明るい満月', { mangetsu: 2, yoake: 1 }],
-      ['🌠', '一瞬だけ見える流れ星', { nagare: 2, hoshikuzu: 1 }],
-      ['✨', '星がいっぱいの夜空', { kinsei: 2, oboro: 1 }]] },
+      ['🌑', '月が見えない、しずかな夜', { shingetsu: 2, yoake: 1 }],
+      ['🌌', '天の川が見える、満天の星', { amanogawa: 2, nagare: 1 }],
+      ['✨', 'ひときわ光る一番星', { kinsei: 2, mangetsu: 1 }]] },
     { q: '友だちからよく言われるのは？', o: [
-      ['🤍', '「話しやすいね」「やさしいね」', { oboro: 2, mika: 1 }],
+      ['🤍', '「話しやすいね」「やさしいね」', { oboro: 2, amanogawa: 1 }],
       ['😆', '「一緒にいると楽しい！」', { mangetsu: 2, hoshikuzu: 1 }],
-      ['💫', '「センスいいよね」「不思議な人」', { aotsuki: 2, kinsei: 1 }],
-      ['💪', '「しっかりしてるね」「がんばり屋」', { yoake: 2, nagare: 1 }]] },
+      ['💫', '「センスいいよね」「不思議な人」', { aotsuki: 2, niji: 1 }],
+      ['💪', '「しっかりしてるね」「がんばり屋」', { yoake: 2, mika: 1 }]] },
     { q: '今の気分に近い色は？', o: [
-      ['🩷', 'くすみピンク', { hoshikuzu: 2, kinsei: 1 }],
-      ['💙', '夜みたいなブルー', { aotsuki: 2, mika: 1 }],
-      ['💛', 'あたたかいイエロー', { yoake: 2, mangetsu: 1 }],
-      ['💜', 'やわらかいラベンダー', { oboro: 2, nagare: 1 }]] },
+      ['🩷', 'くすみピンク', { hoshikuzu: 2, usagi: 1 }],
+      ['💙', '夜みたいなブルー', { aotsuki: 2, shingetsu: 1 }],
+      ['💛', 'あたたかいイエロー', { yoake: 2, kinsei: 1 }],
+      ['🌈', 'パステルの虹色', { niji: 2, hoshikuzu: 1 }]] },
     { q: '今夜、いちばん欲しいものは？', o: [
-      ['🛋️', 'ゆっくり休める時間', { mika: 1, oboro: 2 }],
-      ['🎤', '思いっきり笑える時間', { mangetsu: 1, nagare: 2 }],
-      ['💌', 'ときめくできごと', { kinsei: 2, hoshikuzu: 1 }],
-      ['🌱', '明日もがんばれる元気', { yoake: 2, aotsuki: 1 }]] }
+      ['🛋️', 'ゆっくり休める時間', { oboro: 2, yoake: 1 }],
+      ['🧸', 'だれかとのんびり話す時間', { usagi: 2, amanogawa: 1 }],
+      ['💌', 'ときめくできごと', { kinsei: 2, aotsuki: 1 }],
+      ['🌱', '何かを始めるきっかけ', { shingetsu: 2, nagare: 1 }]] },
+    { q: '夢の中で行ってみたいのは？', o: [
+      ['🗺️', '見たことのない街を冒険', { nagare: 2, kinsei: 1 }],
+      ['🍭', 'カラフルなお菓子の国', { niji: 2, mangetsu: 1 }],
+      ['☁️', 'ふかふかの雲の上でお昼寝', { usagi: 2, oboro: 1 }],
+      ['🔭', '星の見える丘で、大切な人と', { amanogawa: 2, mika: 1 }]] }
   ];
-  var ORDER = ['mika', 'mangetsu', 'nagare', 'hoshikuzu', 'yoake', 'aotsuki', 'oboro', 'kinsei'];
+  var ORDER = ['mika', 'mangetsu', 'nagare', 'hoshikuzu', 'yoake', 'aotsuki', 'oboro', 'kinsei', 'shingetsu', 'niji', 'usagi', 'amanogawa'];
 
   var $ = function (id) { return document.getElementById(id); };
-  var answers = [], qi = 0, resultKey = null;
+  var answers = [], qi = 0, resultKey = null, lucky = null;
 
   function show(id) {
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
@@ -241,17 +284,24 @@
       else { show('s-load'); setTimeout(showResult, 1500); }
     }, 220);
   }
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  // お店の営業日（朝5時までは前の日あつかい）
+  function nightKey() {
+    var d = new Date(Date.now() - 5 * 3600000);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
   function judge() {
     var sc = {};
     ORDER.forEach(function (k) { sc[k] = 0; });
     answers.forEach(function (a, i) { var w = QS[i].o[a][2]; for (var k in w) sc[k] += w[k]; });
-    // 同点のときは、最後の質問で選んだ答えを優先（同じ答えなら同じ結果になる）
-    var last = QS[QS.length - 1].o[answers[QS.length - 1]][2];
-    var best = ORDER[0];
-    ORDER.forEach(function (k) {
-      if (sc[k] > sc[best] || (sc[k] === sc[best] && (last[k] || 0) > (last[best] || 0))) best = k;
-    });
-    return best;
+    var top = Math.max.apply(null, ORDER.map(function (k) { return sc[k]; }));
+    var tied = ORDER.filter(function (k) { return sc[k] === top; });
+    // 同点のときは答えの組み合わせで決める（同じ答えなら、いつも同じタイプ）
+    return tied[hash(answers.join('')) % tied.length];
   }
   function showResult() {
     resultKey = judge();
@@ -265,6 +315,13 @@
     $('r-alc').textContent = t.alc;
     $('r-item').textContent = t.item;
     $('r-match').textContent = t.match;
+    // 今夜のラッキー（答えと日付で変わる）
+    var hv = hash(answers.join('') + '|' + nightKey() + '|' + resultKey);
+    lucky = { msg: t.msg[hv % t.msg.length], color: COLORS[(hv >>> 4) % COLORS.length], time: TIMES[(hv >>> 9) % TIMES.length], stars: 3 + ((hv >>> 13) % 3) };
+    $('r-msg').textContent = lucky.msg;
+    $('r-color').innerHTML = '<i style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12);background:' + lucky.color[1] + '"></i>' + lucky.color[0];
+    $('r-time').textContent = lucky.time;
+    $('r-stars').textContent = '★★★★★'.slice(0, lucky.stars) + '☆☆☆☆☆'.slice(0, 5 - lucky.stars);
     var mc = $('r-moon').getContext('2d');
     mc.clearRect(0, 0, 200, 200);
     drawMoon(mc, 100, 100, 70, t);
@@ -294,13 +351,41 @@
     } else if (t.shape === 'venus') {
       c.fillStyle = g; starPath(c, x, y, r, r * 0.3, 4); c.fill();
       c.globalAlpha = 0.8; starPath(c, x + r * 0.75, y - r * 0.7, r * 0.25, r * 0.08, 4); c.fill();
+    } else if (t.shape === 'new') {
+      c.shadowBlur = r * 0.25; c.fillStyle = t.c2; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill();
+      c.shadowBlur = 0; c.strokeStyle = t.c1; c.lineWidth = r * 0.06; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.stroke();
+      c.fillStyle = '#fff6d8'; starPath(c, x + r * 0.55, y - r * 0.6, r * 0.16, r * 0.06, 4); c.fill();
+    } else if (t.shape === 'bow') {
+      var cols = ['#f4a3b8', '#f7c98b', '#f3e69a', '#a8dcc0', '#9fc6ea', '#c3a8e3'];
+      c.shadowBlur = 0; c.lineCap = 'round'; c.lineWidth = r * 0.11;
+      cols.forEach(function (cl, i) { c.strokeStyle = cl; c.beginPath(); c.arc(x, y + r * 0.45, r * (1.05 - i * 0.12), Math.PI * 1.08, Math.PI * 1.92); c.stroke(); });
+      c.fillStyle = g; c.shadowColor = t.c1; c.shadowBlur = r * 0.3; c.beginPath(); c.arc(x, y + r * 0.1, r * 0.3, 0, 7); c.fill();
+    } else if (t.shape === 'rabbit') {
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill(); c.shadowBlur = 0;
+      c.fillStyle = '#fff'; c.strokeStyle = t.c2; c.lineWidth = r * 0.04;
+      [[-0.2, -0.05], [0.12, -0.08]].forEach(function (p, i) { c.beginPath(); c.ellipse(x + p[0] * r, y - r * 0.3 + p[1] * r, r * 0.1, r * 0.3, (i ? 0.25 : -0.25), 0, 7); c.fill(); c.stroke(); });
+      c.beginPath(); c.ellipse(x - r * 0.04, y + r * 0.15, r * 0.32, r * 0.26, 0, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#5a3a4a'; c.beginPath(); c.arc(x - r * 0.15, y + r * 0.1, r * 0.035, 0, 7); c.arc(x + r * 0.08, y + r * 0.1, r * 0.035, 0, 7); c.fill();
+      c.fillStyle = t.c2; c.beginPath(); c.arc(x - r * 0.24, y + r * 0.2, r * 0.05, 0, 7); c.arc(x + r * 0.17, y + r * 0.2, r * 0.05, 0, 7); c.fill();
+    } else if (t.shape === 'milky') {
+      c.shadowBlur = 0;
+      for (var m = 0; m < 70; m++) { var u = (m / 70) * 2 - 1, w = Math.sin(m * 12.9898) * 0.5; c.globalAlpha = 0.35 + 0.6 * Math.abs(Math.sin(m * 7.1)); c.fillStyle = m % 3 ? '#fff' : t.c2; c.beginPath(); c.arc(x + u * r, y - u * r * 0.55 + w * r * 0.35, r * (0.02 + 0.03 * Math.abs(Math.sin(m))), 0, 7); c.fill(); }
+      c.globalAlpha = 1; c.fillStyle = g; c.shadowColor = t.c1; c.shadowBlur = r * 0.4; c.beginPath(); c.arc(x + r * 0.55, y - r * 0.55, r * 0.26, 0, 7); c.fill();
+    } else if (t.shape === 'crescent') {
+      // 欠けた部分は別のキャンバスで切り抜いてから重ねる（背景を黒く抜かないため）
+      var tmp = document.createElement('canvas'), sz = Math.ceil(r * 2);
+      tmp.width = tmp.height = sz;
+      var tc = tmp.getContext('2d'), cx = sz / 2;
+      var g2 = tc.createRadialGradient(cx - r * 0.3, cx - r * 0.35, r * 0.1, cx, cx, r);
+      g2.addColorStop(0, '#fffdf3'); g2.addColorStop(1, t.c1);
+      tc.fillStyle = g2; tc.beginPath(); tc.arc(cx, cx, r * 0.8, 0, 7); tc.fill();
+      tc.globalCompositeOperation = 'destination-out';
+      tc.beginPath(); tc.arc(cx + r * 0.38, cx - r * 0.22, r * 0.7, 0, 7); tc.fill();
+      c.drawImage(tmp, x - cx, y - cx);
     } else {
       c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill();
       c.shadowBlur = 0;
-      if (t.shape === 'crescent') {
-        c.globalCompositeOperation = 'destination-out';
-        c.beginPath(); c.arc(x + r * 0.38, y - r * 0.22, r * 0.7, 0, 7); c.fill();
-        c.globalCompositeOperation = 'source-over';
+      if (t.shape === "none") {
       } else if (t.shape === 'haze') {
         c.fillStyle = 'rgba(255,255,255,.55)';
         [[-0.2, 0.2, 1.1], [0.3, 0.5, 0.9]].forEach(function (p) { c.beginPath(); c.ellipse(x + p[0] * r, y + p[1] * r, r * p[2], r * 0.16, 0, 0, 7); c.fill(); });
@@ -343,9 +428,9 @@
     c.textAlign = 'center';
     c.fillStyle = '#f3e6ee'; c.font = 'italic 44px "Playfair Display",serif';
     c.fillText("Tonight's Drink Fortune", W / 2, 150);
-    drawMoon(c, W / 2, 400, 170, t);
+    drawMoon(c, W / 2, 375, 160, t);
     // カード
-    var x0 = 90, y0 = 680, cw = W - 180, ch = 940;
+    var x0 = 70, y0 = 590, cw = W - 140, ch = 1140;
     c.fillStyle = 'rgba(255,247,240,.96)';
     c.beginPath(); c.moveTo(x0 + 50, y0); c.arcTo(x0 + cw, y0, x0 + cw, y0 + ch, 50); c.arcTo(x0 + cw, y0 + ch, x0, y0 + ch, 50); c.arcTo(x0, y0 + ch, x0, y0, 50); c.arcTo(x0, y0, x0 + cw, y0, 50); c.fill();
     c.fillStyle = '#8a7383'; c.font = '500 40px ' + F; c.fillText('今夜のあなたは', W / 2, y0 + 100);
@@ -357,12 +442,19 @@
     var dg = c.createLinearGradient(x0 + 60, 0, x0 + cw - 60, 0); dg.addColorStop(0, '#fdeef3'); dg.addColorStop(1, '#f1eafa');
     c.fillStyle = dg; c.fillRect(x0 + 60, dy, cw - 120, 330);
     c.fillStyle = '#c9768f'; c.font = '700 32px ' + F; c.fillText('今夜のあなたの1杯', W / 2, dy + 70);
-    c.fillStyle = '#4a3442'; c.font = '700 76px ' + F; c.fillText(t.drink, W / 2, dy + 170);
+    c.fillStyle = '#4a3442';
+    var fs = 76; c.font = '700 ' + fs + 'px ' + F;
+    while (c.measureText(t.drink).width > cw - 180 && fs > 40) { fs -= 4; c.font = '700 ' + fs + 'px ' + F; }
+    c.fillText(t.drink, W / 2, dy + 170);
     c.fillStyle = '#8a7383'; c.font = '500 34px ' + F; c.fillText('お酒の気分なら ' + t.alc, W / 2, dy + 250);
     c.font = '500 26px ' + F; c.fillText('※お酒は20歳になってから', W / 2, dy + 300);
     c.fillStyle = '#4a3442'; c.font = '500 36px ' + F;
-    c.fillText('ラッキーアイテム：' + t.item, W / 2, dy + 410);
-    c.fillText('相性のいいタイプ：' + t.match, W / 2, dy + 470);
+    c.fillStyle = '#c9768f'; c.font = '700 30px ' + F; c.fillText('今夜のひとこと', W / 2, dy + 400);
+    c.fillStyle = '#4a3442'; c.font = '700 40px ' + F;
+    var my = wrapText(c, lucky.msg, W / 2, dy + 460, cw - 140, 56);
+    c.font = '500 33px ' + F; c.fillStyle = '#6a5462';
+    c.fillText('カラー：' + lucky.color[0] + ' ／ 時間：' + lucky.time, W / 2, my + 30);
+    c.fillText('アイテム：' + t.item + ' ／ 相性：' + t.match, W / 2, my + 85);
     // お店
     c.fillStyle = '#fff'; c.font = 'italic 56px "Playfair Display",serif'; c.fillText('Café & Bar Sereness', W / 2, 1800);
     c.font = '500 34px ' + F; c.fillStyle = '#fbe9ef'; c.fillText('秋田・川反の夜カフェ ｜ 夜カフェ占いはプロフィールから', W / 2, 1860);
