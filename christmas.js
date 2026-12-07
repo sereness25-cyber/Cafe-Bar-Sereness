@@ -31,6 +31,7 @@
     + '.xm-days li:first-child{border-top:none}'
     + '.xm-days li span:first-child{color:var(--xm-gold);font-weight:700;white-space:nowrap}'
     + '.xm-days li.off span:last-child{color:#F2A7A0}'
+    + '.xm-btn2{display:block;text-align:center;padding:12px;margin-bottom:10px;border-radius:999px;border:1px solid #D8B46A;color:#F3DDA8;text-decoration:none;font-weight:700}'
     + '.xm-btn{display:block;text-align:center;padding:13px;border-radius:999px;background:linear-gradient(90deg,#B3262E,#8E1C24);color:#FFF6E8;text-decoration:none;font-weight:700;letter-spacing:.05em;box-shadow:0 6px 14px rgba(140,20,30,.35)}'
     + '.xm-corner{position:absolute;top:10px;right:12px;z-index:2;font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}'
     + '@media (min-width:768px){.xm-inner{display:grid;grid-template-columns:1.1fr 1fr}.xm-hero{height:auto;min-height:100%}}';
@@ -66,6 +67,7 @@
       + '<li><span>12/24（木）</span><span>19:00〜1:00</span></li>'
       + '<li><span>12/25（金）</span><span>19:00〜3:00</span></li>'
       + '</ul>'
+      + (cfg.party ? '<a class="xm-btn2" href="' + cfg.party + '">🥂 忘年会・二次会のご案内 ›</a>' : '')
       + '<a class="xm-btn" href="' + RES + '">クリスマス・忘年会のご予約</a>'
       + '</div></div></div>';
     var after = cfg.after && document.querySelector(cfg.after);
