@@ -5,7 +5,7 @@ B = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/"
 pages = [("", "1.0", "daily"), ("menu.html", "0.9", "weekly"), ("menu_food.html", "0.8", "weekly"),
          ("menu_cafe.html", "0.8", "weekly"), ("menu_drink.html", "0.8", "weekly"),
          ("menu_drink_premium.html", "0.8", "weekly"), ("events.html", "0.8", "daily"),
-         ("reserve.html", "0.7", "monthly"), ("article_list.html?type=news", "0.6", "weekly"),
+         ("reserve.html", "0.7", "monthly"), ("party.html", "0.7", "monthly"), ("article_list.html?type=news", "0.6", "weekly"),
          ("article_list.html?type=blog", "0.6", "weekly")]
 d = json.load(open("data.json", encoding="utf-8"))
 urls = [(B + p, None, pr, fq) for p, pr, fq in pages]
