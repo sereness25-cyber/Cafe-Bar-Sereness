@@ -390,7 +390,7 @@ function popHtml() {
         <tr><td>男性</td><td class="p">90分 2,650円</td></tr>
         <tr><td>女性</td><td class="p">時間無制限 1,100円</td></tr>
       </table>
-      <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲームも、自由にどうぞ</p>${FOOT()}`;
+      <p class="note">※男性の延長は30分ごと550円<br>※お酒は単品でもご注文いただけます<br>カラオケ・ボードゲーム・レトロゲームも、自由にどうぞ</p>${FOOT()}`;
   }
   if (k === "tableqr" && d.tent) {
     return `<div class="bigqr">${qrSvg(TABLE_URL)}</div><div class="tf-tx"><div class="season-en">Menu</div><div class="season-ttl">${esc(d.ttl)}</div><div class="season-body">📱 ${esc(d.sub)}</div><div class="mnote">${esc(d.note)}</div><div class="shopname">Café &amp; Bar Sereness</div></div>`;
