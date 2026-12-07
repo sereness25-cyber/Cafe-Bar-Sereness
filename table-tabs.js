@@ -77,5 +77,54 @@
       apply(p);
     });
   }
-  if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
+  // 左右にスワイプしても、となりのタブに切りかえられるようにする
+  function swipe() {
+    var sx = 0, sy = 0, st = 0, ok = false;
+    function blocked(el) {
+      for (; el && el !== document.body; el = el.parentElement) {
+        if (el.classList && (el.classList.contains("tt-nav") || el.classList.contains("tt-zoom"))) return true;
+        var cs = getComputedStyle(el);
+        if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return true;
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+      }
+      return false;
+    }
+    function tabs() {
+      return [].slice.call(document.querySelectorAll(".tt-nav a")).filter(function (a) { return a.style.display !== "none"; });
+    }
+    document.addEventListener("touchstart", function (e) {
+      ok = e.touches.length === 1 && !document.querySelector(".tt-zoom") && !blocked(e.target);
+      if (!ok) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!ok) return; ok = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      var list = tabs(), i = list.indexOf(document.querySelector(".tt-nav a.on"));
+      if (i < 0) return;
+      var next = list[i + (dx < 0 ? 1 : -1)];
+      if (!next) return;
+      // 少しだけ横にすべらせてから移る
+      document.body.style.transition = "transform .18s ease, opacity .18s ease";
+      document.body.style.transform = "translateX(" + (dx < 0 ? -40 : 40) + "px)";
+      document.body.style.opacity = ".4";
+      setTimeout(function () { location.href = next.href; }, 120);
+    }, { passive: true });
+    // 戻るボタンで戻ったとき、すべらせた見た目を元にもどす
+    addEventListener("pageshow", function () { document.body.style.transform = ""; document.body.style.opacity = ""; });
+    // はじめての人に、1回だけ教える
+    try {
+      if (!localStorage.getItem("srSwipeHint")) {
+        localStorage.setItem("srSwipeHint", "1");
+        var h = document.createElement("div");
+        h.textContent = "← 左右にスワイプでも切りかえられます →";
+        h.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:rgba(62,42,32,.92);color:#FFF7EE;padding:10px 16px;border-radius:999px;font:13px 'Hiragino Sans','Noto Sans JP',sans-serif;white-space:nowrap;transition:opacity .4s;pointer-events:none";
+        document.body.appendChild(h);
+        setTimeout(function () { h.style.opacity = "0"; }, 3200);
+        setTimeout(function () { h.remove(); }, 3700);
+      }
+    } catch (e) {}
+  }
+  if (document.body) { build(); swipe(); } else document.addEventListener("DOMContentLoaded", function () { build(); swipe(); });
 })();
