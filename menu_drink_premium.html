@@ -66,7 +66,10 @@
             .price { font-size: 14px; }
             .desc { font-size: 10px; margin-top: 1px; }
         }
-        /* メニュー画像 */
+        /* 単品ドリンクはプラン共通のお知らせ（2列のときも横いっぱいに） */
+        .plan-note { grid-column: 1 / -1; margin: 0 0 14px; padding: 9px 12px; border: 1px solid rgba(122, 74, 46, 0.35); border-radius: 10px; background: rgba(255, 248, 236, 0.85); color: #5a3520; font-size: 14px; text-align: center; line-height: 1.6; }
+        .plan-note b { color: #8a4b22; }
+                /* メニュー画像 */
         .item.has-img { display: flex; align-items: center; gap: 10px; }
         .item-img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; flex: 0 0 56px; }
         .item-body { flex: 1; min-width: 0; }
@@ -144,6 +147,7 @@
                 container.innerHTML = "<div style='text-align:center; grid-column: 1 / -1; color:#999; font-size:14px; padding:40px;'>現在単品メニューは準備中です。</div>";
             } else {
                 container.innerHTML = `
+                    <p class="plan-note">🍹 単品ドリンクは<br><b>どのプランでもご注文いただけます</b></p>
                     <div>${col1Html}</div>
                     <div>${col2Html}</div>
                 `;
