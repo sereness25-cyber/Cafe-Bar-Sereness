@@ -65,7 +65,10 @@
             .price { font-size: 14px; }
             .desc { font-size: 10px; margin-top: 1px; }
         }
-        /* メニュー画像 */
+        /* Cafe Planでもお酒を単品で頼めることのお知らせ */
+        .plan-note { margin: 0 0 14px; padding: 9px 12px; border: 1px solid rgba(122, 74, 46, 0.35); border-radius: 10px; background: rgba(255, 248, 236, 0.85); color: #5a3520; font-size: 14px; text-align: center; line-height: 1.6; }
+        .plan-note b { color: #8a4b22; }
+                /* メニュー画像 */
         .item.has-img { display: flex; align-items: center; gap: 10px; }
         .item-img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; flex: 0 0 56px; }
         .item-body { flex: 1; min-width: 0; }
@@ -125,7 +128,7 @@
             // ▼ Cafeプランなのでアルコール類を除外し、左右に振り分け ▼
             let col1Html = renderSection('コーヒー', drinks.filter(i => i.category === 'コーヒー')) +
                            renderSection('飲み放題（ノンアルコール）', drinks.filter(i => i.category === '飲み放題（ノンアルコール）' || i.category === '飲み放題（ソフトドリンク）' || i.category === '飲み放題')) +
-                           renderSection('アルコール', drinks.filter(i => i.category === 'アルコール'));   // カテゴリ「アルコール」は飲み放題の次に
+                           renderSection('アルコール（単品）', drinks.filter(i => i.category === 'アルコール'));   // カテゴリ「アルコール」は飲み放題の次に
                            
             let col2Html = renderSection('ノンアルコール', drinks.filter(i => i.category === 'ノンアルコール' || i.category === 'ソフトドリンク')) + 
                            renderSection('スムージー', drinks.filter(i => i.category === 'スムージー')) + 
@@ -141,6 +144,7 @@
                 container.innerHTML = "<div style='text-align:center; width: 100%; color:#999; font-size:16px; padding:40px;'>現在Cafe Planメニューは準備中です。<br>（管理画面のジャンルから「ドリンク（Cafe Plan）」を選んで追加してください）</div>";
             } else {
                 container.innerHTML = `
+                    <p class="plan-note">🍸 お酒も<b>単品でご注文いただけます</b></p>
                     <div class="menu-columns">
                         <div class="menu-col">${col1Html}</div>
                         <div class="menu-col">${col2Html}</div>
