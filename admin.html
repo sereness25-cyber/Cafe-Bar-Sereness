@@ -178,6 +178,12 @@
     .sold-btn-anchor{}
     .pick-card { background:#FFF8EC; border:1px solid #E8D2A8; border-radius:10px; padding:12px; margin-bottom:16px; }
     .pick-card b { color:#8C6A2A; }
+    .pick-card > summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .pick-card > summary::-webkit-details-marker { display:none; }
+    .pick-card > summary::after { content:"▼"; font-size:.75em; color:#A68B5B; }
+    .pick-card[open] > summary::after { content:"▲"; }
+    .pick-state { margin-left:auto; font-size:.75em; font-weight:bold; padding:2px 8px; border-radius:999px; background:#eee; color:#888; }
+    .pick-state.on { background:#2f7d6d; color:#fff; }
     .pick-hint { font-size:12px; color:#888; margin:4px 0 0; line-height:1.6; }
     .pick-img { display:block; max-width:220px; width:100%; border-radius:8px; margin-top:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .pick-ck { display:flex !important; align-items:center; gap:6px; font-size:13px; margin-top:8px !important; } .pick-ck input { width:auto !important; margin:0 !important; }
@@ -267,14 +273,14 @@
         </div>
 
         <div id="menu-section" style="display: none;">
-            <div class="pick-card">
-                <b>📣 今日のおすすめ（店内メニューの「おすすめ」タブ）</b>
-                <p class="pick-hint">テーブルのQRで開くと、最初に「おすすめ」タブでPOPの画像を画面いっぱいに出します。画像がないときは、タブも出ません。「POPづくり」で「画像にする」→「今日のおすすめにする」でも入れられます。</p>
+            <details class="pick-card" id="pickBox">
+                <summary><b>📣 今日のおすすめ（店内QR用）</b><span id="pickState" class="pick-state">なし</span></summary>
+                <p class="pick-hint">テーブルのQRで開くと、最初にこの画像を画面いっぱいに出します。「POP・印刷」の「画像にする」→「今日のおすすめにする」でも入れられます。</p>
                 <div id="pickNow"></div>
                 <input type="file" id="pickFile" accept="image/*" style="border:none; padding:0; margin-top:8px;">
                 <label class="pick-ck"><input type="checkbox" id="pickToday" checked> 今日だけ出す（明日の朝5時に自動で消える）</label>
                 <div style="display:flex; gap:8px; margin-top:8px;"><button type="button" class="pick-btn" onclick="savePick()">この画像を出す</button><button type="button" class="pick-btn sub" id="pickDel" onclick="deletePick()">今出ているものを消す</button></div>
-            </div>
+            </details>
             <input type="hidden" id="oldMenuName">
             <input type="hidden" id="oldMenuTimeMode">
             
@@ -341,11 +347,7 @@
         </div>
 
         <div id="calendar-section" style="display: none;">
-            <div style="background: #eef8f8; padding: 15px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #bce8f1; font-size: 0.9em; line-height: 1.6;">
-                💡 <strong>操作方法：</strong><br>
-                下のカレンダーの「空白の日付」をタップすると新規追加、<br>
-                「登録済みの予定(色のついたバッジ)」をタップすると編集・コピー・削除ができます。
-            </div>
+            <p style="font-size:0.8em; color:#888; margin:0 0 10px;">💡 空いている日を押すと追加、色のついた予定を押すと編集・コピー・削除。</p>
 
             <button type="button" class="btn-bulk" id="bulk-toggle" onclick="toggleBulk()">📅 1か月分をまとめて登録する</button>
             <div id="bulk-panel" hidden>
@@ -550,6 +552,7 @@
         const live = p && !(u && new Date() > new Date(u[1]));
         box.innerHTML = live && p.image ? `<img src="${String(p.image).replace(/sz=w\d+/, 'sz=w600')}" alt="" class="pick-img"><p class="pick-hint">${u ? new Date(u[1]).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric' }) + 'まで表示' : '消すまで表示'}</p>` : '<p class="pick-hint" style="margin:6px 0 0">今は出ていません。</p>';
         document.getElementById('pickDel').style.display = p ? '' : 'none';
+        const st = document.getElementById('pickState'); if (st) { const on = !!(live && p.image); st.textContent = on ? '表示中' : 'なし'; st.classList.toggle('on', on); }
     }
     function savePick() {
         const f = document.getElementById('pickFile').files[0]; if (!f) return alert('画像を選んでください');
