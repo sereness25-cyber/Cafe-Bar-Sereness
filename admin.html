@@ -675,12 +675,38 @@
         sendDataAsync({ type: "article_delete", title: title });
     }
 
+    // カテゴリは、選んだジャンルに合うものだけ出す（「ほかのカテゴリも出す」で全部）
+    const CAT_FOR = {
+        drink: ['飲み放題（アルコール）', '飲み放題（ノンアルコール）', '飲み放題'],
+        cafe: ['アルコール', 'ノンアルコール', 'コーヒー', 'スペシャルドリンク', '飲み放題'],
+        premium: ['スムージー', 'アルコール', 'コーヒー', 'ノンアルコール', 'スペシャルドリンク', '缶', '単品'],
+        food: ['ホットサンド', 'フード', 'おつまみ', '1日数量限定', '期間限定'],
+        sweets: ['スイーツ', 'フルーツサンド', 'デザート', 'アイス', '1日数量限定', '期間限定'],
+        nightcafe: ['コーヒー', 'ノンアルコール', 'スペシャルドリンク', 'スイーツ', 'フード', '期間限定']
+    };
+    let ALL_CATS = null;
+    function fitCats(keep, showAll) {
+        const sel = document.getElementById('menuCategory');
+        if (!ALL_CATS) ALL_CATS = [...sel.options].filter(o => o.value && !o.disabled).map(o => [o.value, o.textContent]);
+        const tm = document.getElementById('timeMode').value, want = CAT_FOR[tm];
+        const cur = keep !== undefined ? keep : sel.value;
+        let list = (!want || showAll) ? ALL_CATS : ALL_CATS.filter(([v]) => want.includes(v)).sort((a, b) => want.indexOf(a[0]) - want.indexOf(b[0]));
+        if (keep !== undefined && cur && !list.some(([v]) => v === cur) && ALL_CATS.some(([v]) => v === cur)) list = list.concat(ALL_CATS.filter(([v]) => v === cur));
+        const esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        sel.innerHTML = list.map(([v, t]) => '<option value="' + esc2(v) + '">' + esc2(t) + '</option>').join('') + (list.length < ALL_CATS.length ? '<option value="__all">…ほかのカテゴリも出す</option>' : '');
+        sel.value = list.some(([v]) => v === cur) ? cur : list[0][0];
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('timeMode').addEventListener('change', () => fitCats());
+        document.getElementById('menuCategory').addEventListener('change', e => { if (e.target.value === '__all') { fitCats(undefined, true); e.target.value = ALL_CATS[0][0]; e.target.focus(); } });
+        fitCats();
+    });
     function resetMenuForm() {
         setEditBanner("");
         copiedImage = null; copiedImageBlob = null;
         const ch = document.getElementById('copyImageNote'); if (ch) ch.remove();
         document.getElementById('timeMode').value = "drink";
-        document.getElementById('menuCategory').value = "アルコール";
+        fitCats();
         document.getElementById('menuName').value = "";
         document.getElementById('menuPrice').value = "";
         document.getElementById('menuDesc').value = "";
@@ -867,7 +893,7 @@
         resetMenuForm();
         setEditBanner(`📋「${m.name}」をコピーして新しく追加します。ジャンル・カテゴリを選び直して保存してください`);
         document.getElementById('timeMode').value = m.timeMode;
-        document.getElementById('menuCategory').value = m.category;
+        fitCats(m.category); document.getElementById('menuCategory').value = m.category;
         document.getElementById('menuName').value = m.name;
         document.getElementById('menuPrice').value = m.price || "";
         document.getElementById('menuDesc').value = m.description || "";
@@ -893,7 +919,7 @@
         const m = allData.menu[index];
         setEditBanner(`✏️「${m.name}」を編集中`);
         document.getElementById('timeMode').value = m.timeMode;
-        document.getElementById('menuCategory').value = m.category;
+        fitCats(m.category); document.getElementById('menuCategory').value = m.category;
         document.getElementById('menuName').value = m.name;
         document.getElementById('menuPrice').value = m.price;
         document.getElementById('menuDesc').value = m.description || "";

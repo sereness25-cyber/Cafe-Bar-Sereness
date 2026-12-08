@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261208-compact">
+<meta name="tool-version" content="20261208-tabs">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -77,6 +77,9 @@
   .nowTopic { max-width:760px; margin:8px auto 0; padding:0 16px; font-size:12.5px; color:var(--muted); }
   .nowTopic b { color:var(--accent); }
   .tab-off { display:none !important; }
+  .txtSeg { display:flex; gap:6px; margin:0 0 10px; padding:4px; background:#fff; border:1px solid var(--line); border-radius:999px; }
+  .txtSeg button { flex:1; padding:8px 4px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .txtSeg button.on { background:var(--gold); color:#fff; }
   section.out { padding-top:4px; }
   section.out .block { margin-bottom:6px; }
   .goRow { margin-top:12px; }
@@ -289,9 +292,7 @@
 <nav class="tabs" id="tabs">
   <button type="button" data-tab="sched">配信</button>
   <button type="button" data-tab="topic">話題</button>
-  <button type="button" data-tab="blog">ブログ</button>
-  <button type="button" data-tab="gbp">Google</button>
-  <button type="button" data-tab="ig">インスタ</button>
+  <button type="button" data-tab="txt">文章</button>
   <button type="button" data-tab="img">画像</button>
   <button type="button" data-tab="rec">記録</button>
 </nav>
@@ -348,6 +349,9 @@
     </div>
   </section>
 
+  <nav class="txtSeg" id="txtSeg" aria-label="文章の種類">
+    <button type="button" data-t="ig">インスタ</button><button type="button" data-t="blog">ブログ</button><button type="button" data-t="gbp">Google</button>
+  </nav>
   <section class="out">
     <div class="block" data-tab="blog">
       <h3><span class="dot" style="background:#A0652B"></span>ブログ（ホームページ）</h3>
@@ -955,15 +959,24 @@ loadSiteData(GAS_URL, d => {
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
   const KEY = "postTool_tab";
+  const TXT = ["ig", "blog", "gbp"];
+  let lastTxt = "ig"; try { lastTxt = localStorage.getItem("postTool_txt") || "ig"; } catch (e) {}
   function show(t) {
+    if (t === "txt") t = lastTxt;
+    const isTxt = TXT.includes(t);
+    if (isTxt) { lastTxt = t; try { localStorage.setItem("postTool_txt", t); } catch (e) {} }
     document.querySelectorAll("main [data-tab]").forEach(el => el.classList.toggle("tab-off", el.dataset.tab !== t));
-    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === (isTxt ? "txt" : t)));
+    document.querySelectorAll("#txtSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    document.getElementById("txtSeg").classList.toggle("tab-off", !isTxt);
     const out = document.querySelector("section.out");
-    if (out) out.classList.toggle("tab-off", !["blog", "gbp", "ig"].includes(t));
+    if (out) out.classList.toggle("tab-off", !isTxt);
     try { localStorage.setItem(KEY, t); } catch (e) {}
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+  document.querySelectorAll("#txtSeg button").forEach(b => b.addEventListener("click", () => show(b.dataset.t)));
+  window.ptShowTab = show;
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
   // 話題・切り口の表示（どのタブでも上に出す）
   const _r = render;
@@ -983,7 +996,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory", "igSticker"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
-<script src="post-tool-schedule.js?v=20261208c"></script>
+<script src="post-tool-schedule.js?v=20261208d"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
 <script src="post-tool-stickers.js?v=20261208"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>

@@ -281,7 +281,7 @@
         if (typeof current !== "undefined" && (x.topic || x.text)) {
           if (x.topic) { current = x.topic; if (typeof angleShift !== "undefined") angleShift = 0; window.render(); }
           const go = x.ch === "blog" ? "blog" : x.ch === "gbp" ? "gbp" : (x.ch === "igp" || x.ch === "reel" || x.ch === "story") ? "ig" : "topic";
-          const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click();
+          if (window.ptShowTab) window.ptShowTab(go); else { const btn = document.querySelector('#tabs button[data-tab="' + go + '"]'); if (btn) btn.click(); }
           if (go === "ig") { const pane = x.ch === "reel" ? "igReel" : x.ch === "story" ? "igStory" : "igPost"; const pb = document.querySelector('#igSeg button[data-pane="' + pane + '"]'); if (pb) pb.click(); }
           if (go === "gbp") { const pb = document.querySelector('#gbpSeg button[data-pane="gbpPostPane"]'); if (pb) pb.click(); }
           // 決めた文がある予定は、その文をそのまま入れる
