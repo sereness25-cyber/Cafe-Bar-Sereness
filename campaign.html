@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>キャンペーン｜秋田 川反のCafé &amp; Bar Sereness</title>
-<meta name="description" content="秋田市川反の夜カフェ Café &amp; Bar Sereness の、いま開催中のキャンペーン・お得な情報です。">
+<title>イベント・キャンペーン｜秋田 川反のCafé &amp; Bar Sereness</title>
+<meta name="description" content="秋田市川反の夜カフェ Café &amp; Bar Sereness の、イベントとキャンペーンのお知らせです。">
 <link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/campaign.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Café &amp; Bar Sereness">
-<meta property="og:title" content="キャンペーン｜Café &amp; Bar Sereness">
-<meta property="og:description" content="いま開催中のキャンペーン・お得な情報">
+<meta property="og:title" content="イベント・キャンペーン｜Café &amp; Bar Sereness">
+<meta property="og:description" content="セレネスのイベントとキャンペーンのお知らせ">
 <meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/xmas/candles.webp">
 <meta property="og:locale" content="ja_JP">
 <meta name="theme-color" content="#2A1A14">
@@ -36,7 +36,7 @@ document.documentElement.classList.add("js");
   .head::before, .head::after { content:"✦"; position:absolute; color:rgba(227,198,142,.35); font-size:22px; }
   .head::before { left:12%; top:26%; } .head::after { right:14%; bottom:22%; font-size:16px; }
   .head .en { font-family:var(--en); font-style:italic; color:var(--gold2); font-size:15px; letter-spacing:.06em; }
-  .head h1 { font-family:var(--serif); font-weight:700; font-size:clamp(26px,7.2vw,36px); letter-spacing:.12em; margin:4px 0 8px; }
+  .head h1 { font-family:var(--serif); font-weight:700; font-size:clamp(24px,6.6vw,34px); letter-spacing:.08em; margin:4px 0 8px; }
   .head p { margin:0; font-size:13.5px; color:rgba(255,246,232,.82); }
 
   main { max-width:720px; margin:0 auto; padding:0 18px 130px; }
@@ -64,6 +64,21 @@ document.documentElement.classList.add("js");
   .cp li { padding-left:18px; position:relative; }
   .cp li::before { content:"✓"; position:absolute; left:0; color:var(--gold); font-weight:800; }
   .cp .go { display:flex; align-items:center; justify-content:center; gap:4px; text-decoration:none; font-weight:700; font-size:15px; padding:13px; border-radius:999px; background:linear-gradient(135deg,#C1323A,#8E1C24); color:#FFF6E8; box-shadow:0 6px 18px rgba(142,28,36,.25); }
+  /* イベント */
+  .ev { display:flex; gap:14px; align-items:stretch; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px; text-decoration:none; box-shadow:0 8px 22px rgba(90,60,30,.07); }
+  .ev .dt { flex:none; width:64px; border-radius:12px; background:var(--dark); color:#FFF6E8; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; padding:8px 0; }
+  .ev .dt small { font-size:11px; color:var(--gold2); }
+  .ev .dt b { font-family:var(--en); font-size:26px; font-weight:500; }
+  .ev .dt i { font-style:normal; font-size:11.5px; }
+  .ev .dt i.sun { color:#F1A1A1; } .ev .dt i.sat { color:#A9C6EA; }
+  .ev .tx { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; }
+  .ev .cat { font-size:11.5px; font-weight:700; color:var(--red); }
+  .ev h2 { font-family:var(--serif); font-weight:700; font-size:16px; line-height:1.5; margin:1px 0 3px; }
+  .ev .meta { font-size:12.5px; color:var(--muted); line-height:1.6; }
+  .ev .im { flex:none; width:84px; border-radius:12px; overflow:hidden; background:#efe6da; }
+  .ev .im img { width:100%; height:100%; object-fit:cover; }
+  .ev-more { display:block; text-align:center; margin-top:4px; font-size:13.5px; font-weight:700; color:var(--red); text-decoration:none; padding:10px; }
+  .list .soon-h { font-family:var(--serif); font-size:15px; font-weight:700; color:var(--muted); margin:10px 0 -4px; text-align:center; letter-spacing:.08em; }
   .empty { text-align:center; color:var(--muted); font-size:14px; padding:40px 10px; background:#fff; border:1px dashed var(--line); border-radius:18px; }
   .empty a { color:var(--red); font-weight:700; }
 
@@ -87,27 +102,27 @@ document.documentElement.classList.add("js");
   .js .rv { opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease; }
   .js .rv.in { opacity:1; transform:none; }
   @media (prefers-reduced-motion: reduce) { .js .rv { opacity:1; transform:none; transition:none; } }
-  @media (min-width:640px) { .list { grid-template-columns:1fr 1fr; } }
+  @media (min-width:640px) { .list:not(.evlist) { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
 <body>
 <div class="top"><a href="index.html">Café &amp; Bar Sereness</a><a class="back" href="index.html">トップへ</a></div>
 
 <header class="head">
-  <div class="en">Campaign</div>
-  <h1>キャンペーン</h1>
-  <p>いま開催中の、お得なお知らせです。</p>
+  <div class="en">Events &amp; Campaign</div>
+  <h1>イベント・キャンペーン</h1>
+  <p>セレネスの、楽しい夜とお得なお知らせ。</p>
 </header>
 
 <main>
   <div class="tabs" id="tabs">
-    <button type="button" data-f="now" class="on">開催中<span class="n" id="nNow">0</span></button>
-    <button type="button" data-f="soon">まもなく<span class="n" id="nSoon">0</span></button>
+    <button type="button" data-f="ev" class="on">イベント<span class="n" id="nEv">0</span></button>
+    <button type="button" data-f="cp">キャンペーン<span class="n" id="nCp">0</span></button>
   </div>
   <div class="list" id="list"></div>
 
   <div class="follow">
-    <b>最新のキャンペーンを見逃さない</b>
+    <b>最新のお知らせを見逃さない</b>
     <span>Instagram と LINE で、いちばん早くお知らせします</span>
     <div class="two"><a class="ig" href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a><a class="ln" href="https://lin.ee/5yuGMRS">LINE 友だち追加</a></div>
   </div>
@@ -126,42 +141,44 @@ document.documentElement.classList.add("js");
 </nav>
 
 <script src="site-data.js?v=6"></script>
+<script src="events-config.js"></script>
+<script src="events-common.js"></script>
 <script>
 (function () {
-  /* キャンペーンは、管理画面の「キャンペーン」タブで追加・編集・削除する。
-     メニューの表に、ジャンル「campaign」の行として保存されている（説明欄に期間などが入っている） */
+  /* キャンペーン：管理画面のメニュー「🎁 キャンペーン」で追加・編集・削除（メニューの表に、ジャンル「campaign」として保存）
+     イベント：管理画面のメニュー「🎉 イベント」で登録したもの。くわしくは events.html で見る・予約する */
   var GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
   var list = document.getElementById("list");
-  list.innerHTML = '<div class="empty">読み込んでいます…</div>';
+  var h = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  // 朝5時までは前の日あつかい（夜のお店なので）
+  var d0 = new Date(Date.now() - 5 * 3600e3), today = d0.getFullYear() + "-" + ("0" + (d0.getMonth() + 1)).slice(-2) + "-" + ("0" + d0.getDate()).slice(-2);
+  var md = function (s) { var p = s.split("-"); return (+p[1]) + "/" + (+p[2]); };
+  var wk = function (s) { return "日月火水木金土".charAt(new Date(s + "T12:00:00").getDay()); };
+  var daysTo = function (s) { return Math.round((new Date(s + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); };
+  var cps = null, evs = null, tab = /events?/.test(location.hash) ? "ev" : /campaign/.test(location.hash) ? "cp" : "";
+
   function fromData(d) {
     return ((d && d.menu) || []).filter(function (m) { return m.timeMode === "campaign"; }).map(function (m) {
       var o = {}; try { o = JSON.parse(m.description || "{}") || {}; } catch (e) { o = { text: m.description || "" }; }
       return { title: m.name, tag: m.category, start: o.s || "", end: o.e || "", text: o.text || "", points: o.points || [],
         btn: o.btn || "", link: o.link || "", pub: o.pub !== false,
         img: m.image && m.image !== "pending" ? String(m.image).replace(/([?&]sz=)w\d+/, "$1w1200") : "" };
-    }).filter(function (c) { return c.pub && c.title; });
+    }).filter(function (c) { return c.pub && c.title && !(c.end && c.end < today); })   // 終わったものは出さない
+      .sort(function (a, b) {
+        var sa = a.start && a.start > today, sb = b.start && b.start > today;   // 開催中が先、まもなくは後
+        if (sa !== sb) return sa ? 1 : -1;
+        return sa ? (a.start < b.start ? -1 : 1) : ((a.end || "9999") < (b.end || "9999") ? -1 : 1);
+      });
   }
-  loadSiteData(GAS_URL, function (d) { draw(fromData(d)); }, function () { draw([]); });
+  loadSiteData(GAS_URL, function (d) { cps = fromData(d); draw(); }, function () { if (!cps) { cps = []; draw(); } });
+  EventAPI.listPublic().then(function (l) {
+    evs = (l || []).filter(function (e) { return e.published !== false && e.date >= today; })
+      .sort(function (a, b) { return (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")); });
+    draw();
+  }).catch(function () { evs = []; draw(); });
 
-  function draw(CAMPAIGNS) {
-  // 朝5時までは前の日あつかい（夜のお店なので）
-  var d = new Date(Date.now() - 5 * 3600e3), today = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var md = function (s) { var p = s.split("-"); return (+p[1]) + "/" + (+p[2]); };
-  var wk = function (s) { return "日月火水木金土".charAt(new Date(s + "T12:00:00").getDay()); };
-  var daysTo = function (s) { return Math.round((new Date(s + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); };
-  var now = [], soon = [];
-  CAMPAIGNS.forEach(function (c) {
-    if (c.end && c.end < today) return;              // 終わったものは出さない
-    if (c.start && c.start > today) soon.push(c); else now.push(c);
-  });
-  // 終わりが近い順（「いつでも」は最後）
-  now.sort(function (a, b) { return (a.end || "9999") < (b.end || "9999") ? -1 : 1; });
-  soon.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-  document.getElementById("nNow").textContent = now.length;
-  document.getElementById("nSoon").textContent = soon.length;
-
-  function card(c, isSoon) {
+  function cpCard(c) {
+    var isSoon = c.start && c.start > today;
     var period = c.start && c.end ? md(c.start) + "（" + wk(c.start) + "）〜 " + md(c.end) + "（" + wk(c.end) + "）"
       : c.end ? "〜 " + md(c.end) + "（" + wk(c.end) + "）まで" : c.start ? md(c.start) + "（" + wk(c.start) + "）から" : "いつでも";
     var st;
@@ -169,29 +186,54 @@ document.documentElement.classList.add("js");
     else if (!c.end) st = '<span class="state always">開催中</span>';
     else { var m = daysTo(c.end); st = '<span class="state">' + (m === 0 ? "今日まで！" : m <= 7 ? "あと" + m + "日" : "開催中") + "</span>"; }
     return '<article class="cp rv">' +
-      '<div class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : '<div class="noimg">Sereness</div>') +
-        (c.tag ? '<span class="tag">' + esc(c.tag) + "</span>" : "")  + st + "</div>" +
-      '<div class="bd"><div class="period">' + esc(period) + "</div><h2>" + esc(c.title) + "</h2>" +
-        (c.text ? "<p>" + esc(c.text) + "</p>" : "") +
-        (c.points && c.points.length ? "<ul>" + c.points.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-        (c.link ? '<a class="go" href="' + esc(c.link) + '">' + esc(c.btn || "くわしく見る") + " ›</a>" : "") +
+      '<div class="ph">' + (c.img ? '<img src="' + h(c.img) + '" alt="" loading="lazy">' : '<div class="noimg">Sereness</div>') +
+        (c.tag ? '<span class="tag">' + h(c.tag) + "</span>" : "") + st + "</div>" +
+      '<div class="bd"><div class="period">' + h(period) + "</div><h2>" + h(c.title) + "</h2>" +
+        (c.text ? "<p>" + h(c.text) + "</p>" : "") +
+        (c.points && c.points.length ? "<ul>" + c.points.map(function (x) { return "<li>" + h(x) + "</li>"; }).join("") + "</ul>" : "") +
+        (c.link ? '<a class="go" href="' + h(c.link) + '">' + h(c.btn || "くわしく見る") + " ›</a>" : "") +
       "</div></article>";
   }
-  var list = document.getElementById("list");
+  function evCard(e) {
+    var p = String(e.date).split("-"), w = wk(e.date);
+    var img = e.image ? '<div class="im"><img src="' + h(String(e.image).replace(/sz=w\d+/, "sz=w300")) + '" alt="" loading="lazy"></div>' : "";
+    return '<a class="ev rv" href="events.html?id=' + encodeURIComponent(e.id) + '">' +
+      '<div class="dt"><small>' + (+p[1]) + '月</small><b>' + (+p[2]) + '</b><i class="' + (w === "日" ? "sun" : w === "土" ? "sat" : "") + '">' + w + '</i></div>' +
+      '<div class="tx">' + (e.category ? '<span class="cat">' + h(e.category) + "</span>" : "") + "<h2>" + h(e.title) + "</h2>" +
+      '<div class="meta">' + [e.time, e.price].filter(Boolean).map(h).join("　") + "</div></div>" + img + "</a>";
+  }
   function show(f) {
-    var arr = f === "soon" ? soon : now;
-    list.innerHTML = arr.length ? arr.map(function (c) { return card(c, f === "soon"); }).join("")
-      : '<div class="empty">' + (f === "soon" ? "これから始まるキャンペーンは、まだありません。" : "いま開催中のキャンペーンはありません。") + '<br>最新情報は <a href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a> でお知らせします。</div>';
+    tab = f;
+    var html;
+    if (f === "ev") {
+      html = evs === null ? '<div class="empty">読み込んでいます…</div>'
+        : evs.length ? evs.map(evCard).join("") + '<a class="ev-more" href="events.html">イベントの一覧・過去のイベント ›</a>'
+        : '<div class="empty">いま予定しているイベントはありません。<br>最新情報は <a href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a> でお知らせします。</div>';
+    } else {
+      html = cps === null ? '<div class="empty">読み込んでいます…</div>'
+        : cps.length ? cps.map(cpCard).join("")
+        : '<div class="empty">いま開催中のキャンペーンはありません。<br>最新情報は <a href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a> でお知らせします。</div>';
+    }
+    list.innerHTML = html;
+    list.className = "list" + (f === "ev" ? " evlist" : "");
     [].forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.dataset.f === f); });
     reveal();
   }
-  document.getElementById("tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.f); };
-  document.querySelector('[data-f="soon"]').style.display = soon.length ? "" : "none";
-
+  function draw() {
+    document.getElementById("nEv").textContent = evs ? evs.length : "…";
+    document.getElementById("nCp").textContent = cps ? cps.length : "…";
+    // 最初のタブ：URLの指定がなければ、中身のあるほう（両方あればイベント）
+    if (!tab && evs !== null && cps !== null) tab = evs.length || !cps.length ? "ev" : "cp";
+    show(tab || "ev");
+  }
+  document.getElementById("tabs").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    show(b.dataset.f);
+    try { history.replaceState(null, "", b.dataset.f === "ev" ? "#events" : "#campaign"); } catch (er) {}
+  };
   var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -6% 0px" }) : null;
   function reveal() { [].forEach.call(document.querySelectorAll(".rv:not(.in)"), function (el) { io ? io.observe(el) : el.classList.add("in"); }); }
-  show(now.length || !soon.length ? "now" : "soon");
-  }
+  draw();
 })();
 </script>
 <script src="track.js?v=5" defer></script>
