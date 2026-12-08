@@ -767,7 +767,8 @@ async function makeImages(kind) {
   const MAKERS = { hlDark: () => slidesHighlight(false), hlLight: () => slidesHighlight(true), gbp: slidesGbp, price: slidesPrice, menu: slidesMenu, post: () => slidesSchedule(false), story: () => slidesSchedule(true),
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
-    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard };
+    cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard,
+    cp: () => slidesCampaign(false), cpStory: () => slidesCampaign(true) };
   const cvs = await (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));

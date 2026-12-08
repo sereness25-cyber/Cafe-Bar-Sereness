@@ -449,6 +449,14 @@
         <button type="button" data-kind="limited">限定メニュー<small>投稿＋ストーリーズ</small></button>
         <button type="button" data-kind="board">メニュー表<small>全ジャンル・黒板風</small></button>
       </div>
+      <p class="imgGroup">キャンペーン</p>
+      <select id="cpSel" style="margin-bottom:6px"></select>
+      <div class="themes">
+        <button type="button" data-kind="cp">キャンペーン<small>投稿</small></button>
+        <button type="button" data-kind="cpStory">キャンペーン<small>ストーリーズ</small></button>
+      </div>
+      <p class="hint" id="cpHint" style="margin-top:4px"></p>
+
       <p class="imgGroup">お知らせ</p>
       <div class="themes">
         <button type="button" data-kind="today">今夜の営業<small>ストーリーズ</small></button>
@@ -916,13 +924,15 @@ $("postBlog").addEventListener("click", async () => {
 weeks();
 render();
 loadSiteData(GAS_URL, d => {
-  if (d && d.menu) d.menu = d.menu.filter(m => m.timeMode !== "campaign");   // キャンペーンはメニューではない
+  // キャンペーンはメニューではないので分けておく（キャンペーンの投稿画像で使う）
+  if (d && d.menu) { window.PT_CAMPAIGNS = d.menu.filter(m => m.timeMode === "campaign"); d.menu = d.menu.filter(m => m.timeMode !== "campaign"); }
+  if (window.fillCampaignSel) fillCampaignSel();
   DATA = d;
   $("dataState").textContent = "メニュー・カレンダーのデータを使って文を作っています（最新：" + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）";
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261208b"></script>
+<script src="post-tool-extras.js?v=20261208c"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -960,6 +970,7 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 <script src="post-tool-stickers.js?v=20261208"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
 <script src="post-tool-qreel.js?v=20261207"></script>
+<script src="post-tool-campaign.js?v=20261208"></script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {
   document.querySelector('#tabs button[data-tab="img"]').click();
