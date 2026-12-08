@@ -7,9 +7,11 @@
     // 説明欄の先頭の [おすすめ][人気] を取り出して i.badges に入れ、説明からは外す
     function prep(d) {
         if (d && d.menu) d.menu.forEach(function (i) {
-            var desc = String(i.description || ''), b = [], m, sold = false;
-            while ((m = /^\s*\[(おすすめ|人気|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') sold = true; else if (b.indexOf(m[1]) < 0) b.push(m[1]); desc = desc.slice(m[0].length); }
-            i.badges = b; i.description = desc.trim(); i.soldout = sold;
+            var desc = String(i.description || ''), b = [], m, sold = false, free = false;
+            while ((m = /^\s*\[(おすすめ|人気|飲み放題|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') sold = true; else if (m[1] === '飲み放題') free = true; else if (b.indexOf(m[1]) < 0) b.push(m[1]); desc = desc.slice(m[0].length); }
+            i.badges = b; i.description = desc.trim(); i.soldout = sold; i.free = free;
+            // 飲み放題にチェックした商品は、名前の前に ★ を付ける
+            if (free && String(i.name || '').charAt(0) !== '★') i.name = '★' + i.name;
         });
         return d;
     }

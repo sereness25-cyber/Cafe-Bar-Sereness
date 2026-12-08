@@ -146,7 +146,7 @@
 
         /* おすすめ・人気のラベル */
         .mb-chip { display: inline-block; font-size: 11px; font-weight: bold; color: #fff; border-radius: 999px; padding: 1px 8px; line-height: 1.6; vertical-align: 1px; margin-right: 4px; }
-        .mb-osusume { background: #c0392b; } .mb-ninki { background: #d48a12; }
+        .mb-osusume { background: #c0392b; } .mb-ninki { background: #d48a12; } .mb-free { background: #2e6fb5; }
         /* メニュー：ジャンルごとのまとまり */
         .genre-group { border: 1px solid #e6e1d8; border-radius: 10px; margin-bottom: 10px; background: #fcfbf8; }
         .genre-group > summary { cursor: pointer; padding: 12px 14px; font-weight: bold; list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -308,6 +308,7 @@
             <div style="display:flex; gap:18px; margin-top:6px;">
                 <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal; cursor:pointer;"><input type="checkbox" id="menuBadgeOsusume" style="width:auto; margin:0;"> <span class="mb-chip mb-osusume">おすすめ</span></label>
                 <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal; cursor:pointer;"><input type="checkbox" id="menuBadgeNinki" style="width:auto; margin:0;"> <span class="mb-chip mb-ninki">人気</span></label>
+                <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal; cursor:pointer;"><input type="checkbox" id="menuBadgeFree" style="width:auto; margin:0;"> <span class="mb-chip mb-free">★飲み放題</span></label>
             </div>
             <label>簡単な説明</label><input type="text" id="menuDesc">
 
@@ -669,7 +670,7 @@
         document.getElementById('menuName').value = "";
         document.getElementById('menuPrice').value = "";
         document.getElementById('menuDesc').value = "";
-        document.getElementById('menuBadgeOsusume').checked = false; document.getElementById('menuBadgeNinki').checked = false;
+        document.getElementById('menuBadgeOsusume').checked = false; document.getElementById('menuBadgeNinki').checked = false; document.getElementById('menuBadgeFree').checked = false;
         document.getElementById('menuImageFile').value = "";
         document.getElementById('menuRemoveImage').checked = false;
         document.getElementById('menuRemoveImageLabel').style.display = 'none';
@@ -683,16 +684,16 @@
     }
 
     // 「おすすめ」「人気」は、スプレッドシートの説明欄の先頭に [おすすめ][人気] の形で保存する（Apps Script はそのまま）
-    const BADGES = ['おすすめ', '人気'];
+    const BADGES = ['おすすめ', '人気', '飲み放題'];
     function splitBadges(raw) {
         let desc = String(raw || ''), badges = [], m;
         let soldout = false;
-        while ((m = /^\s*\[(おすすめ|人気|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') soldout = true; else if (!badges.includes(m[1])) badges.push(m[1]); desc = desc.slice(m[0].length); }
+        while ((m = /^\s*\[(おすすめ|人気|飲み放題|売り切れ)\]/.exec(desc))) { if (m[1] === '売り切れ') soldout = true; else if (!badges.includes(m[1])) badges.push(m[1]); desc = desc.slice(m[0].length); }
         return { badges, desc: desc.trim(), soldout };
     }
     const joinBadges = (badges, desc, soldout) => (soldout ? '[売り切れ]' : '') + BADGES.filter(b => (badges || []).includes(b)).map(b => `[${b}]`).join('') + (desc || '');
-    const badgeChips = (badges) => (badges || []).map(b => `<span class="mb-chip ${b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki'}">${b}</span>`).join('');
-    function formBadges() { const b = []; if (document.getElementById('menuBadgeOsusume').checked) b.push('おすすめ'); if (document.getElementById('menuBadgeNinki').checked) b.push('人気'); return b; }
+    const badgeChips = (badges) => (badges || []).map(b => b === '飲み放題' ? '<span class="mb-chip mb-free">★飲み放題</span>' : `<span class="mb-chip ${b === 'おすすめ' ? 'mb-osusume' : 'mb-ninki'}">${b}</span>`).join('');
+    function formBadges() { const b = []; if (document.getElementById('menuBadgeOsusume').checked) b.push('おすすめ'); if (document.getElementById('menuBadgeNinki').checked) b.push('人気'); if (document.getElementById('menuBadgeFree').checked) b.push('飲み放題'); return b; }
 
     function setMenuPreview(src) {
         document.getElementById('menuImagePreviewImg').src = (src && !src.startsWith('data:')) ? src.replace(/([?&]sz=)w\d+/, '$1w200') : (src || "");
@@ -857,7 +858,7 @@
         document.getElementById('menuPrice').value = m.price || "";
         document.getElementById('menuDesc').value = m.description || "";
         document.getElementById('menuBadgeOsusume').checked = (m.badges || []).includes('おすすめ');
-        document.getElementById('menuBadgeNinki').checked = (m.badges || []).includes('人気');
+        document.getElementById('menuBadgeNinki').checked = (m.badges || []).includes('人気'); document.getElementById('menuBadgeFree').checked = (m.badges || []).includes('飲み放題');
         document.getElementById('menuActionButtons').style.display = 'flex';
         document.getElementById('submitBtn').textContent = "コピーして追加する";
         const hasImg = m.image && m.image !== "pending";
@@ -883,7 +884,7 @@
         document.getElementById('menuPrice').value = m.price;
         document.getElementById('menuDesc').value = m.description || "";
         document.getElementById('menuBadgeOsusume').checked = (m.badges || []).includes('おすすめ');
-        document.getElementById('menuBadgeNinki').checked = (m.badges || []).includes('人気');
+        document.getElementById('menuBadgeNinki').checked = (m.badges || []).includes('人気'); document.getElementById('menuBadgeFree').checked = (m.badges || []).includes('飲み放題');
         document.getElementById('menuImageFile').value = "";
         document.getElementById('menuRemoveImage').checked = false;
         const hasImg = m.image && m.image !== "pending";

@@ -144,7 +144,7 @@
             return items.map(i => `
                 <div class="option-item">
                     <span class="option-name">${i.name}</span>
-                    <span class="option-desc">${i.description || ''}</span>
+                    <span class="option-desc">${String(i.description || '').replace(/\[[^\]]*\]/g, '')}</span>
                     ${i.price ? `<span class="option-price">${i.price}</span>` : ''}
                 </div>
             `).join('');
