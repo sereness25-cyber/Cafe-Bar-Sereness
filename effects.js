@@ -13,12 +13,12 @@
     "@keyframes fxZoom{to{transform:scale(1)}}" +
     ".hero .hero-logo{animation:fxLogo 1.6s ease both}" +
     "@keyframes fxLogo{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" +
-    ".fx-moon{display:inline-flex;align-items:center;gap:12px;margin:20px auto 0;padding:9px 22px 9px 12px;border:1px solid rgba(227,198,142,.35);border-radius:999px;background:rgba(20,12,8,.35);color:#F3E6CC;font-family:'Shippori Mincho','Noto Serif JP',serif;font-size:13.5px;letter-spacing:.12em;line-height:1.4;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fxLogo 1.6s .5s ease both}" +
+    ".fx-moon{display:inline-flex;align-items:center;gap:12px;margin:20px auto 0;padding:9px 20px 9px 12px;max-width:100%;box-sizing:border-box;border:1px solid rgba(227,198,142,.35);border-radius:999px;background:rgba(20,12,8,.35);color:#F3E6CC;font-family:'Shippori Mincho','Noto Serif JP',serif;font-size:13.5px;letter-spacing:.12em;line-height:1.4;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fxLogo 1.6s .5s ease both}" +
     ".fx-moon svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 6px rgba(255,230,170,.45))}" +
     ".fx-mt{display:flex;flex-direction:column;text-align:left}" +
     ".fx-moon small{font-family:'Playfair Display',serif;font-style:italic;font-size:11px;letter-spacing:.06em;color:#C9A468}" +
     ".fx-moon b{font-weight:600;font-size:14.5px;letter-spacing:.14em}" +
-    ".fx-moon em{font-style:normal;font-size:11.5px;letter-spacing:.06em;opacity:.75}" +
+    ".fx-moon em{font-style:normal;font-size:11.5px;letter-spacing:.04em;opacity:.8}" +
     "@media (prefers-reduced-motion: reduce){.fx-rv{opacity:1;transform:none;transition:none}.fx-zoom,.hero .hero-logo,.fx-moon{animation:none;transform:none}}";
   document.head.appendChild(css);
 
@@ -28,18 +28,18 @@
   var SYN = 29.530588853, NEW0 = Date.UTC(2000, 0, 6, 18, 14) / 864e5;   // 基準の新月（2000/1/6）
   function moonAge(d) { var a = (d.getTime() / 864e5 - NEW0) % SYN; return a < 0 ? a + SYN : a; }
   function moonName(a) {
-    if (a < 1.5 || a >= 28.6) return ["新月", "月が見えない、星のきれいな夜"];
-    if (a < 4.5) return ["三日月", "細い月が、西の空に"];
-    if (a < 6.5) return ["夕月", "宵のうちに、やさしい月"];
-    if (a < 9) return ["上弦の月", "ちょうど半分の月"];
-    if (a < 12.5) return ["十日夜の月", "少しずつ満ちていく月"];
-    if (a < 13.8) return ["十三夜", "満月の少し手前の、美しい月"];
-    if (a < 15.8) return ["満月", "まんまるの月の夜"];
-    if (a < 16.8) return ["十六夜", "満月のつぎの、ためらう月"];
-    if (a < 18.5) return ["立待月", "夜ふけに昇る月"];
-    if (a < 21) return ["寝待月", "ゆっくり昇る、遅い月"];
-    if (a < 23.5) return ["下弦の月", "夜中に昇る、半分の月"];
-    return ["有明の月", "明け方の空に残る月"];
+    if (a < 1.5 || a >= 28.6) return ["新月", "月のない夜は、灯りの下でゆっくりと"];
+    if (a < 4.5) return ["三日月", "細い月の夜に、あたたかい一杯を"];
+    if (a < 6.5) return ["夕月", "宵の月を眺めながら、ひと息ついて"];
+    if (a < 9) return ["上弦の月", "半分の月の夜、半分だけ夜更かしを"];
+    if (a < 12.5) return ["十日夜の月", "満ちていく月と、今夜もおしゃべりを"];
+    if (a < 13.8) return ["十三夜", "満月の少し手前の、美しい月の夜に"];
+    if (a < 15.8) return ["満月", "まんまるの月の夜、少し夜更かしを"];
+    if (a < 16.8) return ["十六夜", "満月のつぎの夜も、お待ちしています"];
+    if (a < 18.5) return ["立待月", "月の出を待つあいだに、もう一杯"];
+    if (a < 21) return ["寝待月", "ゆっくり昇る月のように、のんびりと"];
+    if (a < 23.5) return ["下弦の月", "夜ふけの月の下で、今日をほどいて"];
+    return ["有明の月", "帰り道の空に、月がそっと残る夜"];
   }
   // 月の形（光っている部分）を SVG で描く
   function moonSvg(a) {
