@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キャンペーン｜秋田 川反のCafé &amp; Bar Sereness</title>
+<meta name="description" content="秋田市川反の夜カフェ Café &amp; Bar Sereness の、いま開催中のキャンペーン・お得な情報です。">
+<link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/campaign.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Café &amp; Bar Sereness">
+<meta property="og:title" content="キャンペーン｜Café &amp; Bar Sereness">
+<meta property="og:description" content="いま開催中のキャンペーン・お得な情報">
+<meta property="og:image" content="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/img/xmas/candles.webp">
+<meta property="og:locale" content="ja_JP">
+<meta name="theme-color" content="#2A1A14">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
+<script>
+/* ===== キャンペーンの中身（ここを書きかえる） =====
+   ・start / end … 期間（"2026-12-01" の形）。end を過ぎると自動で消える。end を空にすると「いつでも」
+   ・start より前は「まもなく開始」として表示される
+   ・img … 写真（img/ フォルダの中）。link … ボタンの行き先。btn … ボタンの文字
+   ・tag … 左上の小さな札（例：期間限定、女性限定、はじめての方）
+   ・sample: true … 下書き用の例。公開前に本物に書きかえるか、消す */
+var CAMPAIGNS = [
+  { title: "忘年会・二次会 受付中", tag: "期間限定", start: "2026-12-01", end: "2026-12-30",
+    img: "img/xmas/table.webp",
+    text: "飲む人も、飲まない人も、同じテーブルで。女性は時間無制限の飲み放題1,100円、カラオケ・ボードゲームは無料です。",
+    points: ["女性 飲み放題 1,100円（時間無制限）", "男性 飲み放題 2,650円（90分）", "金・土・祝前日は深夜3時まで"],
+    btn: "くわしく見る", link: "party.html" },
+  { title: "【例】お誕生日月の方に、ドリンク1杯サービス", tag: "お誕生日", start: "", end: "",
+    img: "img/sozai/drinks-strawberry-lemon.webp", sample: true,
+    text: "ここにキャンペーンの説明が入ります。条件や特典を、短くわかりやすく書きます。",
+    points: ["条件：〇〇〇〇", "特典：〇〇〇〇"],
+    btn: "予約する", link: "reserve.html" },
+  { title: "【例】平日限定　〇〇キャンペーン", tag: "平日限定", start: "2027-01-05", end: "2027-01-31",
+    img: "img/sozai/play-boardgame.webp", sample: true,
+    text: "ここにキャンペーンの説明が入ります。期間が来ると自動で「開催中」になり、終わると自動で消えます。",
+    points: ["期間：1/5〜1/31の平日", "特典：〇〇〇〇"],
+    btn: "予約する", link: "reserve.html" }
+];
+document.documentElement.classList.add("js");
+</script>
+<style>
+  :root { --bg:#FBF7F1; --ink:#3E2A20; --muted:#7A6152; --gold:#B8924E; --gold2:#E3C68E; --red:#9E2A2F; --line:#E9DFD2; --card:#fff; --dark:#2A1A14;
+    --serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif; --en:"Playfair Display",Georgia,serif; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; line-height:1.8; -webkit-text-size-adjust:100%; }
+  a { color:inherit; }
+  img { display:block; max-width:100%; }
+
+  .top { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:var(--dark); color:#F6E9D6; }
+  .top a { text-decoration:none; font-family:var(--en); letter-spacing:.06em; font-size:16px; }
+  .top .back { font-family:inherit; font-size:12.5px; color:var(--gold2); border:1px solid rgba(227,198,142,.5); border-radius:999px; padding:3px 12px; }
+
+  .head { background:linear-gradient(180deg,var(--dark),#3A241B); color:#FFF6E8; text-align:center; padding:34px 20px 40px; position:relative; overflow:hidden; }
+  .head::before, .head::after { content:"✦"; position:absolute; color:rgba(227,198,142,.35); font-size:22px; }
+  .head::before { left:12%; top:26%; } .head::after { right:14%; bottom:22%; font-size:16px; }
+  .head .en { font-family:var(--en); font-style:italic; color:var(--gold2); font-size:15px; letter-spacing:.06em; }
+  .head h1 { font-family:var(--serif); font-weight:700; font-size:clamp(26px,7.2vw,36px); letter-spacing:.12em; margin:4px 0 8px; }
+  .head p { margin:0; font-size:13.5px; color:rgba(255,246,232,.82); }
+
+  main { max-width:720px; margin:0 auto; padding:0 18px 130px; }
+  .tabs { display:flex; justify-content:center; gap:8px; margin:-20px 0 24px; position:relative; }
+  .tabs button { font:inherit; font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; box-shadow:0 4px 14px rgba(90,60,30,.08); }
+  .tabs button.on { background:var(--ink); color:#FFF6E8; border-color:var(--ink); }
+  .tabs .n { display:inline-block; min-width:18px; margin-left:4px; padding:0 5px; border-radius:999px; background:rgba(184,146,78,.18); color:var(--gold); font-size:11.5px; line-height:18px; }
+  .tabs button.on .n { background:rgba(227,198,142,.25); color:var(--gold2); }
+
+  .list { display:grid; gap:18px; }
+  .cp { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:0 10px 28px rgba(90,60,30,.08); }
+  .cp .ph { position:relative; aspect-ratio:16/9; background:#e9dccb; }
+  .cp .ph img { width:100%; height:100%; object-fit:cover; }
+  .cp .ph::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,rgba(26,12,8,.55),transparent 55%); }
+  .tag { position:absolute; z-index:1; top:12px; left:12px; background:rgba(255,250,243,.95); color:var(--red); font-size:12px; font-weight:800; padding:3px 11px; border-radius:999px; letter-spacing:.04em; }
+  .state { position:absolute; z-index:1; right:12px; bottom:12px; font-size:12px; font-weight:700; color:#fff; padding:3px 10px; border-radius:999px; background:rgba(158,42,47,.92); }
+  .state.soon { background:rgba(74,108,147,.92); }
+  .state.always { background:rgba(62,42,32,.85); }
+  .sample { position:absolute; z-index:1; top:12px; right:12px; background:#F2C94C; color:#3E2A20; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:6px; }
+  .cp .bd { padding:16px 18px 18px; }
+  .cp .period { font-size:12.5px; color:var(--gold); font-weight:700; letter-spacing:.02em; }
+  .cp h2 { font-family:var(--serif); font-weight:700; font-size:19px; line-height:1.55; margin:2px 0 8px; letter-spacing:.03em; }
+  .cp p { margin:0 0 10px; font-size:14px; color:#5a4337; line-height:1.85; }
+  .cp ul { list-style:none; margin:0 0 14px; padding:12px 14px; background:#F7F0E6; border-radius:12px; font-size:13.5px; line-height:1.9; }
+  .cp li { padding-left:18px; position:relative; }
+  .cp li::before { content:"✓"; position:absolute; left:0; color:var(--gold); font-weight:800; }
+  .cp .go { display:flex; align-items:center; justify-content:center; gap:4px; text-decoration:none; font-weight:700; font-size:15px; padding:13px; border-radius:999px; background:linear-gradient(135deg,#C1323A,#8E1C24); color:#FFF6E8; box-shadow:0 6px 18px rgba(142,28,36,.25); }
+  .empty { text-align:center; color:var(--muted); font-size:14px; padding:40px 10px; background:#fff; border:1px dashed var(--line); border-radius:18px; }
+  .empty a { color:var(--red); font-weight:700; }
+
+  .follow { margin:36px 0 0; text-align:center; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 18px; }
+  .follow b { font-family:var(--serif); font-size:16.5px; display:block; margin-bottom:4px; }
+  .follow span { font-size:13px; color:var(--muted); display:block; margin-bottom:14px; }
+  .follow .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .follow a { text-decoration:none; font-weight:700; font-size:14px; padding:12px 6px; border-radius:999px; }
+  .follow .ig { background:linear-gradient(45deg,#F2A541,#D6336C,#7B3FC4); color:#fff; }
+  .follow .ln { background:#06C755; color:#fff; }
+
+  footer { text-align:center; font-size:12.5px; color:var(--muted); padding:28px 0 0; line-height:1.9; }
+  footer .logo { font-family:var(--en); font-size:18px; color:var(--ink); letter-spacing:.06em; }
+
+  .cta { position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(36,21,15,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .cta a { flex:1; text-align:center; text-decoration:none; padding:12px 4px; border-radius:999px; font-weight:700; font-size:14.5px; }
+  .cta .r { background:linear-gradient(135deg,#C1323A,#8E1C24); color:#FFF6E8; flex:1.4; }
+  .cta .t { border:1px solid var(--gold2); color:var(--gold2); }
+  .cta .l { background:#06C755; color:#fff; }
+
+  .js .rv { opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease; }
+  .js .rv.in { opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce) { .js .rv { opacity:1; transform:none; transition:none; } }
+  @media (min-width:640px) { .list { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">Café &amp; Bar Sereness</a><a class="back" href="index.html">トップへ</a></div>
+
+<header class="head">
+  <div class="en">Campaign</div>
+  <h1>キャンペーン</h1>
+  <p>いま開催中の、お得なお知らせです。</p>
+</header>
+
+<main>
+  <div class="tabs" id="tabs">
+    <button type="button" data-f="now" class="on">開催中<span class="n" id="nNow">0</span></button>
+    <button type="button" data-f="soon">まもなく<span class="n" id="nSoon">0</span></button>
+  </div>
+  <div class="list" id="list"></div>
+
+  <div class="follow">
+    <b>最新のキャンペーンを見逃さない</b>
+    <span>Instagram と LINE で、いちばん早くお知らせします</span>
+    <div class="two"><a class="ig" href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a><a class="ln" href="https://lin.ee/5yuGMRS">LINE 友だち追加</a></div>
+  </div>
+
+  <footer>
+    <div class="logo">Café &amp; Bar Sereness</div>
+    秋田市大町5-2-7 SCビル2F（川反）<br>
+    <a href="tel:07011479049">070-1147-9049</a>　｜　<a href="index.html#access">アクセス・地図</a>
+  </footer>
+</main>
+
+<nav class="cta">
+  <a class="r" href="reserve.html">📅 WEB予約</a>
+  <a class="t" href="tel:07011479049">📞 電話</a>
+  <a class="l" href="https://lin.ee/5yuGMRS">LINE</a>
+</nav>
+
+<script>
+(function () {
+  // 朝5時までは前の日あつかい（夜のお店なので）
+  var d = new Date(Date.now() - 5 * 3600e3), today = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var md = function (s) { var p = s.split("-"); return (+p[1]) + "/" + (+p[2]); };
+  var wk = function (s) { return "日月火水木金土".charAt(new Date(s + "T12:00:00").getDay()); };
+  var daysTo = function (s) { return Math.round((new Date(s + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); };
+  var now = [], soon = [];
+  CAMPAIGNS.forEach(function (c) {
+    if (c.end && c.end < today) return;              // 終わったものは出さない
+    if (c.start && c.start > today) soon.push(c); else now.push(c);
+  });
+  // 終わりが近い順（「いつでも」は最後）
+  now.sort(function (a, b) { return (a.end || "9999") < (b.end || "9999") ? -1 : 1; });
+  soon.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+  document.getElementById("nNow").textContent = now.length;
+  document.getElementById("nSoon").textContent = soon.length;
+
+  function card(c, isSoon) {
+    var period = c.start && c.end ? md(c.start) + "（" + wk(c.start) + "）〜 " + md(c.end) + "（" + wk(c.end) + "）"
+      : c.end ? "〜 " + md(c.end) + "（" + wk(c.end) + "）まで" : c.start ? md(c.start) + "（" + wk(c.start) + "）から" : "いつでも";
+    var st;
+    if (isSoon) { var n = daysTo(c.start); st = '<span class="state soon">' + (n <= 1 ? "明日から" : "あと" + n + "日で開始") + "</span>"; }
+    else if (!c.end) st = '<span class="state always">開催中</span>';
+    else { var m = daysTo(c.end); st = '<span class="state">' + (m === 0 ? "今日まで！" : m <= 7 ? "あと" + m + "日" : "開催中") + "</span>"; }
+    return '<article class="cp rv">' +
+      '<div class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : "") +
+        (c.tag ? '<span class="tag">' + esc(c.tag) + "</span>" : "") + (c.sample ? '<span class="sample">下書きの例</span>' : "") + st + "</div>" +
+      '<div class="bd"><div class="period">' + esc(period) + "</div><h2>" + esc(c.title) + "</h2>" +
+        (c.text ? "<p>" + esc(c.text) + "</p>" : "") +
+        (c.points && c.points.length ? "<ul>" + c.points.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+        (c.link ? '<a class="go" href="' + esc(c.link) + '">' + esc(c.btn || "くわしく見る") + " ›</a>" : "") +
+      "</div></article>";
+  }
+  var list = document.getElementById("list");
+  function show(f) {
+    var arr = f === "soon" ? soon : now;
+    list.innerHTML = arr.length ? arr.map(function (c) { return card(c, f === "soon"); }).join("")
+      : '<div class="empty">' + (f === "soon" ? "これから始まるキャンペーンは、まだありません。" : "いま開催中のキャンペーンはありません。") + '<br>最新情報は <a href="https://www.instagram.com/cafe_bar.sereness/">Instagram</a> でお知らせします。</div>';
+    [].forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.dataset.f === f); });
+    reveal();
+  }
+  document.getElementById("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.f); });
+  if (!soon.length) document.querySelector('[data-f="soon"]').style.display = "none";
+
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -6% 0px" }) : null;
+  function reveal() { [].forEach.call(document.querySelectorAll(".rv:not(.in)"), function (el) { io ? io.observe(el) : el.classList.add("in"); }); }
+  show(now.length || !soon.length ? "now" : "soon");
+})();
+</script>
+<script src="track.js?v=5" defer></script>
+</body>
+</html>
