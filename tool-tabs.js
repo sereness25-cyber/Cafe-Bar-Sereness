@@ -5,7 +5,8 @@
     line: [
       ["line-richmenu.html#img", "メニュー画像"],
       ["line-richmenu.html#text", "文章・クーポン"],
-      ["line-card.html", "友だちカード"]
+      ["line-card.html", "友だちカード"],
+      ["line-shopcard.html", "ショップカード"]
     ],
     print: [
       ["entrance-pop.html", "POP"],

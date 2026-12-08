@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>LINEの設定 | Café & Bar Sereness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#A68B5B; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.7; }
+  header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
+  header a { color:var(--accent); font-size:.85em; text-decoration:none; }
+  .wrap { max-width:860px; margin:0 auto; padding:18px 16px 60px; }
+  .panel { background:#fff; border:1px solid #EAEAEA; padding:18px; margin-bottom:12px; border-radius:6px; }
+  h2 { font-size:1.05em; color:var(--accent); margin:0 0 10px; font-family:"Shippori Mincho",serif; }
+  label { display:block; font-size:.85em; color:#666; margin:10px 0 4px; }
+  input[type=text] { width:100%; font:inherit; padding:10px 12px; border:1px solid #ddd; border-radius:6px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:600px) { .grid2 { grid-template-columns:1fr; } }
+  canvas { width:100%; height:auto; display:block; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,.15); }
+  .stampWrap { display:flex; gap:14px; align-items:center; }
+  .stampWrap canvas { width:96px; flex:0 0 96px; border-radius:50%; box-shadow:none; background:repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/16px 16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .btn { font:inherit; font-weight:bold; padding:11px 20px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  .btn.sub { background:#fff; color:var(--accent); }
+  .hint { font-size:.8em; color:#888; margin:6px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:.88em; }
+  td, th { border-bottom:1px solid #eee; padding:9px 6px; text-align:left; vertical-align:top; }
+  th { color:#888; font-weight:normal; font-size:.85em; width:34%; }
+  .copy { font:inherit; font-size:.8em; padding:3px 10px; border-radius:999px; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; white-space:nowrap; margin-left:4px; }
+  ol { padding-left:1.3em; margin:0; } ol li { margin-bottom:6px; }
+  .acc > summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .acc > summary::-webkit-details-marker { display:none; }
+  .acc > summary h2 { margin:0; }
+  .acc > summary::after { content:"＋"; color:var(--accent); font-size:1.2em; }
+  .acc[open] > summary::after { content:"－"; } .acc[open] > summary { margin-bottom:10px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
+  /* レジ横POP（A6） */
+  #pop { display:none; }
+  @page { size:A4 portrait; margin:0; }
+  @media print {
+    body { background:#fff; } header, .wrap, #toast { display:none !important; }
+    #pop { display:grid; grid-template-columns:105mm 105mm; grid-template-rows:148.5mm 148.5mm; width:210mm; height:297mm; }
+    #pop .cell { display:flex; align-items:center; justify-content:center; outline:.2mm dashed #bbb; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  .pc { width:96mm; height:139mm; background:radial-gradient(120% 70% at 50% 0%,#4A3527,#2A1D16 70%); color:#F6EBDD; position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; padding:8mm 7mm 6mm; font-family:"Shippori Mincho",serif; }
+  .pc::before { content:""; position:absolute; inset:3mm; border:.3mm solid rgba(185,147,90,.6); }
+  .pc .en { font-family:"Playfair Display",serif; font-style:italic; color:#C9A468; font-size:4.4mm; }
+  .pc .ttl { font-size:8mm; font-weight:700; margin:1mm 0 2mm; letter-spacing:.06em; }
+  .pc .moons { font-size:6mm; letter-spacing:.6mm; color:#E3C68E; margin-bottom:3mm; }
+  .pc .qrbox { width:42mm; height:42mm; border:.5mm dashed #C9A468; border-radius:3mm; display:flex; align-items:center; justify-content:center; font-size:3mm; color:#C9A468; background:rgba(255,255,255,.04); font-family:"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  .pc .how { font-size:3.3mm; margin-top:2.5mm; opacity:.85; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .pc .gifts { margin-top:3mm; font-size:3.7mm; line-height:1.7; text-align:left; }
+  .pc .gifts b { color:#E3C68E; }
+  .pc .shop { margin-top:auto; font-family:"Playfair Display",serif; font-style:italic; font-size:3.6mm; color:#C9A468; }
+</style>
+</head>
+<body>
+<header><div>LINEの設定</div><a href="admin.html">管理画面へ</a></header>
+<div class="wrap">
+  <section class="panel">
+    <h2>夜更かしパスポート（LINEショップカード）</h2>
+    <p class="hint" style="margin-top:0">来るたびにスタンプ（月）が1つ。5個で「半月の特典」、10個で「満月の特典」。</p>
+    <div class="grid2">
+      <div><label for="g5">半月の特典（5個）</label><input type="text" id="g5" maxlength="20"></div>
+      <div><label for="g10">満月の特典（10個）</label><input type="text" id="g10" maxlength="20"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>カードの背景画像</h2>
+    <canvas id="bg" width="1200" height="800"></canvas>
+    <div class="row"><button class="btn" data-save="bg">背景画像を保存</button></div>
+    <p class="hint">LINEのスタンプは、この画像の上に並んで表示されます。なので、文字は上の方にまとめ、下は空けています。アップロードのときに切り取り位置を調整してください。</p>
+  </section>
+
+  <section class="panel">
+    <h2>スタンプ画像（月）</h2>
+    <div class="stampWrap"><canvas id="st" width="600" height="600"></canvas>
+      <div><button class="btn sub" data-save="st">スタンプ画像を保存</button><p class="hint">背景が透明な正方形の画像です。スタンプの画像を変えられる設定があれば使います。</p></div>
+    </div>
+  </section>
+
+  <details class="panel acc" open>
+    <summary><h2>LINEでの設定</h2></summary>
+    <ol>
+      <li>LINE公式アカウントの管理画面で「ショップカード」→「ショップカードを作成」</li>
+      <li>下の表のとおりに入れて、背景画像（とスタンプ画像）をアップロード</li>
+      <li>保存して公開</li>
+      <li>「スタンプ付与QRコード」を印刷して、下のレジ横POPの点線の枠に貼る</li>
+    </ol>
+    <table style="margin-top:12px"><tbody id="setTable"></tbody></table>
+    <p class="hint">画面の名前は変わることがあります。見つからない項目は飛ばしてOKです。</p>
+  </details>
+
+  <details class="panel acc">
+    <summary><h2>レジ横のPOP（A4に4枚）</h2></summary>
+    <div style="display:flex; justify-content:center; overflow:hidden"><div id="popPreview" style="transform:scale(.8); transform-origin:top center; height:min(118vw,420px)"></div></div>
+    <div class="row"><button class="btn" id="print">印刷する</button></div>
+    <p class="hint">点線の枠に、LINEの管理画面で印刷した「スタンプ付与QRコード」を貼ってください。</p>
+  </details>
+</div>
+<div id="pop"></div>
+<div id="toast"></div>
+<script src="tool-tabs.js?v=2" data-group="line"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const DEF = { g5: "レトロゲーム30分無料", g10: "お会計から500円引き" };
+["g5", "g10"].forEach(k => { let v = null; try { v = localStorage.getItem("shopcard_" + k); } catch (e) {} $(k).value = v === null ? DEF[k] : v; });
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーしました"), () => prompt("コピーしてください", t)); }
+
+// 月の形：phase 0=新月 0.5=満月 1=新月（右から満ちる）
+function moon(c, x, y, r, phase, lit, dark) {
+  c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = dark; c.fill();
+  const k = Math.cos(phase * 2 * Math.PI);           // 1→-1→1
+  c.beginPath();
+  if (phase <= 0.5) { c.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false); c.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); }
+  else { c.arc(x, y, r, Math.PI / 2, -Math.PI / 2, false); c.ellipse(x, y, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k > 0); }
+  c.fillStyle = lit; c.fill(); c.restore();
+}
+function stars(c, W, H, n, seed) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < n; i++) { c.globalAlpha = .25 + rnd() * .6; c.fillStyle = "#F6E7C8"; c.beginPath(); c.arc(rnd() * W, rnd() * H, .6 + rnd() * 1.8, 0, Math.PI * 2); c.fill(); }
+  c.globalAlpha = 1;
+}
+function drawBg() {
+  const c = $("bg").getContext("2d"), W = 1200, H = 800;
+  const g = c.createRadialGradient(W * .78, H * .1, 20, W * .5, H * .5, W * .9); g.addColorStop(0, "#5A4130"); g.addColorStop(.45, "#33241B"); g.addColorStop(1, "#1E1510");
+  c.fillStyle = g; c.fillRect(0, 0, W, H); stars(c, W, H, 140, 7);
+  // 大きな満月（右上）
+  const mg = c.createRadialGradient(W - 170, 150, 40, W - 170, 150, 190); mg.addColorStop(0, "rgba(243,221,179,.35)"); mg.addColorStop(1, "rgba(243,221,179,0)");
+  c.fillStyle = mg; c.fillRect(W - 400, 0, 400, 380);
+  moon(c, W - 170, 150, 82, .5, "#F3DDB3", "#F3DDB3");
+  // 文字（上の左）
+  c.fillStyle = "#C9A468"; c.font = 'italic 500 44px "Playfair Display", Georgia, serif'; c.fillText("Café & Bar Sereness", 70, 108);
+  c.fillStyle = "#FFF7EE"; c.font = '700 92px "Shippori Mincho", serif'; c.fillText("夜更かしパスポート", 64, 222);
+  c.fillStyle = "#C9A468"; c.fillRect(70, 252, 120, 4);
+  c.fillStyle = "#E9D8BC"; c.font = '600 34px "Shippori Mincho", serif'; c.fillText("月が満ちるたびに、特典を。", 70, 312);
+  // 下の方：月の満ち欠け（うすく）
+  for (let i = 0; i < 10; i++) moon(c, 150 + i * 100, H - 70, 22, (i + 1) / 20, "rgba(243,221,179,.55)", "rgba(243,221,179,.12)");
+}
+function drawStamp() {
+  const cv = $("st"), c = cv.getContext("2d"), S = 600; c.clearRect(0, 0, S, S);
+  const g = c.createRadialGradient(S / 2, S / 2, 150, S / 2, S / 2, 290); g.addColorStop(0, "rgba(201,164,104,.9)"); g.addColorStop(1, "rgba(201,164,104,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(S / 2, S / 2, 290, 0, Math.PI * 2); c.fill();
+  const mg = c.createRadialGradient(S * .42, S * .4, 20, S / 2, S / 2, 230); mg.addColorStop(0, "#FFF4DA"); mg.addColorStop(1, "#E3C27F");
+  c.fillStyle = mg; c.beginPath(); c.arc(S / 2, S / 2, 220, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(166,124,60,.18)"; [[230, 230, 34], [360, 300, 24], [270, 380, 18], [380, 200, 14]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+}
+function texts() {
+  const g5 = $("g5").value.trim() || DEF.g5, g10 = $("g10").value.trim() || DEF.g10;
+  return [
+    ["カード名", "夜更かしパスポート"],
+    ["ゴールまでのスタンプ数", "10"],
+    ["ゴール特典（10個）", "満月の特典：" + g10],
+    ["中間の特典（5個）", "半月の特典：" + g5],
+    ["友だち追加のとき", "スタンプ1個プレゼント（設定があればオン）"],
+    ["スタンプの付け方", "1日1回まで"],
+    ["有効期限", "最終来店から1年"],
+    ["説明文", "ご来店ごとにスタンプ（月）が1つたまります。5個で「半月の特典」、10個で「満月の特典」をどうぞ。お会計のときにレジ横のQRを読み取ってください。"]
+  ];
+}
+function renderTable() {
+  $("setTable").innerHTML = texts().map(([k, v]) => "<tr><th>" + k + "</th><td>" + esc(v) + (k === "ゴールまでのスタンプ数" || k === "スタンプの付け方" || k === "有効期限" || k === "友だち追加のとき" ? "" : '<button class="copy" data-c="' + esc(v) + '">コピー</button>') + "</td></tr>").join("");
+}
+function moonImg(phase) { const cv = document.createElement("canvas"); cv.width = cv.height = 64; moon(cv.getContext("2d"), 32, 32, 26, phase, "#F3DDB3", "rgba(243,221,179,.18)"); return '<img src="' + cv.toDataURL() + '" alt="" style="width:1em;height:1em;vertical-align:-.12em">'; }
+function popHtml() {
+  const g5 = $("g5").value.trim() || DEF.g5, g10 = $("g10").value.trim() || DEF.g10;
+  return '<div class="pc"><div class="en">Shop Card</div><div class="ttl">夜更かしパスポート</div><div class="moons">' + [0.03, 0.12, 0.25, 0.37, 0.5].map(moonImg).join(" ") + '</div>' +
+    '<div class="qrbox">ここに<br>スタンプ付与QRを<br>貼る</div><div class="how">お会計のときに、LINEで読み取ってください</div>' +
+    '<div class="gifts">' + moonImg(.25) + ' 5個　<b>' + esc(g5) + '</b><br>' + moonImg(.5) + ' 10個　<b>' + esc(g10) + '</b></div><div class="shop">Café &amp; Bar Sereness</div></div>';
+}
+function renderAll() {
+  renderTable(); $("popPreview").innerHTML = popHtml(); $("pop").innerHTML = Array(4).fill('<div class="cell">' + popHtml() + "</div>").join("");
+  ["g5", "g10"].forEach(k => { try { localStorage.setItem("shopcard_" + k, $(k).value); } catch (e) {} });
+}
+$("g5").oninput = $("g10").oninput = renderAll;
+$("setTable").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) copy(b.dataset.c); });
+document.querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+  const id = b.dataset.save, png = id === "st";
+  const blob = await new Promise(r => $(id).toBlob(r, png ? "image/png" : "image/jpeg", .92));
+  const f = new File([blob], "sereness-shopcard-" + (png ? "stamp.png" : "bg.jpg"), { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+});
+$("print").onclick = () => window.print();
+drawBg(); drawStamp(); renderAll();
+Promise.all([document.fonts.load('700 92px "Shippori Mincho"', "夜更かしパスポート"), document.fonts.load('italic 500 44px "Playfair Display"', "Sereness")]).then(drawBg, drawBg);
+</script>
+</body>
+</html>
