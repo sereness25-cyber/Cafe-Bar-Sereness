@@ -95,6 +95,12 @@
   .set summary { cursor:pointer; color:var(--accent); }
   .set .g { display:grid; grid-template-columns:1fr 110px; gap:6px 10px; align-items:center; margin-top:8px; }
   .set input { padding:6px 8px; text-align:right; }
+  .dnav { display:flex; align-items:center; gap:2px; position:relative; }
+  .dnav button { border:0; background:none; font-size:1.2em; color:var(--accent); padding:0 6px; cursor:pointer; }
+  .dnav b { cursor:pointer; border-bottom:1px dashed #c9b28a; }
+  .dnav input { position:absolute; left:28px; top:0; width:80px; height:100%; opacity:0; padding:0; border:0; }
+  #bDay { font-size:14px; padding:7px 6px; }
+  .bcard .dt { color:#b45d6d; font-weight:bold; margin-right:4px; }
   .sync { font-size:.8em; color:#2f7d6d; margin:-2px 0 8px; }
   .sync.wait { color:#b9770e; cursor:pointer; text-decoration:underline; }
   .lpbox { background:#fff8ea; border:1px solid #ecd9b0; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.82em; color:#6b5a48; }
@@ -121,7 +127,7 @@
   <button class="btn" id="newBtn" style="width:100%">＋ 新しい伝票（いまから入店）</button>
   <div class="sum"><span>席にいるお客さん</span><span id="openSum"></span></div>
   <div id="openList"></div>
-  <div class="sum"><span>今日のお会計</span><span id="doneSum"></span></div>
+  <div class="sum"><span class="dnav"><button id="dPrev" aria-label="前の日">‹</button><b id="dLbl">今日</b><button id="dNext" aria-label="次の日">›</button><input type="date" id="lDay" aria-label="日付をえらぶ">のお会計</span><span id="doneSum"></span></div>
   <div class="sync" id="sync"></div>
   <div class="lpbox" id="lpbox" hidden>
     <p>ホーム画面のアプリは、Safariや帳簿のアプリと保存場所が別なので、このアプリでも一度だけ帳簿の合言葉を入れてください。</p>
@@ -141,7 +147,8 @@
 <div class="wrap" id="billView" hidden>
   <div class="top2">
     <button class="mini" id="backBtn">← 一覧</button>
-    <input id="bName" placeholder="席・お名前（例：カウンター1）" style="flex:1">
+    <input id="bName" placeholder="席・お名前" style="flex:1;min-width:0">
+    <input type="date" id="bDay" aria-label="日付" style="width:auto;flex:none">
   </div>
 
   <section class="panel">
@@ -333,11 +340,19 @@ setInterval(() => { if (loadQ().length) flushLedger(); }, 60000);
 /* ---------- 一覧 ---------- */
 function card(b, done) {
   const c = done ? b.res : calc(b);
-  return '<button class="bcard" data-id="' + b.id + '"><div class="top"><span>' + esc(b.name || "（名前なし）") + "</span><span>" + yen(c.tot) + '</span></div><div class="meta">' +
+  return '<button class="bcard" data-id="' + b.id + '"><div class="top"><span>' + esc(b.name || "（名前なし）") + "</span><span>" + yen(c.tot) + '</span></div><div class="meta">' + (!done && b.day && b.day !== bizDay() ? '<span class="dt">' + dLabel(b.day) + "</span>" : "") +
     b.in + "〜" + (done || b.outFixed ? c.outS : "いま") + "・" + c.ppl + "名" + (b.items.length ? "・注文" + b.items.reduce((s, i) => s + i.qty, 0) + "品" : "") + (done ? "・" + b.paidAt + "会計" : "") + "</div></button>";
 }
+let viewDay = bizDay();
+const dLabel = d => { const t = bizDay(); if (d === t) return "今日"; const x = new Date(d + "T12:00"); return (x.getMonth() + 1) + "/" + x.getDate() + "（" + "日月火水木金土"[x.getDay()] + "）"; };
+const shiftDay = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); };
+$("dPrev").onclick = () => { viewDay = shiftDay(viewDay, -1); renderList(); };
+$("dNext").onclick = () => { viewDay = shiftDay(viewDay, 1); renderList(); };
+$("lDay").onchange = () => { if ($("lDay").value) { viewDay = $("lDay").value; renderList(); } };
+$("bDay").onchange = () => { if (cur && $("bDay").value) { cur.day = $("bDay").value; save(); toast(dLabel(cur.day) + "の伝票にしました"); } };
 function renderList() {
-  const day = bizDay();
+  const day = viewDay;
+  $("dLbl").textContent = dLabel(day); $("lDay").value = day;
   st.done = st.done.slice(-400);
   $("openList").innerHTML = st.open.length ? st.open.map(b => card(b)).join("") : '<div class="empty">いまは伝票がありません</div>';
   const td = st.done.filter(b => b.day === day);
@@ -433,7 +448,7 @@ function route() {
   $("listView").hidden = !!cur; $("billView").hidden = $("foot").hidden = !cur;
   if (!cur) { if (id) history.replaceState(null, "", location.pathname); renderList(); return; }
   window.scrollTo(0, 0);
-  $("bName").value = cur.name || ""; inR.set(cur.in); outR.set(cur.outFixed ? cur.out : nowHM()); catR.set(catR.get()); itemR.set(itemR.get());
+  $("bName").value = cur.name || ""; $("bDay").value = cur.day || bizDay(); inR.set(cur.in); outR.set(cur.outFixed ? cur.out : nowHM()); catR.set(catR.get()); itemR.set(itemR.get());
   draw();
 }
 addEventListener("hashchange", route);
