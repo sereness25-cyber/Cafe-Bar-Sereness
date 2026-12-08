@@ -30,7 +30,7 @@
     // 売り切れの見た目（どのメニューのページでも同じ）
     try {
         var st = document.createElement('style');
-        st.textContent = '.mb-burst.mb-b-sold{background:#6b6b6b!important;color:#fff!important}\n.sr-free-legend{grid-column:1/-1;text-align:center;margin:0 auto 14px;font-size:14px;color:#5a3a1e;letter-spacing:.05em}.sr-free-legend b{color:#c9302c}.mb-chip.mb-sold{display:inline-block;background:#6b6b6b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:bold;margin-right:4px;vertical-align:2px}';
+        st.textContent = '.mb-burst.mb-b-sold{background:#6b6b6b!important;color:#fff!important}\n.sr-free-legend{grid-column:1/-1;text-align:center;margin:0 auto 14px;font-size:14px;color:#5a3a1e;letter-spacing:.05em}.sr-free-legend b,.sr-star{color:#c9302c}.mb-chip.mb-sold{display:inline-block;background:#6b6b6b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:bold;margin-right:4px;vertical-align:2px}';
         (document.head || document.documentElement).appendChild(st);
     } catch (e) {}
     // ★の付いた商品がページにあれば、上に「★＝飲み放題」の説明を出す
@@ -42,6 +42,14 @@
             var el = document.createElement('p'); el.className = 'sr-free-legend';
             el.innerHTML = '<b>★</b> ＝ 飲み放題の対象です';
             c.insertBefore(el, c.firstChild);
+            // 商品名の先頭の ★ を赤くする
+            var w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), t, list = [];
+            while ((t = w.nextNode())) if (/^\s*★/.test(t.nodeValue) && !(t.parentNode.closest && t.parentNode.closest('.sr-free-legend,.sr-star'))) list.push(t);
+            list.forEach(function (t) {
+                var i = t.nodeValue.indexOf('★'), rest = t.splitText(i); rest.nodeValue = rest.nodeValue.slice(1);
+                var sp = document.createElement('span'); sp.className = 'sr-star'; sp.textContent = '★';
+                t.parentNode.insertBefore(sp, rest);
+            });
         } catch (e) {}
     }
     window.loadSiteData = function (gasUrl, onDataRaw, onFail) {
