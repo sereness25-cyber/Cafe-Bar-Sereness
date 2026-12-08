@@ -270,6 +270,11 @@ function toLedger(b) {
   const m = PLANS.filter(p => p.sex === "m").reduce((s, p) => s + (+b.ppl[p.k] || 0), 0), f = PLANS.filter(p => p.sex === "f").reduce((s, p) => s + (+b.ppl[p.k] || 0), 0);
   if (m) items.push({ name: "男性", price: 0, qty: m });
   if (f) items.push({ name: "女性", price: 0, qty: f });
+  // プラン・注文・割引も明細として送る（帳簿で伝票の中身と人気の注文が見られる）
+  const c = calc(b);
+  c.rows.filter(x => x.k).forEach(x => { const n = +b.ppl[x.k] || 1; items.push({ name: "注文:" + x.l + (x.ext ? "（延長" + x.ext + "回）" : ""), price: Math.round(x.y / n), qty: n }); });
+  b.items.forEach(it => items.push({ name: "注文:" + it.name, price: it.price, qty: it.qty }));
+  c.disc.forEach(d => items.push({ name: "割引:" + d.l, price: d.y, qty: 1 }));
   const note = "🧾伝票 " + (b.name ? b.name + " " : "") + b.in + "-" + r.outS;
   const record = { id, type: "sales", date: b.day, category: "店舗", amount: r.tot, note, items, shipping: 0, discount: 0 };
   const q = loadQ().filter(p => !(p.type === "ledger_save" && p.record.id === id)); q.push({ type: "ledger_save", record }); saveQ(q);
