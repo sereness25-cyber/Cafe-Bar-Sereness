@@ -1032,21 +1032,80 @@ document.querySelectorAll("#seoType button").forEach(b => {
 });
 
 /* ===================== 背景の写真の選択・素材写真の一覧 ===================== */
+// 端末から追加した写真は、この端末の中（IndexedDB）に保存する。ほかの端末には出ない
+const SOZAI_BASE = SOZAI.length;
+const upDB = () => new Promise((res, rej) => {
+  const rq = indexedDB.open("postToolPhotos", 1);
+  rq.onupgradeneeded = () => rq.result.createObjectStore("photos", { keyPath: "k" });
+  rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+});
+async function upAll() {
+  try { const db = await upDB(); return await new Promise(res => { const r = db.transaction("photos").objectStore("photos").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch (e) { return []; }
+}
+async function upPut(rec) { const db = await upDB(); return new Promise((res, rej) => { const t = db.transaction("photos", "readwrite"); t.objectStore("photos").put(rec); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function upDel(k) { const db = await upDB(); return new Promise(res => { const t = db.transaction("photos", "readwrite"); t.objectStore("photos").delete(k); t.oncomplete = res; t.onerror = res; }); }
+// 大きすぎる写真は長い辺 2000px に縮めて保存する（画像づくりには十分な大きさ）
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const m = 2000, s = Math.min(1, m / Math.max(im.width, im.height));
+      const cv = document.createElement("canvas"); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      cv.toBlob(b => b ? res(b) : rej(new Error("変換できませんでした")), "image/jpeg", 0.88);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("この写真は読み込めませんでした")); };
+    im.src = url;
+  });
+}
 (function () {
-  const sel = $("photoSel"), gal = $("sozaiGrid");
-  if (sel) {
-    sel.innerHTML = '<option value="auto">おまかせ（話題に合わせる）</option>' + SOZAI.map(x => '<option value="' + x.k + '">' + x.label + "</option>").join("");
-    sel.value = photoChoice;
-    sel.onchange = () => { photoChoice = sel.value; try { localStorage.setItem("postTool_photo", photoChoice); } catch (e) {} if (window.toast) toast("背景の写真を変えました。画像をもう一度作ってください"); };
+  const sel = $("photoSel"), gal = $("sozaiGrid"), cnt = $("sozaiCount");
+  function draw() {
+    if (sel) {
+      sel.innerHTML = '<option value="auto">おまかせ（話題に合わせる）</option>' + SOZAI.map(x => '<option value="' + x.k + '">' + (x.mine ? "📱 " : "") + x.label + "</option>").join("");
+      if (!SOZAI.some(x => x.k === photoChoice)) photoChoice = "auto";
+      sel.value = photoChoice;
+    }
+    if (cnt) cnt.textContent = SOZAI.length;
+    if (gal) gal.innerHTML = '<label class="imgCell sozaiAdd"><input type="file" id="sozaiFile" accept="image/*" multiple hidden><span class="sozaiPlus">＋</span><span class="sozaiLabel">端末から写真を追加</span></label>' +
+      SOZAI.slice(SOZAI_BASE).reverse().concat(SOZAI.slice(0, SOZAI_BASE)).map(x => '<div class="imgCell"><img src="' + x.file + '" alt="' + x.label + '" loading="lazy"><button type="button" class="imgSave" data-file="' + x.file + '" data-name="' + (x.mine ? x.k + ".jpg" : "") + '">保存</button>' +
+        (x.mine ? '<button type="button" class="imgSave sozaiDel" data-del="' + x.k + '">削除</button>' : "") + '<span class="sozaiLabel">' + (x.mine ? "📱 " : "") + x.label + "</span></div>").join("");
   }
-  if (gal) {
-    gal.innerHTML = SOZAI.map(x => '<div class="imgCell"><img src="' + x.file + '" alt="' + x.label + '" loading="lazy"><button type="button" class="imgSave" data-file="' + x.file + '">保存</button><span class="sozaiLabel">' + x.label + "</span></div>").join("");
-    gal.addEventListener("click", async e => {
-      const b = e.target.closest("[data-file]"); if (!b) return;
-      const r = await fetch(b.dataset.file), blob = await r.blob();
-      const f = new File([blob], b.dataset.file.split("/").pop(), { type: blob.type || "image/webp" });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-    });
-  }
+  function addRec(r) { SOZAI.push({ k: r.k, file: URL.createObjectURL(r.blob), label: r.label, mine: true }); }
+  if (sel) sel.onchange = () => { photoChoice = sel.value; try { localStorage.setItem("postTool_photo", photoChoice); } catch (e) {} if (window.toast) toast("背景の写真を変えました。画像をもう一度作ってください"); };
+  draw();
+  upAll().then(list => { if (!list.length) return; list.sort((a, b) => a.t - b.t).forEach(addRec); try { photoChoice = localStorage.getItem("postTool_photo") || photoChoice; } catch (e) {} draw(); });
+  if (!gal) return;
+  gal.addEventListener("change", async e => {
+    if (e.target.id !== "sozaiFile") return;
+    const files = [...e.target.files]; if (!files.length) return;
+    let n = 0, last = null;
+    for (const f of files) {
+      try {
+        const blob = await shrinkPhoto(f), now = new Date();
+        const rec = { k: "u" + now.getTime() + "_" + n, t: now.getTime(), blob, label: "追加した写真 " + (now.getMonth() + 1) + "/" + now.getDate() };
+        await upPut(rec); addRec(rec); last = rec.k; n++;
+      } catch (er) { window.toast ? toast(er.message || "写真を追加できませんでした") : alert(er.message); }
+    }
+    if (last) {
+      photoChoice = last; try { localStorage.setItem("postTool_photo", photoChoice); } catch (er) {}
+      draw(); window.toast && toast(n + "枚追加しました。背景の写真に選んであります");
+    }
+  });
+  gal.addEventListener("click", async e => {
+    const d = e.target.closest("[data-del]");
+    if (d) {
+      if (!confirm("この写真を消しますか？（この端末からだけ消えます）")) return;
+      await upDel(d.dataset.del);
+      const i = SOZAI.findIndex(x => x.k === d.dataset.del); if (i >= SOZAI_BASE) { URL.revokeObjectURL(SOZAI[i].file); SOZAI.splice(i, 1); }
+      delete photoCache[d.dataset.del];
+      if (photoChoice === d.dataset.del) { photoChoice = "auto"; try { localStorage.setItem("postTool_photo", "auto"); } catch (er) {} }
+      draw(); return;
+    }
+    const b = e.target.closest("[data-file]"); if (!b) return;
+    const r = await fetch(b.dataset.file), blob = await r.blob();
+    const f = new File([blob], b.dataset.name || b.dataset.file.split("/").pop(), { type: blob.type || "image/webp" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  });
 })();

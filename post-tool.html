@@ -271,6 +271,9 @@
   .sozaiBox summary { cursor:pointer; }
   .sozaiLabel { font-size:10.5px; color:var(--muted); line-height:1.3; text-align:center; }
   #sozaiGrid img { aspect-ratio:3/4; object-fit:cover; }
+  .sozaiAdd { cursor:pointer; }
+  .sozaiPlus { aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; border:2px dashed var(--cocoa); border-radius:10px; color:var(--cocoa); font-size:40px; background:#fff; }
+  .sozaiDel { border-color:#b5483c; color:#b5483c; }
 </style>
 </head>
 <body>
@@ -427,7 +430,7 @@
   <section data-tab="img">
     <h2>投稿用の画像をつくる</h2>
     <div class="photoPick"><label class="hint" for="photoSel" style="margin:0">背景の写真</label><select id="photoSel"></select></div>
-    <details class="sozaiBox"><summary class="imgGroup">📷 素材写真（7枚）を見る・保存する</summary><div class="imgGrid" id="sozaiGrid"></div></details>
+    <details class="sozaiBox"><summary class="imgGroup">📷 素材写真（<span id="sozaiCount">7</span>枚）を見る・保存する・追加する</summary><div class="imgGrid" id="sozaiGrid"></div></details>
     <div id="imgKinds">
       <p class="imgGroup">Instagram ハイライトのカバー</p>
       <div class="themes">
@@ -918,7 +921,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261203"></script>
+<script src="post-tool-extras.js?v=20261208"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
