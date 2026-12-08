@@ -14,6 +14,7 @@
       ["poster.html", "ポスター"]
     ],
     resv: [
+      ["bill.html", "伝票"],
       ["reserve-note.html", "予約ノート"],
       ["estimate.html", "見積もり"]
     ]
