@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>よふかしぷるん | Café & Bar Sereness</title>
+<meta name="description" content="ドリンク色のぷるんを4つつなげて消す、セレネスのおちものパズル。">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg1:#3A2A20; --bg2:#1E1510; --gold:#C9A468; --gold2:#E3C68E; --cream:#F6EBDD; --muted:#B9A890; --line:rgba(201,164,104,.35); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg2); }
+  html, body { margin:0; height:100%; overscroll-behavior:none; }
+  body { background:radial-gradient(120% 60% at 50% 0%, var(--bg1), var(--bg2) 70%); color:var(--cream); font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  .app { max-width:460px; margin:0 auto; height:100%; display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:.8em; color:var(--muted); }
+  .top a { color:var(--gold); text-decoration:none; }
+  .title { font-weight:900; color:var(--cream); font-size:1.05em; letter-spacing:.04em; }
+  .main { flex:1; display:flex; gap:10px; min-height:0; margin-top:8px; }
+  .boardWrap { flex:1; display:flex; justify-content:center; align-items:center; min-height:0; position:relative; }
+  canvas#board { display:block; border-radius:18px; background:linear-gradient(180deg, rgba(255,247,238,.07), rgba(255,247,238,.02)); border:1px solid var(--line); touch-action:none; }
+  .side { width:74px; display:flex; flex-direction:column; gap:10px; }
+  .box { background:rgba(255,247,238,.06); border:1px solid var(--line); border-radius:14px; padding:8px; text-align:center; }
+  .box small { display:block; font-size:.7em; color:var(--muted); }
+  .box b { font-size:1.15em; color:var(--gold2); }
+  canvas#next { width:100%; aspect-ratio:80/140; }
+  .ctrl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+  .ctrl button { font:inherit; font-weight:900; font-size:1.3em; padding:14px 0; border-radius:16px; border:1px solid var(--line); background:rgba(255,247,238,.08); color:var(--cream); cursor:pointer; touch-action:manipulation; }
+  .ctrl button:active { background:rgba(201,164,104,.3); }
+  .ctrl .rot { background:linear-gradient(135deg,#F6C6D0,#E9A3B4); color:#5A2C38; border:0; }
+  .over { position:absolute; inset:0; margin:0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:rgba(30,21,16,.82); border-radius:18px; padding:20px; }
+  .over h1 { font-size:1.7em; margin:0 0 4px; font-weight:900; letter-spacing:.04em; }
+  .over .en { font-family:"Playfair Display",serif; font-style:italic; color:var(--gold); }
+  .over p { margin:6px 0; color:var(--muted); font-size:.9em; line-height:1.7; }
+  .over button { font:inherit; font-weight:900; font-size:1.1em; margin-top:14px; padding:14px 38px; border-radius:999px; border:0; background:linear-gradient(135deg,#E9CC8E,#C9A468); color:#2A1D16; cursor:pointer; }
+  .chain { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%) scale(.6); font-weight:900; font-size:2.2em; color:#FFF4DA; text-shadow:0 0 14px rgba(233,163,180,.9), 0 2px 0 #A2546A; opacity:0; pointer-events:none; transition:all .25s; white-space:nowrap; }
+  .chain.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="index.html">← Sereness</a><span class="title">よふかしぷるん</span><a href="#" id="pause">一時停止</a></div>
+  <div class="main">
+    <div class="boardWrap" id="wrap">
+      <canvas id="board"></canvas>
+      <div class="chain" id="chain"></div>
+      <div class="over" id="over">
+        <div class="en">Puzzle Night</div>
+        <h1>よふかしぷるん</h1>
+        <p>同じ色のぷるんを<b>4つ</b>つなげると消えるよ。<br>続けて消えると「れんさ」で高得点！</p>
+        <p style="font-size:.8em">盤面タップ：回す／左右スワイプ：移動<br>下スワイプ：すとんと落とす</p>
+        <p id="best" style="color:var(--gold2)"></p>
+        <button id="start">あそぶ</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box"><small>つぎ</small><canvas id="next" width="80" height="140"></canvas></div>
+      <div class="box"><small>スコア</small><b id="score">0</b></div>
+      <div class="box"><small>れんさ</small><b id="maxc">0</b></div>
+      <div class="box"><small>レベル</small><b id="lv">1</b></div>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button data-k="left" aria-label="左">◀</button>
+    <button data-k="down" aria-label="落とす">▼</button>
+    <button data-k="right" aria-label="右">▶</button>
+    <button data-k="rot" class="rot" aria-label="回す">⟳</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const COLS = 6, ROWS = 12;
+// ドリンク色のぷるん：いちご・ミント・ソーダ・レモン
+const KINDS = [
+  { a:"#FFB3C4", b:"#E87F98", d:"#8E3B52" },
+  { a:"#B8F0D2", b:"#6FCB9F", d:"#2F6B4F" },
+  { a:"#B5DCFF", b:"#6FAEE8", d:"#2D5A85" },
+  { a:"#FFE9A3", b:"#F2C94C", d:"#8A6A12" }
+];
+const cv = document.getElementById("board"), ctx = cv.getContext("2d");
+const nv = document.getElementById("next"), nctx = nv.getContext("2d");
+let S = 40;                                   // 1マスの大きさ（画面に合わせて決める）
+let grid, cur, nextPair, score, maxChain, level, dropMs, acc, last, state, popping, popT, sparks, pieces;
+let best = 0; try { best = +localStorage.getItem("purun_best") || 0; } catch (e) {}
+
+function resize() {
+  const w = document.getElementById("wrap"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  S = Math.floor(Math.min(w.clientWidth / COLS, w.clientHeight / ROWS));
+  cv.style.width = COLS * S + "px"; cv.style.height = ROWS * S + "px";
+  cv.width = COLS * S * dpr; cv.height = ROWS * S * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", () => { resize(); draw(); });
+
+const rnd = () => Math.floor(Math.random() * KINDS.length);
+const newPair = () => ({ a: rnd(), b: rnd() });
+const OFF = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // 子の位置：上・右・下・左
+const cellsOf = p => [[p.x, p.y, p.a], [p.x + OFF[p.r][0], p.y + OFF[p.r][1], p.b]];
+const free = (x, y) => x >= 0 && x < COLS && y < ROWS && (y < 0 || grid[y][x] < 0);
+const fits = p => cellsOf(p).every(([x, y]) => free(x, y));
+
+function reset() {
+  grid = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+  score = 0; maxChain = 0; level = 1; dropMs = 800; acc = 0; sparks = []; pieces = [];
+  nextPair = newPair(); spawn(); hud();
+}
+function spawn() {
+  const p = nextPair; nextPair = newPair();
+  cur = { x: 2, y: 1, r: 0, a: p.a, b: p.b, fy: 0 };
+  if (!fits(cur)) return gameOver();
+  state = "fall"; drawNext();
+}
+function hud() {
+  document.getElementById("score").textContent = score.toLocaleString();
+  document.getElementById("maxc").textContent = maxChain;
+  document.getElementById("lv").textContent = level;
+}
+
+// 操作
+function move(dx) { if (state !== "fall") return; const p = { ...cur, x: cur.x + dx }; if (fits(p)) { cur = p; buzz(); } }
+function rotate() {
+  if (state !== "fall") return;
+  const r = (cur.r + 1) % 4;
+  for (const dx of [0, -OFF[r][0], OFF[r][0] * -2]) {      // 壁や積み上がりがあれば、反対へずらして回す
+    const p = { ...cur, r, x: cur.x + dx, y: cur.y - (r === 2 && !fits({ ...cur, r }) ? 1 : 0) };
+    if (fits(p)) { cur = p; buzz(); return; }
+  }
+  const p = { ...cur, r: (cur.r + 2) % 4 };                 // 両側がふさがっていたら上下を入れかえる
+  if (fits(p)) { cur = p; buzz(); }
+}
+function hardDrop() { if (state !== "fall") return; while (fits({ ...cur, y: cur.y + 1 })) { cur.y++; score += 1; } hud(); lock(); }
+function soft() { if (state !== "fall") return; if (fits({ ...cur, y: cur.y + 1 })) { cur.y++; score += 1; acc = 0; hud(); } else lock(); }
+function buzz() { try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} }
+
+function lock() {
+  cellsOf(cur).forEach(([x, y, k]) => { if (y >= 0) grid[y][x] = k; });
+  cur = null; state = "settle"; chain = 0; startFall();
+}
+// 浮いているぷるんを落とす（1マスずつアニメーション）
+function startFall() {
+  pieces = [];
+  for (let x = 0; x < COLS; x++) {
+    let to = ROWS - 1;
+    for (let y = ROWS - 1; y >= 0; y--) if (grid[y][x] >= 0) {
+      if (y !== to) { pieces.push({ x, from: y, to, k: grid[y][x], fy: y }); grid[y][x] = -1; }
+      to--;
+    }
+  }
+  state = pieces.length ? "drop" : "check";
+}
+let chain = 0;
+function findGroups() {
+  const seen = Array.from({ length: ROWS }, () => Array(COLS).fill(false)), out = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const k = grid[y][x]; if (k < 0 || seen[y][x]) continue;
+    const g = [], st = [[x, y]]; seen[y][x] = true;
+    while (st.length) {
+      const [cx, cy] = st.pop(); g.push([cx, cy]);
+      for (const [dx, dy] of OFF) { const nx = cx + dx, ny = cy + dy;
+        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !seen[ny][nx] && grid[ny][nx] === k) { seen[ny][nx] = true; st.push([nx, ny]); } }
+    }
+    if (g.length >= 4) out.push(g);
+  }
+  return out;
+}
+function check() {
+  const gs = findGroups();
+  if (!gs.length) {
+    if (grid[1][2] >= 0) return gameOver();
+    return spawn();
+  }
+  chain++; maxChain = Math.max(maxChain, chain);
+  const n = gs.reduce((s, g) => s + g.length, 0);
+  score += n * 10 * (chain === 1 ? 1 : Math.pow(2, chain)) * (gs.length > 1 ? gs.length : 1);
+  popping = gs.flat(); popT = 0; state = "pop";
+  popping.forEach(([x, y]) => { const k = grid[y][x]; for (let i = 0; i < 5; i++) sparks.push({ x: x + .5, y: y + .5, vx: (Math.random() - .5) * .16, vy: (Math.random() - .8) * .16, life: 1, k }); });
+  if (chain >= 2) showChain(chain);
+  try { navigator.vibrate && navigator.vibrate(chain >= 2 ? [20, 30, 20] : 15); } catch (e) {}
+  const lv = 1 + Math.floor(score / 1500); if (lv !== level) { level = lv; dropMs = Math.max(160, 800 - (level - 1) * 70); }
+  hud();
+}
+let chainTimer;
+function showChain(c) { const el = document.getElementById("chain"); el.textContent = c + "れんさ！"; el.classList.add("on"); clearTimeout(chainTimer); chainTimer = setTimeout(() => el.classList.remove("on"), 700); }
+
+function gameOver() {
+  state = "over"; hud();
+  if (score > best) { best = score; try { localStorage.setItem("purun_best", best); } catch (e) {} }
+  const o = document.getElementById("over");
+  o.querySelector("h1").textContent = "おやすみなさい";
+  o.querySelector("p").innerHTML = "スコア <b style='color:var(--gold2)'>" + score.toLocaleString() + "</b>　さいだい " + maxChain + "れんさ";
+  document.getElementById("best").textContent = "ベスト " + best.toLocaleString();
+  document.getElementById("start").textContent = "もういちど";
+  o.hidden = false;
+}
+
+// ループ
+function tick(t) {
+  const dt = Math.min(60, t - (last || t)); last = t;
+  if (state === "fall") {
+    acc += dt;
+    if (acc >= dropMs) { acc = 0; if (fits({ ...cur, y: cur.y + 1 })) cur.y++; else lock(); }
+  } else if (state === "drop") {
+    let moving = false;
+    pieces.forEach(p => { if (p.fy < p.to) { p.fy = Math.min(p.to, p.fy + dt * .022); moving = true; } });
+    if (!moving) { pieces.forEach(p => grid[p.to][p.x] = p.k); pieces = []; state = "check"; }
+  } else if (state === "check") check();
+  else if (state === "pop") {
+    popT += dt;
+    if (popT > 380) { popping.forEach(([x, y]) => grid[y][x] = -1); popping = null; startFall(); }
+  }
+  sparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.vy += .006; s.life -= dt / 600; }); sparks = sparks.filter(s => s.life > 0);
+  draw();
+  requestAnimationFrame(tick);
+}
+
+// 描画
+function blob(c, cx, cy, r, k, opt = {}) {
+  const K = KINDS[k], sq = opt.sq || 1;
+  c.save(); c.translate(cx, cy); c.scale(1 / sq, sq);
+  const g = c.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r * 1.1); g.addColorStop(0, K.a); g.addColorStop(1, K.b);
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, r * .04, r * .96, r * .9, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.ellipse(-r * .38, -r * .45, r * .22, r * .13, -.5, 0, Math.PI * 2); c.fill();
+  // かお
+  const blink = opt.blink;
+  c.fillStyle = K.d;
+  if (blink) { c.lineWidth = r * .09; c.strokeStyle = K.d; c.lineCap = "round"; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * r * .3 - r * .1, r * .02); c.lineTo(s * r * .3 + r * .1, r * .02); c.stroke(); }); }
+  else [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * r * .3, 0, r * .1, r * .13, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(s * r * .3 + r * .03, -r * .05, r * .04, 0, Math.PI * 2); c.fill(); c.fillStyle = K.d; });
+  c.fillStyle = "rgba(255,120,140,.35)"; [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * r * .55, r * .22, r * .14, r * .08, 0, 0, Math.PI * 2); c.fill(); });
+  c.strokeStyle = K.d; c.lineWidth = r * .07; c.lineCap = "round"; c.beginPath(); c.arc(0, r * .2, r * .12, .2 * Math.PI, .8 * Math.PI); c.stroke();
+  c.restore();
+}
+function bridge(x, y, k) {     // となりの同じ色とつながって見えるように
+  const K = KINDS[k], r = .42;
+  ctx.fillStyle = K.b;
+  if (x + 1 < COLS && grid[y][x + 1] === k) ctx.fillRect(x + .5, y + .5 - r * .55, 1, r * 1.1);
+  if (y + 1 < ROWS && grid[y + 1][x] === k) ctx.fillRect(x + .5 - r * .55, y + .5, r * 1.1, 1);
+}
+let blinkAt = 0;
+function draw() {
+  ctx.save(); ctx.scale(S, S);
+  ctx.clearRect(0, 0, COLS, ROWS);
+  // 星と月のうすい模様
+  ctx.fillStyle = "rgba(246,231,200,.06)"; for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) { ctx.beginPath(); ctx.arc(i + .5, j + .5, .04, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "rgba(201,164,104,.12)"; ctx.fillRect(2, 0, 2, .06);
+  const now = performance.now(), blink = (now % 3600) < 140;
+  const pset = popping ? new Set(popping.map(([x, y]) => x + "," + y)) : null;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const k = grid[y][x]; if (k >= 0 && !(pset && pset.has(x + "," + y))) bridge(x, y, k); }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const k = grid[y][x]; if (k < 0) continue;
+    if (pset && pset.has(x + "," + y)) { const t = popT / 380; const sc = 1 + Math.sin(t * Math.PI) * .25 - t * .9; if (sc > 0 && Math.floor(popT / 60) % 2 === 0) blob(ctx, x + .5, y + .5, .42 * sc, k, { blink: true }); continue; }
+    blob(ctx, x + .5, y + .5, .42, k, { blink });
+  }
+  pieces.forEach(p => blob(ctx, p.x + .5, p.fy + .5, .42, p.k, { sq: .92 }));
+  if (cur && state === "fall") {
+    // 落ちる先のかげ
+    let gy = cur.y; while (fits({ ...cur, y: gy + 1 })) gy++;
+    cellsOf({ ...cur, y: gy }).forEach(([x, y, k]) => { if (y >= 0) { ctx.strokeStyle = KINDS[k].b; ctx.globalAlpha = .45; ctx.lineWidth = .05; ctx.setLineDash([.1, .08]); ctx.beginPath(); ctx.arc(x + .5, y + .5, .36, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } });
+    const wob = 1 + Math.sin(now / 160) * .03;
+    cellsOf(cur).forEach(([x, y, k]) => { if (y >= 0) blob(ctx, x + .5, y + .5, .42, k, { sq: wob, blink }); });
+  }
+  sparks.forEach(s => { ctx.globalAlpha = Math.max(0, s.life); ctx.fillStyle = s.life > .5 ? "#FFF4DA" : KINDS[s.k].a; star(s.x, s.y, .09 + (1 - s.life) * .05); }); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+function drawNext() {
+  nctx.clearRect(0, 0, 80, 140);
+  blob(nctx, 40, 42, 28, nextPair.b); blob(nctx, 40, 100, 28, nextPair.a);
+}
+
+// ボタン（押しっぱなしで くり返し）
+let rep;
+document.querySelectorAll(".ctrl button").forEach(b => {
+  const act = () => ({ left: () => move(-1), right: () => move(1), down: soft, rot: rotate })[b.dataset.k]();
+  b.addEventListener("pointerdown", e => { e.preventDefault(); act(); clearInterval(rep); if (b.dataset.k !== "rot") { let n = 0; rep = setInterval(() => { if (++n > 3) act(); }, 60); } });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => clearInterval(rep)));
+});
+// 盤面：タップで回す、スワイプで移動・落とす
+let sx, sy, st, moved;
+cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = Date.now(); moved = 0; });
+cv.addEventListener("pointermove", e => {
+  if (sx == null) return;
+  const dx = e.clientX - sx;
+  while (Math.abs(dx) - Math.abs(moved) * S > S * .8) { const d = Math.sign(dx); move(d); moved += d; }
+});
+cv.addEventListener("pointerup", e => {
+  if (sx == null) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (dy > S * 1.5 && Math.abs(dy) > Math.abs(dx)) hardDrop();
+  else if (!moved && Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - st < 300) rotate();
+  sx = null;
+});
+addEventListener("keydown", e => {
+  const m = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), ArrowDown: soft, ArrowUp: rotate, " ": hardDrop, z: rotate, x: rotate }[e.key];
+  if (m) { e.preventDefault(); m(); }
+});
+// 一時停止
+let paused = null;
+function pause() { if (state === "over" || paused) return; paused = state; state = "paused"; const o = document.getElementById("over"); o.querySelector("h1").textContent = "ひとやすみ"; o.querySelector("p").innerHTML = "スコア " + score.toLocaleString(); document.getElementById("best").textContent = ""; document.getElementById("start").textContent = "つづける"; o.hidden = false; }
+document.getElementById("pause").onclick = e => { e.preventDefault(); pause(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+document.getElementById("start").onclick = () => {
+  document.getElementById("over").hidden = true;
+  if (paused) { state = paused; paused = null; last = 0; return; }
+  reset();
+};
+document.getElementById("best").textContent = best ? "ベスト " + best.toLocaleString() : "";
+grid = Array.from({ length: ROWS }, () => Array(COLS).fill(-1)); state = "over"; nextPair = newPair(); pieces = []; sparks = [];
+// はじめの画面に、ぷるんを少し並べておく
+[[0, 11, 0], [1, 11, 0], [2, 11, 1], [3, 11, 2], [4, 11, 3], [5, 11, 3], [0, 10, 1], [5, 10, 2], [1, 10, 3]].forEach(([x, y, k]) => grid[y][x] = k);
+resize(); drawNext(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
