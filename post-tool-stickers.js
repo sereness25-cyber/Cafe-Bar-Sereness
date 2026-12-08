@@ -39,7 +39,7 @@
       S.push({ type: "絵文字スライダー", q: "「" + l1 + "」食べたい度は？", emoji: "🍓", tip: "限定・新メニューの前にやると、楽しみにしてもらえます" });
       if (q && yen(q.price)) { const p = yen(q.price); S.push({ type: "クイズ", q: "「" + q.name + "」はいくら？", opts: [(p - 100) + "円", p + "円 ⭕️", (p + 100) + "円"], tip: "正解は " + q.price + "。値段を覚えてもらえます" }); }
       S.push({ type: "お題（Add Yours）", q: "#セレネスで頼んだもの", tip: "来店したお客さんが、自分の写真で参加できます。最初に自分で1枚出しておく" });
-      S.push({ type: "リンク", q: "メニューはこちら", url: site + "menu_food.html" });
+      S.push({ type: "リンク", q: "メニューはこちら", url: site + "menu_food.html?t=1&w=1" });
       C.push("みなさんは" + ((coffee[0] && coffee[0].name) || "コーヒー") + "派？" + ((coffee[1] && coffee[1].name) || "カフェオレ") + "派？コメントで教えてください☕️", "「" + s1 + "」と「" + s2 + "」、どっちが気になりますか？🍓", "食べたいメニューは【保存】しておいてね📌");
     } else if (id === "style") {
       const P = [

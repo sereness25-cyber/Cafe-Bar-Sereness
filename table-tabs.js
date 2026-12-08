@@ -4,6 +4,9 @@
   var q = location.search;
   if (!/[?&]t=(1|price|pick)/.test(q)) return;
   var TABS = [["pick", "おすすめ", "table.html?t=pick"], ["drink", "Bar Plan", "menu_drink.html?t=1"], ["cafe", "Cafe Plan", "menu_cafe.html?t=1"], ["premium", "単品ドリンク", "menu_drink_premium.html?t=1"], ["food", "フード＆スイーツ", "menu_food.html?t=1"], ["price", "料金", "table.html?t=price"]];
+  // ?w=1：SNSやホームページから開いたとき（店の外）。タブはそのまま、下の案内を予約向けにする
+  var web = /[?&]w=1/.test(q), wq = web ? "&w=1" : "";
+  if (web) TABS.forEach(function (t) { t[2] += wq; });
   var file = location.pathname.split("/").pop() || "table.html", cur = "price";
   TABS.forEach(function (t) { if (t[2].split("?")[0] === file && file !== "table.html") cur = t[0]; });
   if (file === "table.html" && /[?&]t=pick/.test(q)) cur = "pick";
@@ -45,14 +48,14 @@
   (document.head || document.documentElement).appendChild(st);
   function build() {
     var head = document.createElement("header"); head.className = "tt-head";
-    head.innerHTML = "<b>Café &amp; Bar Sereness</b><small>店内メニュー</small>";
+    head.innerHTML = "<b>Café &amp; Bar Sereness</b><small>" + (web ? "メニュー" : "店内メニュー") + "</small>";
     var nav = document.createElement("nav"); nav.className = "tt-nav";
     nav.innerHTML = TABS.map(function (t) { return '<a href="' + t[2] + '" class="' + (t[0] === "pick" ? "pk " : "") + (t[0] === cur ? "on" : "") + '">' + t[1] + "</a>"; }).join("");
     var pkTab = nav.querySelector("a.pk");
     document.body.insertBefore(nav, document.body.firstChild);
     document.body.insertBefore(head, nav);
     var foot = document.createElement("p"); foot.className = "tt-foot";
-    foot.innerHTML = 'ご注文は、スタッフにお声がけください。<br><a href="index.html">ホームページを見る</a>';
+    foot.innerHTML = web ? '<a href="reserve.html">WEB予約はこちら</a>　｜　<a href="menu.html">料金システム</a><br><a href="index.html">ホームページを見る</a>' : 'ご注文は、スタッフにお声がけください。<br><a href="index.html">ホームページを見る</a>';
     document.body.appendChild(foot);
     var on = nav.querySelector(".on"); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
     var full = null;
@@ -61,7 +64,7 @@
     function apply(p, first) {
       pkTab.style.display = p ? "" : "none";
       if (!full) return;
-      if (!p) { if (!first) location.replace("menu_drink.html?t=1"); return; }
+      if (!p) { if (!first) location.replace("menu_drink.html?t=1" + wq); return; }
       var im = full.querySelector("img");
       if (!im || im.getAttribute("src") !== p.src) {
         full.innerHTML = '<img alt="今日のおすすめ" src="' + p.src.replace(/"/g, "&quot;") + '">';

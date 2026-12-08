@@ -681,37 +681,37 @@ function buildBase(id) {
       { title: "夜に食べたいフルーツサンドとスイーツ｜秋田市川反の夜カフェ",
         blog: hi + "夜になると、甘いものが食べたくなりませんか？🍓\nセレネスでは、夜でも楽しめるスイーツをご用意しています。" + sec("フルーツサンド", sand) + sec("スイーツ", sweets) + "\n\nあたたかい" + coffeeLine() + "と一緒に、\n夜のスイーツタイムをどうぞ☕️",
         gbp: "夜でもスイーツを楽しめます🍓\n" + short(sand.concat(sweets)),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "夜に食べる、ご褒美スイーツ🍓\n\n" + list(sand.concat(sweets)) + "\n\nあたたかいコーヒーと一緒に、\n今日一日の自分をねぎらう時間を☕️\n\n" + S.tags + " #秋田スイーツ #フルーツサンド",
         photo: "フルーツサンドの断面のアップ（斜め上から・暖かい照明で）" },
       { title: "今だけの限定スイーツ｜秋田市川反の夜カフェ",
         blog: hi + "今だけ・数量限定のスイーツをご紹介します✨" + sec("限定メニュー", lim) + "\n\n数に限りがあるので、なくなり次第終了です。\nお取り置きは、お電話・Instagram・LINEでも承っています。\n📞 " + S.tel + foot,
         gbp: "今だけの限定スイーツ✨\n" + short(lim) + "\nなくなり次第終了です。",
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "今だけの限定スイーツ✨\n\n" + list(lim) + "\n\nなくなり次第、終了です。\nお取り置きはDMでも🙆\n\n" + S.tags + " #秋田スイーツ #数量限定",
         photo: "限定スイーツのアップ＋「数量限定」の文字（ストーリーズにも）" },
       { title: "夕食後の小腹に、焼きたてホットサンド｜秋田市川反の夜カフェ",
         blog: hi + "「夜、ちょっとだけお腹がすいた」\nそんなときは、焼きたてのホットサンドはいかがですか？🥪" + sec("焼きたてホットサンド", hot) + sec("軽食", food) + "\n\n夕食後の小腹にも、お酒のおともにもぴったりです。",
         gbp: "焼きたてのホットサンド、あります🥪\n" + short(hot),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "焼きたて、ザクッ🥪\n\n" + list(hot.concat(food)) + "\n\n夕食後の小腹にちょうどいい軽食です☕️\n\n" + S.tags + " #ホットサンド #秋田グルメ",
         photo: "リール：ホットサンドを切る瞬間・チーズや卵のアップ" },
       { title: "コーヒーとスイーツの、おすすめの組み合わせ｜秋田市川反の夜カフェ",
         blog: hi + "スイーツと一緒に飲みたい、おすすめの組み合わせをご紹介します☕️🍓\n\n" + (sand[0] ? "■ " + sand[0].name + " × " + (coffee[0] ? coffee[0].name : "コーヒー") + "\n甘いクリームに、すっきりしたコーヒーがよく合います。\n\n" : "") + (sweets[0] ? "■ " + sweets[0].name + " × " + (coffee[1] ? coffee[1].name : "カフェオレ") + "\nやさしい甘さ同士で、ほっとする組み合わせです。\n\n" : "") + "あなたのお気に入りの組み合わせも、ぜひ見つけてください☺️" + sec("コーヒー", coffee),
         gbp: "スイーツとコーヒーの組み合わせ、試してみませんか？☕️🍓\n" + short(coffee),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "スイーツ × コーヒー☕️🍓\n\n" + (sand[0] ? sand[0].name + " × " + (coffee[0] ? coffee[0].name : "コーヒー") + "\n" : "") + (sweets[0] ? sweets[0].name + " × " + (coffee[1] ? coffee[1].name : "カフェオレ") + "\n" : "") + "\nあなたのお気に入りの組み合わせは？☺️\n\n" + S.tags + " #カフェ好きな人と繋がりたい",
         photo: "スイーツとコーヒーを並べた写真（真上から）" },
       { title: "お酒のおともに、気軽な軽食｜秋田市川反の夜カフェ",
         blog: hi + "お酒と一緒に楽しめる、気軽な軽食をご紹介します🍸" + sec("おすすめの軽食", food.concat(hot).slice(0, 6)) + "\n\nハイボールやサワーと一緒に、つまみながらゆっくりどうぞ。\nもちろん、ソフトドリンクとの組み合わせもおすすめです☕️",
         gbp: "お酒のおともに、気軽な軽食をどうぞ🍸\n" + short(food),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "お酒のおともに🍸\n\n" + list(food) + "\n\nハイボールやサワーと一緒に、\nつまみながらのんびりどうぞ🌙\n\n" + S.tags + " #秋田飲み",
         photo: "からあげやポテトと、ハイボールのグラス" },
       { title: "秋田の夜カフェのおすすめスイーツ・フード",
         blog: hi + "迷ったら、まずはこれ！お店のおすすめをご紹介します✨" + sec("おすすめ", reco) + "\n\nはじめての方にも、ぜひ食べてほしいメニューです☺️",
         gbp: "迷ったら、まずはこれ✨\n" + short(reco),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "迷ったら、まずはこれ✨\n\n" + list(reco) + "\n\nはじめての方にも、ぜひ☺️\n\n" + S.tags + " #おすすめメニュー",
         photo: "おすすめメニューを並べた写真＋「おすすめ」の文字" }
     ][v];
@@ -784,7 +784,7 @@ function buildBase(id) {
       { title: "新メニュー・限定メニューのお知らせ｜秋田市川反の夜カフェ",
         blog: hi + "新しいメニュー・限定メニューのお知らせです✨" + sec("おすすめの新作・限定", lim) + "\n\nなくなり次第終了のものもあります。お早めにどうぞ☺️" + foot,
         gbp: "新メニュー・限定メニューのお知らせ✨\n" + short(lim),
-        gbpLink: SITE + "menu_food.html",
+        gbpLink: SITE + "menu_food.html?t=1&w=1",
         ig: "新メニュー・限定メニュー✨\n\n" + list(lim) + "\n\nぜひ食べに来てください☺️\n\n" + S.tags + " #新メニュー",
         photo: "新メニューのアップ＋「NEW」の文字" },
       { title: "イベントのお知らせ｜秋田市川反の夜カフェ",
@@ -921,7 +921,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261208"></script>
+<script src="post-tool-extras.js?v=20261208b"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -954,9 +954,9 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
   ["igPost", "igReel", "igStory", "igSticker"].forEach(id => { document.getElementById(id).hidden = id !== b.dataset.pane; });
 }));
 </script>
-<script src="post-tool-schedule.js?v=20261203c"></script>
+<script src="post-tool-schedule.js?v=20261208c"></script>
 <script src="post-tool-templates.js?v=20261201"></script>
-<script src="post-tool-stickers.js?v=20261203"></script>
+<script src="post-tool-stickers.js?v=20261208"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
 <script src="post-tool-qreel.js?v=20261207"></script>
 <script>

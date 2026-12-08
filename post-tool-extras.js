@@ -936,7 +936,7 @@ function seoBody(body, id, title) {
   // 文の終わりの営業時間・住所は、下の「店舗情報」にまとめる
   b = b.replace(/\n*🕖 [^\n]*\n📍 [^\n]*/g, "").replace(/\n{3,}/g, "\n\n").trim();
   b += "\n\n■ 店舗情報\n店名：Café & Bar Sereness（セレネス）\nジャンル：" + ty.genre + "\n住所：秋田県秋田市大町5-2-7 SCビル2F\n営業時間：" + S.hours.replace("（水曜定休）", "") + "\n定休日：水曜日\n電話：" + S.tel +
-       "\n\n▼ 料金はこちら\n" + SITE + "menu.html\n▼ メニューはこちら\n" + SITE + "menu_food.html\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
+       "\n\n▼ 料金はこちら\n" + SITE + "menu.html\n▼ メニューはこちら\n" + SITE + "menu_food.html?t=1&w=1\n▼ WEB予約はこちら\n" + SITE + "reserve.html";
   return b;
 }
 function seoCheck() {
@@ -981,7 +981,7 @@ render = function () {
       reserve: { btn: "予約", url: SITE + "reserve.html", why: "WEB予約のページに進めます" },
       call:    { btn: "今すぐ電話", url: "", why: "プロフィールの電話番号にかかります" },
       price:   { btn: "詳細", url: SITE + "menu.html", why: "料金のページに進めます" },
-      menu:    { btn: "詳細", url: SITE + "menu_food.html", why: "メニューのページに進めます" },
+      menu:    { btn: "詳細", url: SITE + "menu_food.html?t=1&w=1", why: "メニューのページに進めます" },
       events:  { btn: "詳細", url: SITE + "events.html", why: "イベントのページに進めます" },
       top:     { btn: "詳細", url: SITE, why: "ホームページに進めます" }
     };
