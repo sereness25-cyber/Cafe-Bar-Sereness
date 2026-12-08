@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="preconnect" href="https://script.google.com">
+    <title>キャンペーン管理 | Café & Bar Sereness</title>
+    <style>
+        :root { --text-main:#333; --accent-color:#A68B5B; --section-bg:#F5F5F0; --danger:#c9302c; }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:"Noto Serif JP","Hiragino Mincho ProN",serif; color:var(--text-main); background:#FAFAFA; line-height:1.7; letter-spacing:.04em; }
+        header { background:var(--text-main); color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        header a { color:var(--accent-color); font-size:.85em; text-decoration:none; }
+        .wrap { max-width:860px; margin:0 auto; padding:24px 16px 60px; }
+        h2 { font-size:1.15em; color:var(--accent-color); border-bottom:1px solid var(--accent-color); padding-bottom:6px; margin:0 0 16px; font-weight:normal; }
+        .panel { background:#fff; border:1px solid #EAEAEA; padding:22px 20px; margin-bottom:26px; }
+        .notice { background:#fff8ec; border:1px solid #ecd9b5; padding:10px 14px; font-size:.85em; margin-bottom:22px; color:#6b5131; }
+        input[type=text], input[type=date], select, textarea { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:1px solid #ccc; border-radius:4px; background:#fff; }
+        textarea { min-height:90px; resize:vertical; }
+        label.f { display:block; font-size:.85em; color:#555; margin:16px 0 4px; font-weight:bold; }
+        .req { color:var(--danger); }
+        .row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .btn { font:inherit; font-weight:bold; letter-spacing:.08em; padding:11px 22px; border-radius:4px; border:1px solid var(--accent-color); background:var(--accent-color); color:#fff; cursor:pointer; }
+        .btn.sub { background:#fff; color:var(--accent-color); }
+        .btn.danger { background:#fff; color:var(--danger); border-color:var(--danger); }
+        .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+        .actions .spacer { flex:1; }
+        .hint { font-size:.78em; color:#777; margin:4px 0 0; }
+        .chk { display:flex; align-items:center; gap:8px; margin-top:18px; font-size:.95em; }
+        .chk input { width:20px; height:20px; }
+
+        .list-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; }
+        .list-head h2 { margin:0; border:none; padding:0; white-space:nowrap; }
+        .item { display:grid; grid-template-columns:96px 1fr; gap:14px; align-items:center; padding:12px 4px; border-bottom:1px dotted #ddd; cursor:pointer; }
+        .item:last-child { border-bottom:none; }
+        .item:hover { background:#fcfaf6; }
+        .item img, .item .noimg { width:96px; height:54px; object-fit:cover; border-radius:4px; background:var(--section-bg); display:block; }
+        .item .t { font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .item .d { font-size:.8em; color:#777; }
+        .st { display:inline-block; font-size:.72em; font-weight:bold; color:#fff; border-radius:999px; padding:0 8px; margin-right:6px; }
+        .st.now { background:#b3262e; } .st.soon { background:#4a6c93; } .st.end { background:#999; } .st.off { background:#e0a83a; }
+        .empty { text-align:center; color:#888; padding:24px 0; }
+
+        .img-box { width:100%; max-width:420px; aspect-ratio:16/9; border:1px dashed #bbb; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:var(--section-bg); color:#aaa; font-size:.85em; }
+        .img-box img { width:100%; height:100%; object-fit:cover; display:none; }
+        .img-box.has { border-style:solid; border-color:#ddd; } .img-box.has img { display:block; } .img-box.has span { display:none; }
+        .img-ctl { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+
+        #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:12px 22px; border-radius:30px; font-size:.9em; display:none; z-index:50; max-width:90vw; }
+        #toast.err { background:var(--danger); }
+        @media (max-width:600px) { .row2 { grid-template-columns:1fr 1fr; gap:10px; } .item { grid-template-columns:80px 1fr; } .item img,.item .noimg { width:80px; height:45px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div>キャンペーン管理</div>
+        <div><a href="campaign.html" target="_blank" rel="noopener">公開ページを見る</a>　<a href="admin.html">管理画面へ</a></div>
+    </header>
+
+    <div class="wrap">
+        <div class="notice">🎁 ここで登録したものが「キャンペーン」ページに出ます。開始日より前は「まもなく」、開始日から「開催中」、終了日を過ぎると自動でページから消えます。</div>
+
+        <section class="panel">
+            <div class="list-head">
+                <h2>登録済みのキャンペーン</h2>
+                <button class="btn" style="padding:8px 16px; white-space:nowrap" onclick="newCampaign(); document.getElementById('formPanel').scrollIntoView({ behavior: 'smooth' })">＋ 追加</button>
+            </div>
+            <div id="list"><div class="empty">読み込んでいます…</div></div>
+        </section>
+
+        <section class="panel" id="formPanel">
+            <h2 id="formTitle">新しいキャンペーン</h2>
+
+            <label class="f" for="cpTitle">タイトル <span class="req">*</span></label>
+            <input type="text" id="cpTitle" maxlength="60" placeholder="例：お誕生日月の方にドリンク1杯サービス">
+
+            <label class="f" for="cpTag">札（写真の左上に出る小さな文字）</label>
+            <input type="text" id="cpTag" maxlength="12" placeholder="例：期間限定／女性限定／はじめての方">
+
+            <div class="row2">
+                <div><label class="f" for="cpStart">開始日</label><input type="date" id="cpStart"></div>
+                <div><label class="f" for="cpEnd">終了日</label><input type="date" id="cpEnd"></div>
+            </div>
+            <p class="hint">どちらも空なら「いつでも」。開始日だけなら「〇日から」、終了日だけなら「〇日まで」と出ます。</p>
+
+            <label class="f" for="cpText">説明</label>
+            <textarea id="cpText" maxlength="400" placeholder="キャンペーンの内容を短く"></textarea>
+
+            <label class="f" for="cpPoints">特典・条件（1行に1つ。✓を付けて並べます）</label>
+            <textarea id="cpPoints" maxlength="400" placeholder="例：条件：お誕生日月の方&#10;特典：お好きなドリンク1杯"></textarea>
+
+            <label class="f">画像</label>
+            <div class="img-box" id="imgBox"><img id="cpPreview" alt=""><span>画像なし</span></div>
+            <div class="img-ctl">
+                <input type="file" id="cpFile" accept="image/*" style="display:none">
+                <button type="button" class="btn sub" onclick="document.getElementById('cpFile').click()">画像を選ぶ</button>
+                <button type="button" class="btn danger" id="imgRemove" onclick="clearImage()" style="display:none">画像を外す</button>
+            </div>
+            <p class="hint">長辺1200pxに自動で縮小されます。横長の写真がきれいに見えます。</p>
+
+            <label class="f" for="cpLink">ボタン</label>
+            <select id="cpLink">
+                <option value="reserve.html|予約する">予約する（WEB予約のページへ）</option>
+                <option value="party.html|くわしく見る">くわしく見る（忘年会・二次会のページへ）</option>
+                <option value="https://lin.ee/5yuGMRS|LINEで問い合わせる">LINEで問い合わせる</option>
+                <option value="tel:07011479049|電話する">電話する</option>
+                <option value="menu.html|料金を見る">料金を見る（料金システムのページへ）</option>
+                <option value="|">ボタンなし</option>
+            </select>
+
+            <label class="chk"><input type="checkbox" id="cpPub" checked> 公開する（外すと下書きとして非公開）</label>
+
+            <div class="actions">
+                <button class="btn" onclick="saveCampaign()">保存する</button>
+                <button class="btn sub" onclick="newCampaign()">入力をクリア</button>
+                <span class="spacer"></span>
+                <button class="btn danger" id="delBtn" onclick="deleteCampaign()" style="display:none">このキャンペーンを削除</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="toast" role="status"></div>
+
+<script>
+    /* キャンペーンは、メニューの表に、ジャンル「campaign」の行として保存する（「今日のおすすめ」と同じ仕組み）
+       ・商品名＝タイトル、カテゴリ＝札、説明欄＝期間・説明・特典・ボタン・公開（JSON）、画像＝メニューの画像と同じ保存先 */
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+    const CP_MODE = 'campaign';
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    let rows = [], editing = '', imageData = '', currentImage = '';
+
+    function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', err ? 5000 : 2600); }
+    const today = () => { const d = new Date(Date.now() - 5 * 3600e3); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    function parse(m) { let o = {}; try { o = JSON.parse(m.description || '{}') || {}; } catch (e) { o = { text: m.description || '' }; } return o; }
+    function state(o) {
+        if (o.pub === false) return ['off', '非公開'];
+        const t = today();
+        if (o.e && o.e < t) return ['end', '終了'];
+        if (o.s && o.s > t) return ['soon', 'まもなく'];
+        return ['now', '開催中'];
+    }
+    const md = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
+    const thumb = (u, w) => String(u).replace(/([?&]sz=)w\d+/, '$1w' + w);
+
+    function load() {
+        return fetch(GAS_URL, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(d => { rows = (d.menu || []).filter(m => m.timeMode === CP_MODE); renderList(); })
+            .catch(e => { $('list').innerHTML = '<div class="empty">読み込めませんでした。電波のよいところで開き直してください。（' + esc(e.message) + '）</div>'; });
+    }
+    function renderList() {
+        if (!rows.length) { $('list').innerHTML = '<div class="empty">まだキャンペーンはありません。<br>下の入力欄から追加してください。</div>'; return; }
+        const order = { now: 0, soon: 1, off: 2, end: 3 };
+        const list = rows.map(m => ({ m, o: parse(m) })); list.forEach(x => x.st = state(x.o));
+        list.sort((a, b) => order[a.st[0]] - order[b.st[0]] || String(a.o.e || '9999').localeCompare(String(b.o.e || '9999')));
+        $('list').innerHTML = list.map(x => {
+            const p = x.o.s && x.o.e ? md(x.o.s) + '〜' + md(x.o.e) : x.o.e ? md(x.o.e) + 'まで' : x.o.s ? md(x.o.s) + 'から' : 'いつでも';
+            const img = x.m.image && x.m.image !== 'pending' ? '<img src="' + esc(thumb(x.m.image, 240)) + '" alt="">' : '<div class="noimg"></div>';
+            return '<div class="item" data-name="' + esc(x.m.name) + '">' + img + '<div style="min-width:0"><div class="t">' + esc(x.m.name) + '</div><div class="d"><span class="st ' + x.st[0] + '">' + x.st[1] + '</span>' + p + (x.m.category ? '　' + esc(x.m.category) : '') + '</div></div></div>';
+        }).join('');
+    }
+    $('list').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) edit(it.dataset.name); });
+
+    function setImage(src) {
+        const box = $('imgBox');
+        if (src) { $('cpPreview').src = src.startsWith('data:') ? src : thumb(src, 800); box.classList.add('has'); } else { $('cpPreview').removeAttribute('src'); box.classList.remove('has'); }
+        $('imgRemove').style.display = src ? '' : 'none';
+    }
+    function clearImage() { imageData = ''; currentImage = ''; $('cpFile').value = ''; setImage(''); }
+    function newCampaign() {
+        editing = ''; imageData = ''; currentImage = '';
+        ['cpTitle', 'cpTag', 'cpStart', 'cpEnd', 'cpText', 'cpPoints'].forEach(id => $(id).value = '');
+        $('cpFile').value = ''; $('cpLink').selectedIndex = 0; $('cpPub').checked = true;
+        setImage(''); $('delBtn').style.display = 'none'; $('formTitle').textContent = '新しいキャンペーン';
+    }
+    function edit(name) {
+        const m = rows.find(x => x.name === name); if (!m) return; const o = parse(m);
+        newCampaign(); editing = m.name;
+        $('cpTitle').value = m.name; $('cpTag').value = m.category || '';
+        $('cpStart').value = o.s || ''; $('cpEnd').value = o.e || '';
+        $('cpText').value = o.text || ''; $('cpPoints').value = (o.points || []).join('\n');
+        const sel = $('cpLink'), v = (o.link || '') + '|' + (o.btn || '');
+        sel.value = v; if (sel.value !== v) { const op = document.createElement('option'); op.value = v; op.textContent = (o.btn || 'ボタン') + '（' + o.link + '）'; sel.appendChild(op); sel.value = v; }
+        $('cpPub').checked = o.pub !== false;
+        currentImage = m.image && m.image !== 'pending' ? m.image : ''; setImage(currentImage);
+        $('delBtn').style.display = ''; $('formTitle').textContent = '「' + m.name + '」を編集中';
+        $('formPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resizeImage(file, maxSize) {
+        return new Promise((res, rej) => {
+            const url = URL.createObjectURL(file), img = new Image();
+            img.onload = () => {
+                try {
+                    const s = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
+                    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+                    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url); const out = c.toDataURL('image/jpeg', 0.85); if (out.length < 1000) throw new Error('empty'); res(out);
+                } catch (e) { rej(e); }
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('load')); };
+            img.src = url;
+        });
+    }
+    $('cpFile').addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        resizeImage(f, 1200).then(u => { imageData = u; setImage(u); }).catch(() => { e.target.value = ''; toast('画像を読み込めませんでした。別の画像でお試しください。', true); });
+    });
+
+    function send(payload) {
+        return fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) })
+            .then(r => r.json()).then(r => { if (r.status !== 'success') throw new Error(r.message || '保存エラー'); return r; });
+    }
+    function saveCampaign() {
+        const title = $('cpTitle').value.trim();
+        if (!title) { toast('タイトルを入力してください', true); $('cpTitle').focus(); return; }
+        if (rows.some(x => x.name === title && x.name !== editing)) { toast('同じタイトルのキャンペーンがあります。タイトルを少し変えてください。', true); return; }
+        const s = $('cpStart').value, e = $('cpEnd').value;
+        if (s && e && e < s) { toast('終了日が開始日より前になっています', true); return; }
+        const [link, btn] = $('cpLink').value.split('|');
+        const o = { s, e, text: $('cpText').value.trim(), points: $('cpPoints').value.split('\n').map(x => x.trim()).filter(Boolean), link, btn, pub: $('cpPub').checked };
+        const tag = $('cpTag').value.trim(), desc = JSON.stringify(o);
+        const prevImage = editing ? ((rows.find(x => x.name === editing) || {}).image || '') : '';
+        const removeImage = !!editing && !imageData && !currentImage && !!prevImage;
+        const payload = { type: 'menu', timeMode: CP_MODE, category: tag, name: title, price: '', description: desc, removeImage };
+        if (editing) { payload.oldName = editing; payload.oldTimeMode = CP_MODE; }
+        if (imageData) { payload.image = imageData; payload.mimeType = 'image/jpeg'; payload.filename = 'campaign_' + Date.now() + '.jpg'; }
+        // 画面にはすぐ反映。保存はうしろで行い、終わったら最新を読み直す（画像の保存先URLを受け取るため）
+        const item = { timeMode: CP_MODE, category: tag, name: title, price: '', description: desc, image: imageData || (removeImage ? '' : prevImage) };
+        const was = editing;
+        rows = rows.filter(x => x.name !== was); rows.push(item); renderList(); newCampaign();
+        toast(imageData ? '保存しています（画像の送信に少し時間がかかります）…' : '保存しています…');
+        send(payload).then(() => { toast('保存しました'); return load(); })
+            .catch(err => { toast('保存できませんでした：' + err.message, true); load(); });
+    }
+    function deleteCampaign() {
+        if (!editing) return; const name = editing;
+        if (!confirm('「' + name + '」を削除しますか？')) return;
+        rows = rows.filter(x => x.name !== name); renderList(); newCampaign();
+        send({ type: 'menu_delete', name, timeMode: CP_MODE }).then(() => toast('削除しました'))
+            .catch(err => { toast('削除できませんでした：' + err.message, true); load(); });
+    }
+    load();
+</script>
+</body>
+</html>
