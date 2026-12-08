@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>LINEのリッチメニュー | Café & Bar Sereness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --text-main:#333; --accent-color:#A68B5B; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--text-main); background:#FAFAFA; line-height:1.7; }
+  header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
+  header a { color:var(--accent-color); font-size:.85em; text-decoration:none; }
+  .wrap { max-width:860px; margin:0 auto; padding:22px 16px 60px; }
+  .panel { background:#fff; border:1px solid #EAEAEA; padding:20px; margin-bottom:22px; border-radius:6px; }
+  h2 { font-size:1.05em; color:var(--accent-color); margin:0 0 12px; font-family:"Shippori Mincho",serif; }
+  canvas { width:100%; height:auto; display:block; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.15); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .btn { font:inherit; font-weight:bold; padding:12px 20px; border-radius:999px; border:1px solid var(--accent-color); background:var(--accent-color); color:#fff; cursor:pointer; }
+  .btn.sub { background:#fff; color:var(--accent-color); }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button { font:inherit; font-size:.9em; padding:7px 14px; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+  .seg button.on { background:#333; color:#fff; border-color:#333; }
+  table { width:100%; border-collapse:collapse; font-size:.88em; }
+  td, th { border-bottom:1px solid #eee; padding:9px 6px; text-align:left; vertical-align:top; }
+  th { color:#888; font-weight:normal; font-size:.85em; }
+  td code { word-break:break-all; font-size:.92em; }
+  .copy { font:inherit; font-size:.8em; padding:3px 10px; border-radius:999px; border:1px solid var(--accent-color); background:#fff; color:var(--accent-color); cursor:pointer; white-space:nowrap; }
+  ol { padding-left:1.3em; margin:0; } ol li { margin-bottom:6px; }
+  .hint { font-size:.8em; color:#888; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; }
+</style>
+</head>
+<body>
+<header><div>LINEのリッチメニュー</div><a href="admin.html">管理画面へ</a></header>
+<div class="wrap">
+  <section class="panel">
+    <h2>① 画像を保存する</h2>
+    <div class="seg" id="style">
+      <button type="button" data-s="dark" class="on">こげ茶（夜）</button>
+      <button type="button" data-s="cream">クリーム（明るめ）</button>
+    </div>
+    <div style="margin-top:14px"><canvas id="cv" width="2500" height="1686"></canvas></div>
+    <div class="row">
+      <button class="btn" id="save">画像を保存する</button>
+    </div>
+    <p class="hint">大きさは 2500×1686（LINEの「大」サイズ・6つに分ける形）。容量は1MB以下のJPEGで保存します。</p>
+  </section>
+
+  <section class="panel">
+    <h2>② LINEに登録する</h2>
+    <ol>
+      <li>LINE公式アカウントの管理画面（LINE Official Account Manager）を開く</li>
+      <li>「リッチメニュー」→「作成」</li>
+      <li>テンプレートは <b>「大」の6つに分かれた形</b> を選ぶ</li>
+      <li>「背景画像をアップロード」で、①で保存した画像を選ぶ</li>
+      <li>A〜F のアクションを「リンク」にして、下のURLを貼る（「コピー」で写せます）</li>
+      <li>メニューバーのテキストは「メニュー」、表示期間を決めて「保存」</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>③ ボタンとリンク先</h2>
+    <table><thead><tr><th></th><th>ボタン</th><th>リンク先（URL）</th><th></th></tr></thead><tbody id="links"></tbody></table>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+const SITE = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/";
+// 上の段：左から A・B・C、下の段：D・E・F（LINEのテンプレートと同じ順番）
+const CELLS = [
+  { k: "A", ja: "ご予約",   en: "Reservation", url: SITE + "reserve.html", main: true,
+    icon: "M3 6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 10h18M8 3v4M16 3v4M9 15l2 2 4-4" },
+  { k: "B", ja: "メニュー", en: "Menu",        url: SITE + "menu_food.html?t=1&w=1",
+    icon: "M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3" },
+  { k: "C", ja: "料金",     en: "Price",       url: SITE + "menu.html",
+    icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8.5 7.5 12 12l3.5-4.5M12 12v5.5M9 13h6M9 15.5h6" },
+  { k: "D", ja: "イベント・\nキャンペーン", en: "Events & Campaign", url: SITE + "campaign.html",
+    icon: "M12 3l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8L12 13.5 7.8 16l1.1-4.8L5.2 8l4.9-.4zM5 20h14" },
+  { k: "E", ja: "営業日",   en: "Schedule",    url: SITE + "index.html#calendar",
+    icon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" },
+  { k: "F", ja: "アクセス", en: "Access",      url: SITE + "index.html#access",
+    icon: "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z" }
+];
+const THEMES = {
+  dark:  { bg1: "#3A241B", bg2: "#1E120D", glow: "rgba(201,164,104,.20)", line: "rgba(201,164,104,.45)", ja: "#FFF6E8", en: "#E3C68E", icon: "#E3C68E",
+           mainBg1: "#E9CF92", mainBg2: "#C9A15A", mainJa: "#2A1A14", mainEn: "#5A3E20", mainIcon: "#3E2A20" },
+  cream: { bg1: "#FBF4EC", bg2: "#F1E2CF", glow: "rgba(255,255,255,.6)", line: "rgba(166,139,91,.45)", ja: "#3E2A20", en: "#A0652B", icon: "#A68B5B",
+           mainBg1: "#4A2E22", mainBg2: "#2A1A14", mainJa: "#FFF6E8", mainEn: "#E3C68E", mainIcon: "#E3C68E" }
+};
+let theme = "dark";
+const $ = id => document.getElementById(id);
+const JA = '"Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif', EN = '"Playfair Display",Georgia,serif';
+
+function draw() {
+  const T = THEMES[theme], cv = $("cv"), c = cv.getContext("2d"), W = 2500, H = 1686, cw = W / 3, ch = H / 2;
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg2);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const r = c.createRadialGradient(W * 0.8, 0, 50, W * 0.8, 0, 1600); r.addColorStop(0, T.glow); r.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = r; c.fillRect(0, 0, W, H);
+  CELLS.forEach((cell, i) => {
+    const x = (i % 3) * cw, y = Math.floor(i / 3) * ch, cx = x + cw / 2;
+    const pad = 34;
+    if (cell.main) {   // ご予約だけ、色を反転して目立たせる
+      const mg = c.createLinearGradient(x, y, x + cw, y + ch); mg.addColorStop(0, T.mainBg1); mg.addColorStop(1, T.mainBg2);
+      c.fillStyle = mg; roundRect(c, x + pad, y + pad, cw - pad * 2, ch - pad * 2, 40); c.fill();
+    }
+    // アイコン
+    const s = 9.2, iy = y + ch * 0.2;
+    c.save(); c.translate(cx - 12 * s, iy); c.scale(s, s);
+    c.strokeStyle = cell.main ? T.mainIcon : T.icon; c.lineWidth = 1.5; c.lineCap = "round"; c.lineJoin = "round";
+    c.stroke(new Path2D(cell.icon)); c.restore();
+    // 日本語
+    const lines = cell.ja.split("\n"), fs = lines.length > 1 ? 112 : 136, ly = y + ch * 0.68 - (lines.length - 1) * fs * 0.62;
+    c.fillStyle = cell.main ? T.mainJa : T.ja; c.textAlign = "center"; c.font = "700 " + fs + "px " + JA;
+    lines.forEach((l, j) => c.fillText(l, cx, ly + j * fs * 1.2));
+    // 英語
+    c.fillStyle = cell.main ? T.mainEn : T.en; c.font = "italic 500 58px " + EN;
+    c.fillText(cell.en, cx, y + ch * 0.88);
+  });
+  // 区切りの線（金色の細い線）
+  c.strokeStyle = T.line; c.lineWidth = 3;
+  [[cw, 70, cw, H - 70], [cw * 2, 70, cw * 2, H - 70], [70, ch, W - 70, ch]].forEach(([a, b, d, e]) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); });
+  c.textAlign = "left";
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーしました"), () => prompt("このURLをコピーしてください", t)); }
+
+$("links").innerHTML = CELLS.map(c => '<tr><td><b>' + c.k + '</b></td><td>' + c.ja.replace("\n", "") + '</td><td><code>' + c.url + '</code></td><td><button class="copy" data-u="' + c.url + '">コピー</button></td></tr>').join("");
+$("links").addEventListener("click", e => { const b = e.target.closest("[data-u]"); if (b) copy(b.dataset.u); });
+$("style").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; theme = b.dataset.s; document.querySelectorAll("#style button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+$("save").onclick = async () => {
+  // LINEは1MBまで。JPEGの画質を下げながら、1MBに収める
+  let q = 0.92, blob;
+  do { blob = await new Promise(r => $("cv").toBlob(r, "image/jpeg", q)); q -= 0.06; } while (blob.size > 1000000 && q > 0.5);
+  const f = new File([blob], "sereness-line-richmenu-" + theme + ".jpg", { type: "image/jpeg" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+};
+draw();
+Promise.all([document.fonts.load('700 120px "Shippori Mincho"', "ご予約メニュー料金"), document.fonts.load('italic 500 58px "Playfair Display"', "Menu")]).then(draw, draw);
+</script>
+</body>
+</html>
