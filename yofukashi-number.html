@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>よふかしナンバー | Café & Bar Sereness</title>
+<meta name="description" content="数字は言わずに、たとえで伝える。みんなで小さい順に並べる、セレネスのテーブルゲーム。">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg1:#3A2A20; --bg2:#1E1510; --gold:#C9A468; --gold2:#E3C68E; --cream:#F6EBDD; --muted:#B9A890; --card:rgba(255,247,238,.06); --line:rgba(201,164,104,.35); --ok:#7FB38A; --ng:#D9776E; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; }
+  html { background:#1E1510; }
+  body { background:radial-gradient(120% 60% at 50% 0%, var(--bg1), var(--bg2) 70%) fixed; color:var(--cream); font-family:"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.7; }
+  .app { max-width:520px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); min-height:100vh; display:flex; flex-direction:column; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:.8em; color:var(--muted); }
+  .top a { color:var(--gold); text-decoration:none; }
+  .moons { display:flex; gap:6px; }
+  .moons i { width:16px; height:16px; border-radius:50%; background:var(--gold2); box-shadow:0 0 8px rgba(227,198,142,.6); }
+  .moons i.off { background:rgba(246,235,221,.12); box-shadow:none; }
+  .en { font-family:"Playfair Display",serif; font-style:italic; color:var(--gold); text-align:center; margin-top:18px; }
+  h1 { font-family:"Shippori Mincho",serif; text-align:center; font-size:2em; margin:0 0 4px; letter-spacing:.06em; }
+  h2 { font-family:"Shippori Mincho",serif; font-size:1.25em; margin:0 0 10px; text-align:center; }
+  .lead { text-align:center; color:var(--muted); font-size:.92em; margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px; }
+  .rules { margin:0; padding-left:1.3em; font-size:.92em; } .rules li { margin-bottom:6px; }
+  .btn { display:block; width:100%; font:inherit; font-weight:700; font-size:1.05em; padding:15px; border-radius:999px; border:0; cursor:pointer; background:linear-gradient(135deg,#E9CC8E,#C9A468); color:#2A1D16; margin-top:10px; }
+  .btn.sub { background:transparent; color:var(--gold2); border:1px solid var(--line); font-weight:600; font-size:.95em; padding:12px; }
+  .btn:disabled { opacity:.4; }
+  .players { display:flex; flex-direction:column; gap:8px; }
+  .players .p { display:flex; gap:8px; }
+  .players input { flex:1; font:inherit; font-size:16px; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(0,0,0,.2); color:var(--cream); }
+  .players button { width:46px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--muted); font-size:1.2em; cursor:pointer; }
+  .theme { text-align:center; padding:22px 16px; }
+  .theme .q { font-family:"Shippori Mincho",serif; font-size:1.45em; font-weight:700; line-height:1.5; }
+  .scale { display:flex; justify-content:space-between; gap:10px; margin-top:14px; font-size:.82em; color:var(--muted); }
+  .scale b { color:var(--gold2); font-weight:700; }
+  .bar { height:6px; border-radius:3px; margin-top:6px; background:linear-gradient(90deg, rgba(246,235,221,.15), var(--gold)); }
+  .who { text-align:center; font-family:"Shippori Mincho",serif; font-size:1.6em; margin:10px 0 2px; }
+  .secret { margin:16px auto; width:200px; height:200px; border-radius:50%; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; touch-action:none; cursor:pointer;
+            background:radial-gradient(circle at 40% 38%, #4A3829, #2A1E17); border:1px solid var(--line); color:var(--muted); font-size:.9em; text-align:center; transition:background .2s; }
+  .secret.show { background:radial-gradient(circle at 40% 38%, #FFF4DA, #E3C27F); color:#2A1D16; box-shadow:0 0 40px rgba(227,198,142,.5); }
+  .secret .n { font-family:"Shippori Mincho",serif; font-size:4.2em; font-weight:700; line-height:1; }
+  .hint { text-align:center; font-size:.82em; color:var(--muted); margin:6px 0 0; }
+  .pick { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pick button { font:inherit; font-size:1em; padding:13px 8px; border-radius:12px; border:1px solid var(--line); background:rgba(0,0,0,.2); color:var(--cream); cursor:pointer; position:relative; }
+  .pick button.on { background:rgba(201,164,104,.22); border-color:var(--gold); }
+  .pick button .no { position:absolute; left:8px; top:6px; font-size:.72em; color:var(--gold2); font-weight:700; }
+  .order { display:flex; flex-direction:column; gap:8px; }
+  .row { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:rgba(0,0,0,.22); border:1px solid var(--line); opacity:0; transform:translateY(8px); transition:all .35s; }
+  .row.in { opacity:1; transform:none; }
+  .row .i { width:26px; color:var(--muted); font-size:.85em; }
+  .row .nm { flex:1; }
+  .row .v { font-family:"Shippori Mincho",serif; font-size:1.5em; font-weight:700; color:var(--gold2); min-width:2.2em; text-align:right; }
+  .row.ng { border-color:var(--ng); } .row.ng .v { color:var(--ng); }
+  .row.ok { border-color:rgba(127,179,138,.6); }
+  .result { text-align:center; font-family:"Shippori Mincho",serif; font-size:1.4em; margin:14px 0 4px; }
+  .small { font-size:.85em; color:var(--muted); text-align:center; }
+  .shop { margin-top:auto; padding-top:24px; text-align:center; font-family:"Playfair Display",serif; font-style:italic; color:var(--gold); font-size:.9em; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="index.html">← Sereness</a><div class="moons" id="moons"></div></div>
+
+  <!-- はじめ -->
+  <section id="s-start">
+    <div class="en">Table Game</div>
+    <h1>よふかしナンバー</h1>
+    <p class="lead">数字は言わずに、たとえで伝える。<br>みんなで小さい順に並べられるかな？</p>
+    <div class="card">
+      <ol class="rules">
+        <li>ひとりずつ、1〜100の数字がこっそり配られます。</li>
+        <li>お題に合わせて、自分の数字を<b>たとえ</b>で言います。<br><span class="small">例：お題「夜食の重さ」で 85 なら「深夜のラーメン大盛り」</span></li>
+        <li>話し合って、数字が小さいと思う人から順に並べます。</li>
+        <li>全員そろえば成功。まちがえると、月がひとつ欠けます。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2 style="font-size:1.05em; text-align:left">遊ぶ人（2〜8人）</h2>
+      <div class="players" id="players"></div>
+      <button class="btn sub" id="addP">＋ 人を増やす</button>
+    </div>
+    <button class="btn" id="go">はじめる</button>
+  </section>
+
+  <!-- お題 -->
+  <section id="s-theme" hidden>
+    <p class="small" id="roundLbl"></p>
+    <div class="card theme"><div class="q" id="q"></div>
+      <div class="scale"><span>1 <b id="lo"></b></span><span><b id="hi"></b> 100</span></div><div class="bar"></div></div>
+    <button class="btn" id="deal">このお題で数字を配る</button>
+    <button class="btn sub" id="reroll">別のお題にする</button>
+  </section>
+
+  <!-- 配る -->
+  <section id="s-deal" hidden>
+    <p class="small">スマホを渡してね</p>
+    <div class="who" id="who"></div>
+    <p class="small">ほかの人に見えないように</p>
+    <div class="secret" id="secret"><span>ここを<b>押している間</b><br>数字が見えます</span></div>
+    <button class="btn" id="next" disabled>見た！次の人へ</button>
+  </section>
+
+  <!-- 話す -->
+  <section id="s-talk" hidden>
+    <div class="card theme"><div class="q" id="q2"></div>
+      <div class="scale"><span>1 <b id="lo2"></b></span><span><b id="hi2"></b> 100</span></div><div class="bar"></div></div>
+    <div class="card"><p style="margin:0; font-size:.92em">ひとりずつ、自分の数字を<b>お題のたとえ</b>で言ってみよう。数字そのものや「半分くらい」は言っちゃダメ。</p></div>
+    <button class="btn" id="toOrder">並べる</button>
+    <button class="btn sub" id="peek">自分の数字をもう一度見る</button>
+    <div class="pick" id="peekList" style="margin-top:10px" hidden></div>
+  </section>
+
+  <!-- 並べる -->
+  <section id="s-order" hidden>
+    <h2>小さい順にタップ</h2>
+    <p class="small" style="margin-top:-6px">まちがえたら、もう一度押すと外れます</p>
+    <div class="pick" id="pick" style="margin-top:12px"></div>
+    <button class="btn" id="check" disabled>答え合わせ</button>
+  </section>
+
+  <!-- 答え -->
+  <section id="s-reveal" hidden>
+    <h2 id="q3" style="font-size:1.05em; color:var(--muted)"></h2>
+    <div class="order" id="order"></div>
+    <div class="result" id="result"></div>
+    <p class="small" id="score"></p>
+    <button class="btn" id="again" hidden>次のお題へ</button>
+    <button class="btn sub" id="restart" hidden>最初から</button>
+  </section>
+
+  <div class="shop">Café &amp; Bar Sereness</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+// お題：[お題, 1のほう, 100のほう]
+const THEMES = [
+  ["夜食の重さ", "軽い", "がっつり"], ["好きな飲みものの「大人っぽさ」", "こども", "大人"], ["眠くなる度", "目がさえる", "すぐ寝る"],
+  ["テンションが上がる曲", "しっとり", "爆上がり"], ["旅行に行きたい場所の遠さ", "近所", "地球の裏"], ["初デートの場所のおしゃれ度", "気軽", "特別"],
+  ["怖いもの", "平気", "むり"], ["朝起きるのがつらい度", "すっきり", "起きられない"], ["秋田っぽさ", "ふつう", "秋田すぎる"],
+  ["お酒のつよさ", "ノンアル", "最強"], ["もらってうれしいプレゼント", "ちょっと", "最高"], ["カラオケで歌いたい曲の難しさ", "かんたん", "むずかしい"],
+  ["冬の寒さ", "ぽかぽか", "凍える"], ["甘さ", "甘くない", "激甘"], ["辛さ", "辛くない", "激辛"],
+  ["人気者度（有名人・キャラ）", "知る人ぞ知る", "みんな知ってる"], ["ペットにしたい動物の大きさ", "小さい", "大きい"], ["夜ふかしの理由のくだらなさ", "まじめ", "くだらない"],
+  ["恋のときめき度", "落ち着く", "ドキドキ"], ["休日の過ごし方のアクティブさ", "ごろごろ", "フル稼働"], ["レトロさ", "最新", "なつかしい"],
+  ["給料日にしたいぜいたく", "ささやか", "豪快"], ["食べものの値段", "安い", "高い"], ["映画・ドラマの泣ける度", "笑える", "号泣"],
+  ["子どものころの夢の大きさ", "身近", "壮大"], ["いい匂い", "ほのか", "うっとり"], ["スポーツのはげしさ", "おだやか", "はげしい"],
+  ["におい・クセの強い食べもの", "クセなし", "クセ強"], ["乗りものの速さ", "のんびり", "超速"], ["ゲームの難しさ", "かんたん", "鬼むず"],
+  ["夜景のきれいさ", "ふつう", "うっとり"], ["マスターに相談したいことの重さ", "雑談", "人生相談"], ["お祭り・イベントのにぎやかさ", "しずか", "大さわぎ"],
+  ["ふわふわ度", "かたい", "ふわふわ"], ["持ってたら自慢できるもの", "ふつう", "自慢したい"], ["朝ごはんのしっかり度", "コーヒーだけ", "ごちそう"]
+];
+let players = [], nums = {}, theme = null, used = [], dealIdx = 0, picked = [], moons = 3, wins = 0, round = 0;
+
+// 遊ぶ人
+let names = ["", "", ""];
+try { const s = JSON.parse(localStorage.getItem("yn_names") || "null"); if (Array.isArray(s) && s.length >= 2) names = s; } catch (e) {}
+function drawPlayers() {
+  $("players").innerHTML = names.map((n, i) => '<div class="p"><input value="' + esc(n) + '" placeholder="' + (i + 1) + '人目の名前" data-i="' + i + '" maxlength="8">' + (names.length > 2 ? '<button data-x="' + i + '" aria-label="消す">×</button>' : "") + "</div>").join("");
+  $("addP").hidden = names.length >= 8;
+}
+$("players").addEventListener("input", e => { if (e.target.dataset.i) names[+e.target.dataset.i] = e.target.value; });
+$("players").addEventListener("click", e => { const x = e.target.dataset.x; if (x !== undefined) { names.splice(+x, 1); drawPlayers(); } });
+$("addP").onclick = () => { if (names.length < 8) { names.push(""); drawPlayers(); } };
+drawPlayers();
+
+function show(id) { document.querySelectorAll("section").forEach(s => s.hidden = s.id !== id); scrollTo(0, 0); }
+function drawMoons() { $("moons").innerHTML = [0, 1, 2].map(i => '<i class="' + (i < moons ? "" : "off") + '"></i>').join(""); }
+function pickTheme() {
+  if (used.length >= THEMES.length) used = [];
+  let t; do { t = Math.floor(Math.random() * THEMES.length); } while (used.includes(t));
+  used.push(t); theme = THEMES[t];
+  ["", "2"].forEach(k => { $("q" + k).textContent = theme[0]; $("lo" + k).textContent = theme[1]; $("hi" + k).textContent = theme[2]; });
+  $("q3").textContent = "お題：" + theme[0];
+}
+$("go").onclick = () => {
+  players = names.map((n, i) => n.trim() || (i + 1) + "人目");
+  if (players.length < 2) return;
+  try { localStorage.setItem("yn_names", JSON.stringify(names)); } catch (e) {}
+  moons = 3; wins = 0; round = 0; drawMoons(); newRound();
+};
+function newRound() { round++; $("roundLbl").textContent = "第" + round + "夜"; pickTheme(); show("s-theme"); }
+$("reroll").onclick = pickTheme;
+
+// 配る（1〜100から重ならないように）
+$("deal").onclick = () => {
+  const pool = Array.from({ length: 100 }, (_, i) => i + 1);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  nums = {}; players.forEach((p, i) => nums[p] = pool[i]);
+  dealIdx = 0; startDeal(false);
+};
+let peekMode = false;
+function startDeal(peek) { peekMode = peek; drawDeal(); show("s-deal"); }
+function drawDeal() {
+  const p = players[dealIdx];
+  $("who").textContent = p + " さん";
+  $("secret").classList.remove("show");
+  $("secret").innerHTML = "<span>ここを<b>押している間</b><br>数字が見えます</span>";
+  $("next").disabled = true;
+  $("next").textContent = peekMode ? "見た！もどる" : dealIdx < players.length - 1 ? "見た！次の人へ" : "見た！みんなで話そう";
+}
+const sec = $("secret");
+const on = e => { e.preventDefault(); sec.classList.add("show"); sec.innerHTML = '<span class="n">' + nums[players[dealIdx]] + "</span>"; $("next").disabled = false; };
+const off = () => { sec.classList.remove("show"); sec.innerHTML = "<span>ここを<b>押している間</b><br>数字が見えます</span>"; };
+sec.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => sec.addEventListener(ev, off));
+sec.addEventListener("contextmenu", e => e.preventDefault());
+$("next").onclick = () => {
+  if (peekMode) { show("s-talk"); return; }
+  if (dealIdx < players.length - 1) { dealIdx++; drawDeal(); } else show("s-talk");
+};
+// 自分の数字をもう一度（名前を選んでから）
+$("peek").onclick = () => { const l = $("peekList"); l.hidden = !l.hidden; l.innerHTML = players.map((p, i) => '<button data-i="' + i + '">' + esc(p) + "</button>").join(""); };
+$("peekList").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("peekList").hidden = true; dealIdx = +b.dataset.i; startDeal(true); });
+
+// 並べる
+$("toOrder").onclick = () => { picked = []; drawPick(); show("s-order"); };
+function drawPick() {
+  $("pick").innerHTML = players.map(p => { const k = picked.indexOf(p); return '<button data-p="' + esc(p) + '" class="' + (k >= 0 ? "on" : "") + '">' + (k >= 0 ? '<span class="no">' + (k + 1) + "</span>" : "") + esc(p) + "</button>"; }).join("");
+  $("check").disabled = picked.length !== players.length;
+}
+$("pick").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  const p = b.dataset.p, k = picked.indexOf(p);
+  if (k >= 0) picked.splice(k, 1); else picked.push(p);
+  drawPick();
+});
+
+// 答え合わせ：並べた順にひとりずつめくる
+$("check").onclick = () => {
+  show("s-reveal"); $("again").hidden = $("restart").hidden = true; $("result").textContent = ""; $("score").textContent = "";
+  $("order").innerHTML = picked.map((p, i) => '<div class="row" id="r' + i + '"><span class="i">' + (i + 1) + '</span><span class="nm">' + esc(p) + '</span><span class="v">?</span></div>').join("");
+  let mistakes = 0, maxSoFar = 0;
+  picked.forEach((p, i) => setTimeout(() => {
+    const r = $("r" + i), v = nums[p];
+    r.classList.add("in"); r.querySelector(".v").textContent = v;
+    if (v < maxSoFar) { r.classList.add("ng"); mistakes++; } else r.classList.add("ok");
+    maxSoFar = Math.max(maxSoFar, v);
+    if (i === picked.length - 1) setTimeout(() => finish(mistakes), 500);
+  }, 500 + i * 650));
+};
+function finish(mistakes) {
+  if (!mistakes) { wins++; $("result").textContent = "満月！ ぴったりそろいました"; }
+  else { moons = Math.max(0, moons - 1); $("result").textContent = "月がひとつ欠けました"; }
+  drawMoons();
+  if (moons === 0) {
+    $("result").textContent = "月が沈みました…";
+    $("score").textContent = round + "夜のうち、" + wins + "回そろいました。おつかれさま！";
+    $("restart").hidden = false;
+  } else {
+    $("score").textContent = "そろった回数：" + wins + "／残りの月：" + moons;
+    $("again").hidden = false; $("restart").hidden = false;
+  }
+}
+$("again").onclick = newRound;
+$("restart").onclick = () => show("s-start");
+drawMoons();
+</script>
+</body>
+</html>
