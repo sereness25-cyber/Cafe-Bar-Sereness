@@ -77,6 +77,8 @@
   .set summary { cursor:pointer; color:var(--accent); }
   .set .g { display:grid; grid-template-columns:1fr 110px; gap:6px 10px; align-items:center; margin-top:8px; }
   .set input { padding:6px 8px; text-align:right; }
+  .sync { font-size:.8em; color:#2f7d6d; margin:-2px 0 8px; }
+  .sync.wait { color:#b9770e; cursor:pointer; }
   #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
 </style>
 </head>
@@ -89,11 +91,12 @@
   <div class="sum"><span>席にいるお客さん</span><span id="openSum"></span></div>
   <div id="openList"></div>
   <div class="sum"><span>今日のお会計</span><span id="doneSum"></span></div>
+  <div class="sync" id="sync"></div>
   <div id="doneList" class="done"></div>
   <details class="set panel" style="margin-top:20px">
     <summary>料金の設定</summary>
     <div class="g" id="setG"></div>
-    <p>ここを変えると、これから計算する伝票に使われます（このスマホの中だけに保存）。</p>
+    <p>ここを変えると、これから計算する伝票に使われます（このスマホの中だけに保存）。</p><p>会計済みにした伝票は、帳簿の「売上」に1組ずつ自動で入ります（区分：店舗、メモに🧾伝票）。その日の売上を帳簿に手でまとめて入れると二重になるので、伝票を使った日は手入力しないでください。</p>
     <button class="mini" id="setReset">もとの料金に戻す</button>
   </details>
 </div>
@@ -231,6 +234,57 @@ function calc(b) {
   return { outS, stay, rows, disc, sub, tot: Math.max(0, tot), ppl, maxExt: Math.max(0, ...rows.filter(r => r.k === "mBar" || r.k === "mCafe").map(r => r.ext || 0)) };
 }
 
+/* ---------- 帳簿への送信 ----------
+   帳簿（ledger）と同じ保存場所の「送信待ち」に入れて送る。
+   合言葉は帳簿でこのスマホに一度入れたものを使う（ここでは聞かない・表示しない）。
+   送れなかった分は、帳簿を開いたときにも自動で送られる。 */
+const LEDGER_GAS = "https://script.google.com/macros/s/AKfycbysuqUZwOrTU_-GHNpAb-3rEr4tU9fHfn0aIPuBnzT-uvHnql8yyVFqT4pCQvu8gfNu/exec";
+const QKEY = "ledger_pending_v1", LPASS_KEY = "sereness_inv_pass";
+const loadQ = () => { try { return JSON.parse(localStorage.getItem(QKEY)) || []; } catch (e) { return []; } };
+const saveQ = q => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} };
+const lpass = () => { try { return localStorage.getItem(LPASS_KEY) || ""; } catch (e) { return ""; } };
+let sending = false;
+async function flushLedger() {
+  if (sending || !lpass()) return syncState();
+  sending = true;
+  let q = loadQ();
+  while (q.length) {
+    const sent = JSON.stringify(q[0]);
+    try { await fetch(LEDGER_GAS, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ pass: lpass() }, q[0])) }); }
+    catch (e) { break; }
+    q = loadQ(); const i = q.findIndex(p => JSON.stringify(p) === sent); if (i >= 0) q.splice(i, 1); saveQ(q);
+  }
+  sending = false; syncState();
+}
+function syncState() {
+  const el = $("sync"); if (!el) return;
+  const mine = loadQ().filter(p => (p.type === "ledger_save" && /^🧾/.test(p.record.note || "")) || p.type === "ledger_delete").length;
+  if (!lpass()) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿をこのスマホで一度ひらくと、売上に自動で入るようになります"; }
+  else if (mine) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿に未送信 " + mine + "件（タップで再送）"; }
+  else { el.className = "sync"; el.textContent = st.done.length ? "✓ 会計は帳簿の売上に入っています" : ""; }
+}
+function toLedger(b) {
+  const r = b.res, id = b.ledgerId || Date.now();
+  b.ledgerId = id;
+  const items = [];
+  const m = PLANS.filter(p => p.sex === "m").reduce((s, p) => s + (+b.ppl[p.k] || 0), 0), f = PLANS.filter(p => p.sex === "f").reduce((s, p) => s + (+b.ppl[p.k] || 0), 0);
+  if (m) items.push({ name: "男性", price: 0, qty: m });
+  if (f) items.push({ name: "女性", price: 0, qty: f });
+  const note = "🧾伝票 " + (b.name ? b.name + " " : "") + b.in + "-" + r.outS;
+  const record = { id, type: "sales", date: b.day, category: "店舗", amount: r.tot, note, items, shipping: 0, discount: 0 };
+  const q = loadQ().filter(p => !(p.type === "ledger_save" && p.record.id === id)); q.push({ type: "ledger_save", record }); saveQ(q);
+  flushLedger();
+}
+function unLedger(b) {
+  if (!b.ledgerId) return;
+  const id = b.ledgerId, q = loadQ(), had = q.some(p => p.type === "ledger_save" && p.record.id === id);
+  const nq = q.filter(p => !(p.type === "ledger_save" && p.record.id === id));
+  if (!had) nq.push({ type: "ledger_delete", id });
+  saveQ(nq); delete b.ledgerId; flushLedger();
+}
+$("sync").onclick = () => flushLedger();
+addEventListener("online", () => flushLedger());
+
 /* ---------- 一覧 ---------- */
 function card(b, done) {
   const c = done ? b.res : calc(b);
@@ -244,14 +298,15 @@ function renderList() {
   const td = st.done.filter(b => b.day === day);
   $("openSum").textContent = st.open.length ? st.open.length + "組" : "";
   $("doneSum").textContent = td.length ? td.length + "組・" + yen(td.reduce((s, b) => s + b.res.tot, 0)) : "";
+  syncState();
   $("doneList").innerHTML = td.length ? td.slice().reverse().map(b => card(b, true)).join("") : '<div class="empty">まだありません</div>';
 }
 $("openList").onclick = e => { const c = e.target.closest(".bcard"); if (c) location.hash = c.dataset.id; };
 $("doneList").onclick = e => {
   const c = e.target.closest(".bcard"); if (!c) return;
   const b = st.done.find(x => x.id === c.dataset.id); if (!b) return;
-  if (!confirm((b.name || "この伝票") + "（" + yen(b.res.tot) + "）を、会計前に戻しますか？")) return;
-  st.done = st.done.filter(x => x !== b); delete b.res; delete b.paidAt; st.open.push(b); save(); location.hash = b.id;
+  if (!confirm((b.name || "この伝票") + "（" + yen(b.res.tot) + "）を、会計前に戻しますか？\n（帳簿の売上からも消えます）")) return;
+  st.done = st.done.filter(x => x !== b); unLedger(b); delete b.res; delete b.paidAt; st.open.push(b); save(); location.hash = b.id;
 };
 $("newBtn").onclick = () => {
   const b = { id: Date.now().toString(36), name: "", in: nowHM(), out: nowHM(), outFixed: false, ppl: {}, items: [], disc: [], day: bizDay() };
@@ -338,12 +393,12 @@ $("payBtn").onclick = () => {
   if (!cur) return; const c = calc(cur);
   if (!confirm(yen(c.tot) + " で会計済みにしますか？")) return;
   cur.out = c.outS; cur.outFixed = true; cur.res = { tot: c.tot, outS: c.outS, ppl: c.ppl }; cur.paidAt = nowHM(); cur.day = cur.day || bizDay();
-  st.open = st.open.filter(b => b !== cur); st.done.push(cur); save(); toast("会計済みにしました"); location.hash = "";
+  st.open = st.open.filter(b => b !== cur); st.done.push(cur); toLedger(cur); save(); toast("会計済み・帳簿の売上に入れました"); location.hash = "";
 };
 $("delBill").onclick = () => { if (!cur || !confirm("この伝票を消しますか？")) return; st.open = st.open.filter(b => b !== cur); save(); location.hash = ""; };
 setInterval(() => { if (cur && !cur.outFixed) draw(); else if (!cur) renderList(); }, 30000);
 
-renderSet(); route();
+renderSet(); route(); flushLedger();
 const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
 setMenu({ menu: [] });
 if (window.loadSiteData) loadSiteData(GAS_URL, d => { setMenu(d); }, () => {});
