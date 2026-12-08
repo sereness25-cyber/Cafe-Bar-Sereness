@@ -27,27 +27,27 @@
   .seg button { flex:1; font:inherit; font-size:.85em; font-weight:bold; padding:7px 4px; border:0; border-radius:999px; background:transparent; color:#888; cursor:pointer; }
   .seg button.on { background:#333; color:#fff; }
   .add { font:inherit; font-weight:bold; padding:9px 16px; border-radius:999px; border:0; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
-  .day { margin:16px 0 6px; display:flex; justify-content:space-between; align-items:baseline; }
+  .day { margin:12px 0 4px; display:flex; justify-content:space-between; align-items:baseline; }
   .day b { font-family:"Shippori Mincho",serif; font-size:1.05em; }
   .day b.today { color:#b45d6d; }
   .day span { font-size:.8em; color:#888; }
-  .card { background:#fff; border:1px solid var(--line); border-left:4px solid #ccc; border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .card { background:#fff; border:1px solid var(--line); border-left:4px solid #ccc; border-radius:8px; padding:7px 10px; margin-bottom:6px; }
   .card.s-仮 { border-left-color:#E0B252; } .card.s-確定 { border-left-color:#2f7d6d; } .card.s-来店 { border-left-color:#999; opacity:.75; } .card.s-キャンセル { border-left-color:#c0392b; opacity:.55; }
   .card .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
   .card .t { font-weight:bold; font-size:1.05em; }
   .card .nm { font-weight:bold; flex:1; margin-left:8px; }
   .st { font-size:.72em; font-weight:bold; padding:2px 8px; border-radius:999px; background:#eee; color:#666; white-space:nowrap; }
   .st.s-確定 { background:#e3f1ec; color:#2f7d6d; } .st.s-仮 { background:#fbf1dc; color:#9a7420; } .st.s-キャンセル { background:#f8e1de; color:#c0392b; }
-  .meta { font-size:.85em; color:#666; margin-top:2px; }
+  .meta { font-size:.82em; color:#666; margin-top:0; }
   .memo { font-size:.85em; color:#555; background:#faf7f2; border-radius:6px; padding:5px 8px; margin-top:6px; white-space:pre-wrap; }
-  .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  .acts button, .acts a { font:inherit; font-size:.78em; padding:5px 10px; border-radius:999px; border:1px solid #ddd; background:#fff; color:#555; cursor:pointer; text-decoration:none; }
+  .acts { display:flex; gap:5px; flex-wrap:wrap; margin-top:5px; }
+  .acts button, .acts a { font:inherit; font-size:.75em; padding:3px 9px; border-radius:999px; border:1px solid #ddd; background:#fff; color:#555; cursor:pointer; text-decoration:none; }
   .empty { text-align:center; color:#999; padding:40px 10px; font-size:.9em; }
   /* 入力 */
   #sheetBg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:40; }
   #sheet { position:fixed; left:0; right:0; bottom:0; max-height:92vh; overflow:auto; background:#fff; border-radius:16px 16px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:none; z-index:41; max-width:640px; margin:0 auto; }
   #sheet h3 { margin:0 0 6px; font-family:"Shippori Mincho",serif; }
-  label { display:block; font-size:.8em; color:#777; margin:9px 0 3px; }
+  label { display:block; font-size:.78em; color:#777; margin:7px 0 2px; }
   input, select, textarea { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; }
   .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .pills { display:flex; gap:6px; flex-wrap:wrap; }
@@ -59,6 +59,13 @@
   .backup { margin-top:28px; font-size:.82em; color:#888; }
   .backup summary { cursor:pointer; color:var(--accent); }
   .backup button { font:inherit; font-size:.9em; padding:6px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; margin:6px 6px 0 0; cursor:pointer; }
+  .nst { display:flex; border:1px solid #ddd; border-radius:6px; overflow:hidden; }
+  .nst button { width:40px; border:0; background:#f4efe7; font-size:1.1em; color:#6b5a48; cursor:pointer; }
+  .nst input { border:0; border-radius:0; text-align:center; font-weight:bold; padding:7px 0; }
+  .pills button { padding:4px 11px !important; font-size:.82em !important; }
+  .delx[hidden] { display:none; }
+  .delx { display:block; margin:12px auto 0; font:inherit; font-size:.8em; color:#c0392b; background:none; border:0; text-decoration:underline; cursor:pointer; }
+  #sheet input, #sheet textarea { padding:7px 9px; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
   /* アプリのように：ダブルタップで拡大しない・押したときの青い枠を出さない・引っぱりすぎない */
   html { -webkit-text-size-adjust:100%; }
@@ -91,17 +98,19 @@
     <div><label for="fDate">日にち</label><input type="date" id="fDate"></div>
     <div><label for="fTime">時間</label><input type="time" id="fTime" value="20:00"></div>
   </div>
-  <label for="fName">お名前</label><input id="fName" placeholder="例：山田様">
-  <label for="fTel">電話番号（任意）</label><input id="fTel" type="tel" placeholder="090-1234-5678">
   <div class="g2">
-    <div><label for="fM">男性</label><input id="fM" inputmode="numeric" value="0"></div>
-    <div><label for="fF">女性</label><input id="fF" inputmode="numeric" value="0"></div>
+    <div><label for="fName">お名前</label><input id="fName" placeholder="山田様"></div>
+    <div><label for="fTel">電話（任意）</label><input id="fTel" type="tel" placeholder="090-…"></div>
+  </div>
+  <div class="g2">
+    <div><label for="fM">男性</label><div class="nst"><button type="button" data-n="fM:-1">−</button><input id="fM" inputmode="numeric" value="0"><button type="button" data-n="fM:1">＋</button></div></div>
+    <div><label for="fF">女性</label><div class="nst"><button type="button" data-n="fF:-1">−</button><input id="fF" inputmode="numeric" value="0"><button type="button" data-n="fF:1">＋</button></div></div>
   </div>
   <label>どこから</label><div class="pills" id="fFrom"></div>
   <label>状態</label><div class="pills" id="fSt"></div>
-  <label for="fMemo">メモ（任意）</label><textarea id="fMemo" rows="2" placeholder="例：誕生日・ケーキ持ち込み、Bar Plan"></textarea>
+  <label for="fMemo">メモ（任意）</label><textarea id="fMemo" rows="1" placeholder="例：誕生日・ケーキ持ち込み、Bar Plan"></textarea>
   <div class="row"><button class="btn sub" id="cancel">やめる</button><button class="btn" id="save">保存</button></div>
-  <div class="row"><button class="btn red" id="del" hidden>この予約を削除</button></div>
+  <button class="delx" id="del" hidden>この予約を削除</button>
 </div>
 <div id="toast"></div>
 <script src="tool-tabs.js?v=5" data-group="resv"></script>
@@ -132,10 +141,10 @@ function render() {
       rs.map(r => '<div class="card s-' + r.st + '"><div class="top"><span class="t">' + esc(r.time || "--:--") + '</span><span class="nm">' + esc(r.name || "（名前なし）") + '</span><span class="st s-' + r.st + '">' + r.st + "</span></div>" +
         '<div class="meta">' + ((+r.male || 0) + (+r.female || 0)) + "名（男性" + (+r.male || 0) + "・女性" + (+r.female || 0) + "）" + (r.from ? "・" + esc(r.from) : "") + "</div>" +
         (r.memo ? '<div class="memo">' + esc(r.memo) + "</div>" : "") +
-        '<div class="acts">' + (r.tel ? '<a href="tel:' + esc(r.tel.replace(/[^\d+]/g, "")) + '">📞 電話</a>' : "") +
-        (r.st === "仮" ? '<button data-a="ok" data-id="' + r.id + '">確定にする</button>' : "") +
-        (r.st === "確定" && r.date <= t ? '<button data-a="came" data-id="' + r.id + '">来店した</button>' : "") +
-        '<button data-a="msg" data-id="' + r.id + '">確認の文をコピー</button><button data-a="edit" data-id="' + r.id + '">編集</button></div></div>').join("");
+        '<div class="acts">' + (r.tel ? '<a href="tel:' + esc(r.tel.replace(/[^\d+]/g, "")) + '">📞</a>' : "") +
+        (r.st === "仮" ? '<button data-a="ok" data-id="' + r.id + '">✓ 確定</button>' : "") +
+        (r.st === "確定" && r.date <= t ? '<button data-a="came" data-id="' + r.id + '">来店</button>' : "") +
+        '<button data-a="msg" data-id="' + r.id + '">確認の文</button><button data-a="edit" data-id="' + r.id + '">編集</button></div></div>').join("");
   }).join("");
 }
 $("list").addEventListener("click", e => {
@@ -173,6 +182,7 @@ $("save").onclick = () => {
   if (editId) Object.assign(items.find(x => x.id === editId), v); else items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...v });
   save(); closeSheet(); view = v.date >= today() ? "up" : "past"; render(); toast("保存しました");
 };
+document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { const [id, d] = b.dataset.n.split(":"); $(id).value = Math.max(0, (parseInt($(id).value, 10) || 0) + +d); });
 $("del").onclick = () => { if (!confirm("この予約を削除しますか？")) return; items = items.filter(x => x.id !== editId); save(); closeSheet(); render(); toast("削除しました"); };
 
 // バックアップ

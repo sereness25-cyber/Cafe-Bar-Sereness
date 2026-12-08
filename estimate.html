@@ -21,32 +21,35 @@
   body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.6; }
   header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
   header a { color:var(--accent); font-size:.85em; text-decoration:none; }
-  .wrap { max-width:640px; margin:0 auto; padding:16px 14px 60px; }
-  .panel { background:#fff; border:1px solid var(--line); padding:16px; margin-bottom:12px; border-radius:8px; }
+  .wrap { max-width:640px; margin:0 auto; padding:12px 14px 40px; }
+  .panel { background:#fff; border:1px solid var(--line); padding:12px; margin-bottom:8px; border-radius:10px; }
   h2 { font-size:1em; color:var(--accent); margin:0 0 10px; font-family:"Shippori Mincho",serif; }
-  label { display:block; font-size:.8em; color:#777; margin:10px 0 4px; }
-  input, select { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; }
+  label { display:block; font-size:.78em; color:#777; margin:8px 0 3px; }
+  input, select { width:100%; font:inherit; font-size:16px; padding:7px 9px; border:1px solid #ddd; border-radius:6px; background:#fff; }
   .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .ppl { display:grid; grid-template-columns:auto 1fr 1fr; gap:8px 10px; align-items:center; }
+  .ppl { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; }
   .ppl .h { font-size:.78em; color:#888; text-align:center; }
   .ppl .who { font-weight:bold; font-size:.9em; }
   .ppl .who.m { color:#4b6f9c; } .ppl .who.f { color:#b45d6d; }
   .step { display:flex; align-items:center; border:1px solid #ddd; border-radius:8px; overflow:hidden; }
-  .step button { width:38px; height:40px; border:0; background:#f4efe7; font-size:1.2em; color:#6b5a48; cursor:pointer; }
-  .step input { border:0; text-align:center; padding:8px 0; border-radius:0; font-weight:bold; }
-  .seg { display:flex; flex-wrap:wrap; gap:6px; }
-  .seg button { font:inherit; font-size:.88em; padding:7px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+  .step button { width:34px; height:34px; border:0; background:#f4efe7; font-size:1.2em; color:#6b5a48; cursor:pointer; }
+  .step input { border:0; text-align:center; padding:5px 0; border-radius:0; font-weight:bold; }
+  .seg { display:flex; gap:4px; }
+  .seg button { flex:1; font:inherit; font-size:.8em; padding:6px 0; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
   .seg button.on { background:#333; color:#fff; border-color:#333; }
-  .total { text-align:center; padding:6px 0 2px; }
-  .total .yen { font-family:"Shippori Mincho",serif; font-size:2.2em; font-weight:700; color:#5E4A42; }
-  .total small { display:block; color:#888; }
+  .total { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .total .yen { font-family:"Shippori Mincho",serif; font-size:1.8em; line-height:1.2; font-weight:700; color:#5E4A42; }
+  .total small { color:#888; font-size:.8em; }
   table { width:100%; border-collapse:collapse; font-size:.86em; margin-top:8px; }
-  td { border-top:1px solid #f0f0f0; padding:7px 4px; } td:last-child { text-align:right; white-space:nowrap; font-weight:bold; }
-  textarea { width:100%; font:inherit; font-size:14px; padding:10px; border:1px solid #ddd; border-radius:6px; min-height:240px; line-height:1.6; }
+  td { border-top:1px solid #f0f0f0; padding:4px; } td:last-child { text-align:right; white-space:nowrap; font-weight:bold; }
+  textarea { width:100%; font:inherit; font-size:14px; padding:10px; border:1px solid #ddd; border-radius:6px; min-height:220px; line-height:1.6; margin-top:8px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .btn { flex:1; font:inherit; font-weight:bold; padding:12px 14px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; text-align:center; text-decoration:none; }
+  .btn { flex:1; font:inherit; font-weight:bold; padding:10px 12px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; text-align:center; text-decoration:none; }
   .btn.sub { background:#fff; color:var(--accent); }
   .hint { font-size:.78em; color:#888; margin:6px 0 0; }
+  .more { margin-top:8px; font-size:.88em; } .more summary { cursor:pointer; color:var(--accent); }
+  .hint a { color:var(--accent); }
+  label small { color:#aaa; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
   /* アプリのように：ダブルタップで拡大しない・押したときの青い枠を出さない・引っぱりすぎない */
   html { -webkit-text-size-adjust:100%; }
@@ -60,9 +63,8 @@
 <header><div>予約管理</div><a href="admin.html">管理画面へ</a></header>
 <div class="wrap">
   <section class="panel">
-    <h2>人数とプラン</h2>
     <div class="ppl">
-      <span></span><span class="h">Bar Plan<br>（お酒も飲み放題）</span><span class="h">Cafe Plan<br>（ソフト飲み放題）</span>
+      <span></span><span class="h">Bar Plan</span><span class="h">Cafe Plan</span>
       <span class="who m">男性</span>
       <div class="step"><button data-s="mb:-1">−</button><input id="mb" inputmode="numeric" value="0"><button data-s="mb:1">＋</button></div>
       <div class="step"><button data-s="mc:-1">−</button><input id="mc" inputmode="numeric" value="0"><button data-s="mc:1">＋</button></div>
@@ -70,16 +72,16 @@
       <div class="step"><button data-s="fb:-1">−</button><input id="fb" inputmode="numeric" value="0"><button data-s="fb:1">＋</button></div>
       <div class="step"><button data-s="fc:-1">−</button><input id="fc" inputmode="numeric" value="0"><button data-s="fc:1">＋</button></div>
     </div>
-    <label>いる時間（男性の料金に関係します。女性は時間無制限）</label>
+    <label>いる時間 <small>（男性の延長に関係・女性は無制限）</small></label>
     <div class="seg" id="mins">
-      <button data-m="90">1時間半</button><button data-m="120">2時間</button><button data-m="150">2時間半</button><button data-m="180">3時間</button><button data-m="240">4時間</button>
+      <button data-m="90">1.5h</button><button data-m="120">2h</button><button data-m="150">2.5h</button><button data-m="180">3h</button><button data-m="240">4h</button>
     </div>
     <div class="g2">
-      <div><label for="date">日にち（任意）</label><input type="date" id="date"></div>
-      <div><label for="time">時間（任意）</label><input type="time" id="time" value="20:00"></div>
+      <div><label for="date">日にち</label><input type="date" id="date"></div>
+      <div><label for="time">時間</label><input type="time" id="time" value="20:00"></div>
+      <div><label for="who">お名前（任意）</label><input id="who" placeholder="山田様"></div>
+      <div><label for="note">ひとこと（任意）</label><input id="note" placeholder="二次会"></div>
     </div>
-    <label for="who">お名前（任意）</label><input id="who" placeholder="例：山田様">
-    <label for="note">ひとこと（任意）</label><input id="note" placeholder="例：二次会でのご利用">
   </section>
 
   <section class="panel">
@@ -88,14 +90,12 @@
   </section>
 
   <section class="panel">
-    <h2>送る文（LINE・メール用）</h2>
-    <textarea id="msg"></textarea>
-    <div class="row">
-      <button class="btn" id="copy">文をコピー</button>
-      <a class="btn sub" href="https://manager.line.biz/" target="_blank" rel="noopener">LINEの管理画面</a>
+    <div class="row" style="margin-top:0">
+      <button class="btn" id="copy">送る文をコピー</button>
+      <button class="btn sub" id="toNote">予約ノートへ</button>
     </div>
-    <div class="row"><button class="btn sub" id="toNote">この内容で予約ノートに入れる</button></div>
-    <p class="hint">料金はお店の料金プランから計算しています。男性の延長は30分ごと550円。貸切は日時と人数によってご相談です。</p>
+    <details class="more"><summary>送る文を見る・直す</summary><textarea id="msg"></textarea>
+      <p class="hint"><a href="https://manager.line.biz/" target="_blank" rel="noopener">LINEの管理画面をひらく</a>　男性の延長は30分ごと550円。貸切は日時と人数でご相談。</p></details>
   </section>
 </div>
 <div id="toast"></div>
