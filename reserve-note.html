@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="manifest" href="bill.webmanifest">
-<link rel="apple-touch-icon" href="img/app-bill-180.png">
+<link rel="manifest" href="resv.webmanifest">
+<link rel="apple-touch-icon" href="img/app-resv-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="伝票">
+<meta name="apple-mobile-web-app-title" content="予約管理">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#333333">
 <meta name="robots" content="noindex, nofollow">
@@ -69,7 +69,7 @@
 </style>
 </head>
 <body>
-<header><div>予約・見積もり</div><a href="admin.html">管理画面へ</a></header>
+<header><div>予約管理</div><a href="admin.html">管理画面へ</a></header>
 <div class="wrap">
   <div class="bar">
     <div class="seg" id="view"><button data-v="up" class="on">これから</button><button data-v="past">過去</button></div>
@@ -104,7 +104,7 @@
   <div class="row"><button class="btn red" id="del" hidden>この予約を削除</button></div>
 </div>
 <div id="toast"></div>
-<script src="tool-tabs.js?v=4" data-group="resv"></script>
+<script src="tool-tabs.js?v=5" data-group="resv"></script>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "resvNote_v1", WD = "日月火水木金土";

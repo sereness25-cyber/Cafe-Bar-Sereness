@@ -1,6 +1,6 @@
 {
   "id": "bill.html",
-  "name": "セレネス 伝票・予約",
+  "name": "セレネス 伝票",
   "short_name": "伝票",
   "start_url": "bill.html",
   "scope": "./",
