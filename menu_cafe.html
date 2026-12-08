@@ -68,8 +68,6 @@
         /* Cafe Planでもお酒を単品で頼めることのお知らせ */
         .plan-note { margin: 0 0 14px; padding: 9px 12px; border: 1px solid rgba(122, 74, 46, 0.35); border-radius: 10px; background: rgba(255, 248, 236, 0.85); color: #5a3520; font-size: 14px; text-align: center; line-height: 1.6; }
         .plan-note b { color: #8a4b22; }
-        .free-note { margin: 4px 0 6px; color: #6b4e3a; font-size: 13px; text-align: center; line-height: 1.6; }
-        .free-note b { color: #8a4b22; }
                 /* メニュー画像 */
         .item.has-img { display: flex; align-items: center; gap: 10px; }
         .item-img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; flex: 0 0 56px; }
@@ -127,23 +125,14 @@
             
             const limited = drinks.filter(i => i.category === '期間限定');
 
-            // ▼ 飲み放題と単品（別料金）を分けて、どれが飲み放題かすぐ分かるようにする ▼
-            // Cafe Plan に飲み放題の品物が登録されていなければ、Bar Plan の「飲み放題（ノンアルコール）」と同じものを出す
-            const isFree = i => i.category === '飲み放題（ノンアルコール）' || i.category === '飲み放題（ソフトドリンク）' || i.category === '飲み放題';
-            const freeOwn = drinks.filter(isFree);
-            const free = freeOwn.length ? freeOwn : data.menu.filter(i => i.timeMode === 'drink' && i.category === '飲み放題（ノンアルコール）');
-
-            let col1Html = free.length ? `<div class="genre-title">飲み放題</div>
-                <p class="free-note">ソフトドリンク飲み放題のプランなら、<b>ここにあるドリンクは何杯でもOK</b>です</p>` +
-                renderSection('ソフトドリンク飲み放題', free) : '';
-
-            let single = renderSection('コーヒー', drinks.filter(i => i.category === 'コーヒー')) +
-                         renderSection('ノンアルコール', drinks.filter(i => i.category === 'ノンアルコール' || i.category === 'ソフトドリンク')) +
-                         renderSection('アルコール', drinks.filter(i => i.category === 'アルコール')) +
-                         renderSection('スムージー', drinks.filter(i => i.category === 'スムージー')) +
-                         renderSection('スペシャルドリンク', drinks.filter(i => i.category === 'スペシャルドリンク'));
-            let col2Html = single ? `<div class="genre-title">単品（別料金）</div>
-                <p class="free-note">ワンドリンク制のときや、飲み放題以外のドリンクは、こちらの値段です</p>` + single : '';
+            // ▼ Cafeプランなのでアルコール類を除外し、左右に振り分け ▼
+            let col1Html = renderSection('コーヒー', drinks.filter(i => i.category === 'コーヒー')) +
+                           renderSection('飲み放題（ノンアルコール）', drinks.filter(i => i.category === '飲み放題（ノンアルコール）' || i.category === '飲み放題（ソフトドリンク）' || i.category === '飲み放題')) +
+                           renderSection('アルコール（単品）', drinks.filter(i => i.category === 'アルコール'));   // カテゴリ「アルコール」は飲み放題の次に
+                           
+            let col2Html = renderSection('ノンアルコール', drinks.filter(i => i.category === 'ノンアルコール' || i.category === 'ソフトドリンク')) + 
+                           renderSection('スムージー', drinks.filter(i => i.category === 'スムージー')) + 
+                           renderSection('スペシャルドリンク', drinks.filter(i => i.category === 'スペシャルドリンク'));
 
             if (limited.length > 0) {
                 let marginStyle = col2Html !== "" ? 'margin-top: 45px;' : '';
