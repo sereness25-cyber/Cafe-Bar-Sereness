@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261203-2">
+<meta name="tool-version" content="20261208-line">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -456,6 +456,13 @@
         <button type="button" data-kind="cpStory">キャンペーン<small>ストーリーズ</small></button>
       </div>
       <p class="hint" id="cpHint" style="margin-top:4px"></p>
+
+      <p class="imgGroup">LINE 配信用（正方形）</p>
+      <div class="themes">
+        <button type="button" data-kind="lineCp">キャンペーン<small>上で選んだもの</small></button>
+        <button type="button" data-kind="lineEv">イベント<small>カレンダーから</small></button>
+      </div>
+      <p class="hint" style="margin-top:4px">LINE公式アカウントの「メッセージ配信」で、画像1枚＋テキストで送れます。</p>
 
       <p class="imgGroup">お知らせ</p>
       <div class="themes">
@@ -932,7 +939,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261208c"></script>
+<script src="post-tool-extras.js?v=20261208d"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
@@ -970,7 +977,8 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 <script src="post-tool-stickers.js?v=20261208"></script>
 <script src="post-tool-reviews.js?v=20261201"></script>
 <script src="post-tool-qreel.js?v=20261207"></script>
-<script src="post-tool-campaign.js?v=20261208"></script>
+<script src="post-tool-campaign.js?v=20261208d"></script>
+<script src="post-tool-line.js?v=20261208"></script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {
   document.querySelector('#tabs button[data-tab="img"]').click();

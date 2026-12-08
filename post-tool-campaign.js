@@ -121,7 +121,8 @@
 
   // 選びなおしたら、作った画像も作り直す
   document.addEventListener("change", e => {
-    if (e.target && e.target.id === "cpSel") { const on = document.querySelector('#imgKinds button.on[data-kind^="cp"]'); if (on) on.click(); }
+    if (e.target && e.target.id === "cpSel") { const on = document.querySelector('#imgKinds button.on[data-kind^="cp"], #imgKinds button.on[data-kind="lineCp"]'); if (on) on.click(); }
   });
+  window.PT_CP = { current, loadPhoto, period, cover };
   fillCampaignSel();
 })();

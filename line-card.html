@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>LINE友だち追加カード | Café & Bar Sereness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#A68B5B; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.7; }
+  header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
+  header a { color:var(--accent); font-size:.85em; text-decoration:none; }
+  .wrap { max-width:860px; margin:0 auto; padding:22px 16px 60px; }
+  .panel { background:#fff; border:1px solid #EAEAEA; padding:20px; margin-bottom:22px; border-radius:6px; }
+  h2 { font-size:1.05em; color:var(--accent); margin:0 0 12px; font-family:"Shippori Mincho",serif; }
+  label { display:block; font-size:.85em; color:#666; margin:12px 0 4px; }
+  input[type=text] { width:100%; font:inherit; padding:10px 12px; border:1px solid #ddd; border-radius:6px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button { font:inherit; font-size:.9em; padding:7px 14px; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+  .seg button.on { background:#333; color:#fff; border-color:#333; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .btn { font:inherit; font-weight:bold; padding:12px 22px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  .hint { font-size:.8em; color:#888; margin:6px 0 0; }
+  .preview { display:flex; justify-content:center; padding:10px 0; }
+  .preview .card { width:min(100%, 340px); box-shadow:0 8px 24px rgba(0,0,0,.15); }
+
+  /* ===== カード（A6：105×148mm の比率） ===== */
+  .card { aspect-ratio:105/148; container-type:inline-size; position:relative; overflow:hidden; font-family:"Shippori Mincho",serif; }
+  .card .ci { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; text-align:center; padding:7cqw 7cqw 5.5cqw; line-height:1.4; }
+  .card.cream { background:linear-gradient(180deg,#FBF6EE,#F2E6D5); color:#3A2A22; }
+  .card.dark  { background:radial-gradient(120% 70% at 50% 0%,#4A3527,#2A1D16 70%); color:#F6EBDD; }
+  .card::before { content:""; position:absolute; inset:3cqw; border:.4cqw solid rgba(185,147,90,.55); pointer-events:none; }
+  .card .en { font-family:"Playfair Display",serif; font-style:italic; color:#B9935A; font-size:5.2cqw; letter-spacing:.04em; }
+  .card .ttl { font-size:7.8cqw; font-weight:700; line-height:1.4; margin:1cqw 0 3.6cqw; }
+  .card .qr { width:42cqw; padding:3cqw; background:#fff; border-radius:3cqw; border:.5cqw solid #B9935A; }
+  .card .qr svg { display:block; width:100%; height:auto; }
+  .card .scan { font-size:3.8cqw; margin-top:1.8cqw; opacity:.8; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .card ul { list-style:none; padding:0; margin:4cqw 0 0; text-align:left; font-size:4.6cqw; font-weight:600; line-height:1.65; }
+  .card li::before { content:"◆"; color:#B9935A; font-size:.7em; margin-right:.6em; vertical-align:.15em; }
+  .card .gift { margin-top:3.4cqw; padding:1.6cqw 4cqw; border-radius:99px; background:#9E2A2F; color:#FFF7EE; white-space:nowrap; font-size:3.9cqw; font-weight:700; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .card .gift:empty { display:none; }
+  .card .shop { margin-top:auto; font-family:"Playfair Display",serif; font-style:italic; font-size:4.6cqw; color:#B9935A; }
+
+  /* ===== 印刷：A4に4枚（切り取り線つき） ===== */
+  #sheet { display:none; }
+  @page { size:A4 portrait; margin:0; }
+  @media print {
+    body { background:#fff; }
+    header, .wrap { display:none !important; }
+    #sheet { display:grid; grid-template-columns:105mm 105mm; grid-template-rows:148.5mm 148.5mm; width:210mm; height:297mm; }
+    #sheet .cell { display:flex; align-items:center; justify-content:center; outline:.2mm dashed #bbb; }
+    #sheet .card { width:96mm; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<header><div>LINE友だち追加カード</div><a href="admin.html">管理画面へ</a></header>
+<div class="wrap">
+  <section class="panel">
+    <h2>カードを作る</h2>
+    <div class="seg" id="theme">
+      <button type="button" data-t="cream" class="on">クリーム（インクが少なめ）</button>
+      <button type="button" data-t="dark">こげ茶</button>
+    </div>
+    <label for="gift">友だち追加の特典（なければ空のまま）</label>
+    <input type="text" id="gift" maxlength="20" placeholder="例：友だち追加で初回ワンドリンク無料">
+    <p class="hint">20文字まで。クーポンを作ったら、ここに書くとカードに赤い帯で入ります。</p>
+    <div class="preview" id="preview"></div>
+    <div class="row"><button class="btn" id="print">印刷する（A4に4枚）</button></div>
+    <p class="hint">点線で切ると、はがきより少し小さいサイズ（A6）になります。テーブル・レジ横・トイレの鏡のそばなどに。</p>
+  </section>
+</div>
+<div id="sheet"></div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+const LINE_URL = "https://lin.ee/5yuGMRS";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let theme = "cream";
+try { theme = localStorage.getItem("lineCard_theme") || "cream"; $("gift").value = localStorage.getItem("lineCard_gift") || ""; } catch (e) {}
+function qr() { try { const q = qrcode(0, "M"); q.addData(LINE_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
+const QR = qr();
+function cardHtml() {
+  return `<div class="card ${theme}"><div class="ci">
+    <div class="en">Official LINE</div>
+    <div class="ttl">友だち追加で、<br>もっと気軽に。</div>
+    <div class="qr">${QR}</div>
+    <div class="scan">カメラで読み取って友だち追加</div>
+    <ul><li>ご予約・ご相談がトークでOK</li><li>イベント・キャンペーンのお知らせ</li><li>営業日・臨時休業のお知らせ</li></ul>
+    <div class="gift">${esc($("gift").value.trim())}</div>
+    <div class="shop">Café &amp; Bar Sereness</div>
+  </div></div>`;
+}
+function render() {
+  document.querySelectorAll("#theme button").forEach(b => b.classList.toggle("on", b.dataset.t === theme));
+  $("preview").innerHTML = cardHtml();
+  $("sheet").innerHTML = Array(4).fill('<div class="cell">' + cardHtml() + "</div>").join("");
+  try { localStorage.setItem("lineCard_theme", theme); localStorage.setItem("lineCard_gift", $("gift").value); } catch (e) {}
+}
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => { theme = b.dataset.t; render(); });
+$("gift").oninput = render;
+$("print").onclick = () => window.print();
+render();
+</script>
+</body>
+</html>

@@ -768,7 +768,8 @@ async function makeImages(kind) {
     today: slidesToday, limited: slidesLimited, faq: slidesFaq, point: slidesPoint, season: slidesSeason, event: slidesEvent,
     free: () => slidesFree(false), freeStory: () => slidesFree(true),
     cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard,
-    cp: () => slidesCampaign(false), cpStory: () => slidesCampaign(true) };
+    cp: () => slidesCampaign(false), cpStory: () => slidesCampaign(true),
+    lineCp: () => window.slidesLineCp(), lineEv: () => window.slidesLineEv() };
   const cvs = await (MAKERS[kind] || slidesPrice)();
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
@@ -803,15 +804,16 @@ async function makeImages(kind) {
   box.appendChild(hint);
   if (CAPTIONS[kind]) {
     const wrapEl = document.createElement("div"); wrapEl.className = "capBox";
-    wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:10px">この画像と一緒に投稿する文' + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
+    wrapEl.innerHTML = '<p class="imgGroup" style="margin-top:10px">この画像と一緒に' + (kind.startsWith("line") ? "LINEで送る文（画像のあとにテキストを追加）" : "投稿する文") + (kind === "calStory" ? "（ストーリーズに文字で入れる場合）" : "") + '</p>';
     const ta = document.createElement("textarea"); ta.rows = 7; ta.value = CAPTIONS[kind](); wrapEl.appendChild(ta); if (window.tplCaption) tplCaption(kind, ta, CAPTIONS[kind]);
     const r2 = document.createElement("div"); r2.className = "row";
     const cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "文をコピー";
     cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("コピーしました"), () => { ta.select(); document.execCommand("copy"); toast("コピーしました"); }); };
     const ig = document.createElement("a"); ig.className = "btn"; ig.target = "_blank"; ig.rel = "noopener";
     if (kind === "gbp") { ig.href = "https://www.google.com/search?q=" + encodeURIComponent("Cafe & Bar Sereness 秋田市大町"); ig.textContent = "プロフィールを開く"; }
+    else if (kind.startsWith("line")) { ig.href = "https://manager.line.biz/"; ig.textContent = "LINEの管理画面を開く"; }
     else { ig.href = "https://www.instagram.com/"; ig.textContent = "Instagramを開く"; }
-    const cnt = document.createElement("span"); cnt.className = "count"; const upd = () => cnt.textContent = ta.value.length + " / " + (kind === "gbp" ? "1500" : "2200") + "字"; ta.oninput = upd; upd();
+    const cnt = document.createElement("span"); cnt.className = "count"; const upd = () => cnt.textContent = ta.value.length + " / " + (kind === "gbp" ? "1500" : kind.startsWith("line") ? "500" : "2200") + "字"; ta.oninput = upd; upd();
     r2.appendChild(cp); r2.appendChild(ig); r2.appendChild(cnt); wrapEl.appendChild(r2);
     box.appendChild(wrapEl);
   }
