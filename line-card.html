@@ -83,7 +83,8 @@ const LINE_URL = "https://lin.ee/5yuGMRS";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 let theme = "cream";
-try { theme = localStorage.getItem("lineCard_theme") || "cream"; $("gift").value = localStorage.getItem("lineCard_gift") || ""; } catch (e) {}
+$("gift").value = "友だち追加で初回100円引き";
+try { theme = localStorage.getItem("lineCard_theme") || "cream"; const g = localStorage.getItem("lineCard_gift"); $("gift").value = g === null ? "友だち追加で初回100円引き" : g; } catch (e) {}
 function qr() { try { const q = qrcode(0, "M"); q.addData(LINE_URL); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
 const QR = qr();
 function cardHtml() {
