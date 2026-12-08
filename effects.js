@@ -28,7 +28,7 @@
   var SYN = 29.530588853, NEW0 = Date.UTC(2000, 0, 6, 18, 14) / 864e5;   // 基準の新月（2000/1/6）
   function moonAge(d) { var a = (d.getTime() / 864e5 - NEW0) % SYN; return a < 0 ? a + SYN : a; }
   function moonName(a) {
-    if (a < 1.5 || a >= 28.6) return ["新月", "月のない夜は、灯りの下でゆっくりと"];
+    if (a < 1.5 || a >= 28.6) return ["新月", "月のない夜は、灯りの下でゆっくり"];
     if (a < 4.5) return ["三日月", "細い月の夜に、あたたかい一杯を"];
     if (a < 6.5) return ["夕月", "宵の月を眺めながら、ひと息ついて"];
     if (a < 9) return ["上弦の月", "半分の月の夜、半分だけ夜更かしを"];
