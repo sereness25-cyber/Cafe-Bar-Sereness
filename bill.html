@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --accent:#A68B5B; --line:#EAEAEA; --H:38px; }
+  :root { --accent:#A68B5B; --line:#EAEAEA; --H:34px; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.6; }
   header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
   header a { color:var(--accent); font-size:.85em; text-decoration:none; }
   .wrap { max-width:640px; margin:0 auto; padding:14px 14px 120px; }
-  .panel { background:#fff; border:1px solid var(--line); padding:14px; margin-bottom:12px; border-radius:8px; }
+  .panel { background:#fff; border:1px solid var(--line); padding:10px 12px; margin-bottom:8px; border-radius:10px; }
   h2 { font-size:1em; color:var(--accent); margin:0 0 8px; font-family:"Shippori Mincho",serif; display:flex; justify-content:space-between; align-items:baseline; }
   h2 small { font-family:"Hiragino Sans","Noto Sans JP",sans-serif; font-size:.75em; color:#888; font-weight:normal; }
   input { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; }
@@ -37,40 +37,51 @@
   .sum { display:flex; justify-content:space-between; font-weight:bold; margin:18px 0 6px; font-family:"Shippori Mincho",serif; }
   .empty { text-align:center; color:#999; padding:26px 10px; font-size:.9em; }
   /* 人数 */
-  .ppl { display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center; }
-  .ppl .who { font-size:.9em; } .ppl .who b.m { color:#4b6f9c; } .ppl .who b.f { color:#b45d6d; } .ppl .who small { color:#999; }
+  .ppl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+  .pc { display:flex; justify-content:space-between; align-items:center; gap:4px; border:1px solid #eee; border-radius:8px; padding:3px 3px 3px 8px; }
+  .pc.has { border-color:#d8c8ac; background:#fffbf3; }
+  .pc .w { font-size:.85em; line-height:1.25; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; } .pc .w small { display:block; color:#999; font-size:.8em; }
+  .pc b.m { color:#4b6f9c; } .pc b.f { color:#b45d6d; }
+  .pc .step { flex:none; } .pc .step button { width:28px; height:32px; } .pc .step span { width:22px; }
   .step { display:flex; align-items:center; border:1px solid #ddd; border-radius:8px; overflow:hidden; }
   .step button { width:36px; height:36px; border:0; background:#f4efe7; font-size:1.15em; color:#6b5a48; cursor:pointer; }
   .step span { width:34px; text-align:center; font-weight:bold; }
   /* リール */
   .reels { display:flex; gap:6px; align-items:center; }
   .rw { position:relative; flex:1; min-width:0; }
-  .rw::after { content:""; position:absolute; left:0; right:0; top:calc(var(--H) * 2); height:var(--H); border-top:1px solid #d8c8ac; border-bottom:1px solid #d8c8ac; background:rgba(166,139,91,.08); pointer-events:none; border-radius:4px; }
-  .reel { height:calc(var(--H) * 5); overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent); mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent); overscroll-behavior:contain; }
+  .rw::after { content:""; position:absolute; left:0; right:0; top:var(--H); height:var(--H); border-top:1px solid #d8c8ac; border-bottom:1px solid #d8c8ac; background:rgba(166,139,91,.08); pointer-events:none; border-radius:4px; }
+  .reel { height:calc(var(--H) * 3); overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent); mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent); overscroll-behavior:contain; }
   .reel::-webkit-scrollbar { display:none; }
-  .reel .pad { height:calc(var(--H) * 2); }
+  .reel .pad { height:var(--H); }
   .reel .ri { height:var(--H); line-height:var(--H); text-align:center; scroll-snap-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px; color:#999; cursor:pointer; }
   .reel .ri.on { color:#333; font-weight:bold; }
   .colon { font-weight:bold; font-size:1.2em; }
   .tcol { flex:1; }
   .tcol .lb { display:flex; justify-content:space-between; align-items:center; font-size:.8em; color:#777; margin-bottom:2px; }
   .tgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .stay { text-align:center; font-size:.88em; color:#555; margin-top:8px; background:#faf7f2; border-radius:6px; padding:6px; }
+  .stay { text-align:center; font-size:.85em; color:#555; margin-top:6px; background:#faf7f2; border-radius:6px; padding:4px; }
   .live { color:#2f7d6d; font-size:.75em; }
   /* 注文 */
-  .mreels .rw:first-child { flex:0 0 38%; }
-  .addrow { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .mreels .rw:first-child { flex:0 0 36%; } .mreels .rw:first-child .ri { font-size:.88em; }
+  .addrow { display:flex; gap:8px; align-items:center; margin-top:6px; } .addrow .btn { padding:8px 14px; }
   .addrow .btn { flex:1; }
-  .olist { margin-top:10px; }
-  .oi { display:flex; align-items:center; gap:8px; border-top:1px solid #f0f0f0; padding:6px 0; font-size:.9em; }
-  .oi .n { flex:1; } .oi .n small { color:#999; display:block; font-size:.8em; }
+  .olist { margin-top:6px; } .olist:empty { display:none; }
+  .oi { display:flex; align-items:center; gap:8px; border-top:1px solid #f0f0f0; padding:4px 0; font-size:.88em; }
+  .oi .n { flex:1; } .oi .n small { color:#999; margin-left:4px; font-size:.8em; }
   .oi .y { font-weight:bold; min-width:64px; text-align:right; }
   .oi .step button { width:30px; height:30px; } .oi .step span { width:26px; }
-  .free { display:grid; grid-template-columns:1fr 96px auto; gap:6px; margin-top:8px; }
+  .free { display:grid; grid-template-columns:1fr 90px auto; gap:6px; margin-top:6px; }
   .free input { padding:7px 8px; }
   /* 割引 */
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chips button { font:inherit; font-size:.85em; padding:6px 12px; border-radius:999px; border:1px dashed #c9b28a; background:#fff; color:#8a6d3b; cursor:pointer; }
+  .chips button { font:inherit; font-size:.8em; padding:5px 10px; border-radius:999px; border:1px dashed #c9b28a; background:#fff; color:#8a6d3b; cursor:pointer; }
+  .more { margin-top:6px; font-size:.85em; }
+  .more summary { cursor:pointer; color:var(--accent); list-style:none; } .more summary::-webkit-details-marker { display:none; }
+  .lbl { font-size:.78em; color:#999; margin-right:2px; align-self:center; }
+  .top2 { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .top2 input { padding:7px 10px; }
+  details.panel > summary { cursor:pointer; color:var(--accent); font-size:.88em; }
+  .del { display:block; margin:14px auto 0; font:inherit; font-size:.8em; color:#c0392b; background:none; border:0; text-decoration:underline; cursor:pointer; }
   /* 合計 */
   table { width:100%; border-collapse:collapse; font-size:.86em; }
   td { border-top:1px solid #f0f0f0; padding:6px 4px; } td:last-child { text-align:right; white-space:nowrap; font-weight:bold; }
@@ -120,48 +131,39 @@
 
 <!-- 伝票 -->
 <div class="wrap" id="billView" hidden>
-  <div class="panel" style="display:flex;gap:8px;align-items:center">
+  <div class="top2">
     <button class="mini" id="backBtn">← 一覧</button>
     <input id="bName" placeholder="席・お名前（例：カウンター1）" style="flex:1">
   </div>
 
   <section class="panel">
-    <h2>時間 <small id="extNote"></small></h2>
     <div class="tgrid">
       <div class="tcol"><div class="lb">入店<button class="mini" data-now="in">今</button></div><div class="reels" id="inReel"></div></div>
-      <div class="tcol"><div class="lb">退店 <span class="live" id="outLive"></span><button class="mini" data-now="out">今</button></div><div class="reels" id="outReel"></div></div>
+      <div class="tcol"><div class="lb"><span>退店 <span class="live" id="outLive"></span></span><button class="mini" data-now="out">今</button></div><div class="reels" id="outReel"></div></div>
     </div>
     <div class="stay" id="stay"></div>
   </section>
 
-  <section class="panel">
-    <h2>人数とプラン</h2>
-    <div class="ppl" id="ppl"></div>
-  </section>
+  <section class="panel"><div class="ppl" id="ppl"></div></section>
 
   <section class="panel">
-    <h2>注文 <small>メニューからリールで選ぶ</small></h2>
     <div class="reels mreels"><div class="rw" id="catReel"></div><div class="rw" id="itemReel"></div></div>
     <div class="addrow">
       <div class="step"><button data-q="-1">−</button><span id="qty">1</span><button data-q="1">＋</button></div>
-      <button class="btn" id="addItem">追加</button>
+      <button class="btn" id="addItem">注文に追加</button>
     </div>
-    <div class="free"><input id="frName" placeholder="ほかの品（自由に）"><input id="frYen" inputmode="numeric" placeholder="金額"><button class="mini" id="frAdd">追加</button></div>
     <div class="olist" id="olist"></div>
+    <details class="more"><summary>＋ メニューにない品を入れる</summary><div class="free"><input id="frName" placeholder="品名"><input id="frYen" inputmode="numeric" placeholder="金額"><button class="mini" id="frAdd">追加</button></div></details>
   </section>
 
   <section class="panel">
-    <h2>割引</h2>
     <div class="chips" id="dChips"></div>
-    <div class="free"><input id="dName" placeholder="割引の名前（任意）"><input id="dVal" inputmode="numeric" placeholder="例 200 / 10%"><button class="mini" id="dAdd">追加</button></div>
     <div class="olist" id="dlist"></div>
+    <details class="more"><summary>＋ ほかの割引（円・％）</summary><div class="free"><input id="dName" placeholder="名前（任意）"><input id="dVal" inputmode="numeric" placeholder="200 / 10%"><button class="mini" id="dAdd">追加</button></div></details>
   </section>
 
-  <section class="panel">
-    <h2>お会計</h2>
-    <table id="tbl"></table>
-  </section>
-  <button class="btn red" id="delBill" style="width:100%">この伝票を消す</button>
+  <details class="panel" id="tblBox"><summary>お会計の内訳を見る</summary><table id="tbl"></table></details>
+  <button class="del" id="delBill">この伝票を消す</button>
 </div>
 <div class="foot" id="foot" hidden><div class="in"><div class="yen" id="fYen"></div><button class="btn" id="payBtn">会計済みにする</button></div></div>
 <div id="toast"></div>
@@ -171,7 +173,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const yen = n => Math.round(n).toLocaleString("ja-JP") + "円";
-const H = 38, KEY = "billNote_v1", SKEY = "billNote_price";
+const H = 34, KEY = "billNote_v1", SKEY = "billNote_price";
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2000); }
 
 /* ---------- 料金 ---------- */
@@ -343,21 +345,27 @@ document.querySelectorAll("[data-now]").forEach(b => b.onclick = () => {
   save(); draw();
 });
 
-$("ppl").innerHTML = PLANS.map(p => '<div class="who"><b class="' + p.sex + '">' + (p.sex === "m" ? "男性" : "女性") + "</b> " + p.nm + " <small>" + p.sub + '</small></div><div class="step"><button data-p="' + p.k + ':-1">−</button><span id="n_' + p.k + '">0</span><button data-p="' + p.k + ':1">＋</button></div>').join("");
+const SHORT = { mBar: ["Bar", "90分"], mCafe: ["Cafe", "ソフト90分"], mOne: ["1杯", "1ドリンク30分"], fBar: ["Bar", "時間無制限"], fCafe: ["Cafe", "時間無制限"] };
+$("ppl").innerHTML = PLANS.map(p => '<div class="pc" id="pc_' + p.k + '" title="' + p.sub + '"><span class="w"><b class="' + p.sex + '">' + (p.sex === "m" ? "男" : "女") + "</b> " + SHORT[p.k][0] + "<small>" + SHORT[p.k][1] + '</small></span><div class="step"><button data-p="' + p.k + ':-1">−</button><span id="n_' + p.k + '">0</span><button data-p="' + p.k + ':1">＋</button></div></div>').join("");
 $("ppl").onclick = e => { const b = e.target.closest("[data-p]"); if (!b || !cur) return; const [k, d] = b.dataset.p.split(":"); cur.ppl[k] = Math.max(0, (+cur.ppl[k] || 0) + +d); save(); draw(); };
 
 // メニュー（ホームページと同じデータ）
+// 左のリールはメニューの「ジャンル」（管理画面の分け方と同じ）。メニューを追加・変更すると自動で反映
+const GENRE = [["premium", "単品ドリンク"], ["cafe", "Cafe Planのドリンク"], ["food", "フード"], ["sweets", "スイーツ"], ["nightcafe", "夜カフェ"], ["other", "その他"]];
 let MENU = [], CATS = [];
 const EXTRA = [{ category: "その他", name: "レトロゲーム（30分）", price: 100 }];
 const catR = makeReel($("catReel"), () => fillItems(0));
 const itemR = makeReel($("itemReel"));
 function setMenu(data) {
-  const list = (data && data.menu || []).map(i => ({ category: i.category, name: String(i.name || "").replace(/^★/, ""), price: parseInt(String(i.price || "").replace(/[^\d]/g, ""), 10) }))
-    .filter(i => i.name && i.price > 0 && !/飲み放題/.test(i.category));
-  MENU = list.concat(EXTRA); CATS = [...new Set(MENU.map(i => i.category))];
-  catR.items(CATS.map(esc), catR.get()); fillItems(itemR.get());
+  const g = m => GENRE.some(x => x[0] === m) ? m : "other";
+  const list = (data && data.menu || []).map(i => ({ genre: g(i.timeMode), category: i.category, name: String(i.name || "").replace(/^★/, ""), price: parseInt(String(i.price || "").replace(/[^\d]/g, ""), 10) }))
+    .filter(i => i.name && i.price > 0 && i.timeMode !== "drink" && !/飲み放題/.test(i.category));
+  MENU = list.concat(EXTRA.map(e => ({ ...e, genre: "other" })));
+  CATS = GENRE.filter(x => MENU.some(i => i.genre === x[0]));
+  catR.items(CATS.map(x => esc(x[1])), catR.get()); fillItems(itemR.get());
 }
-function fillItems(idx) { const its = MENU.filter(i => i.category === CATS[catR.get()]); itemR.items(its.map(i => esc(i.name) + " " + i.price + "円"), idx); }
+const inCat = () => { const c = CATS[catR.get()]; return c ? MENU.filter(i => i.genre === c[0]) : []; };
+function fillItems(idx) { const its = inCat(); itemR.items(its.map(i => esc(i.name) + " " + i.price + "円"), idx); }
 let qty = 1;
 document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { qty = Math.max(1, Math.min(20, qty + +b.dataset.q)); $("qty").textContent = qty; });
 function addItem(name, price, q) {
@@ -365,7 +373,7 @@ function addItem(name, price, q) {
   if (ex) ex.qty += q; else cur.items.push({ name, price, qty: q });
   save(); draw(); toast(name + " ×" + q + " を追加");
 }
-$("addItem").onclick = () => { if (!cur) return; const it = MENU.filter(i => i.category === CATS[catR.get()])[itemR.get()]; if (!it) return; addItem(it.name, it.price, qty); qty = 1; $("qty").textContent = 1; };
+$("addItem").onclick = () => { if (!cur) return; const it = inCat()[itemR.get()]; if (!it) return; addItem(it.name, it.price, qty); qty = 1; $("qty").textContent = 1; };
 $("frAdd").onclick = () => { const y = parseInt($("frYen").value.replace(/[^\d]/g, ""), 10); if (!y) return alert("金額を入れてください"); addItem($("frName").value.trim() || "その他", y, 1); $("frName").value = $("frYen").value = ""; };
 $("olist").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const [i, d] = b.dataset.o.split(":").map(Number); const it = cur.items[i]; it.qty += d; if (it.qty <= 0) cur.items.splice(i, 1); save(); draw(); };
 
@@ -385,14 +393,12 @@ $("bName").oninput = () => { if (cur) { cur.name = $("bName").value; save(); } }
 function draw() {
   if (!cur) return;
   const c = calc(cur);
-  PLANS.forEach(p => $("n_" + p.k).textContent = +cur.ppl[p.k] || 0);
+  PLANS.forEach(p => { $("n_" + p.k).textContent = +cur.ppl[p.k] || 0; $("pc_" + p.k).classList.toggle("has", !!+cur.ppl[p.k]); });
   if (!cur.outFixed) outR.set(c.outS);
-  $("outLive").textContent = cur.outFixed ? "" : "いまの時間";
+  $("outLive").textContent = cur.outFixed ? "" : "（いま）";
   const h = Math.floor(c.stay / 60), m = c.stay % 60;
-  $("stay").innerHTML = "いた時間 <b>" + (h ? h + "時間" : "") + m + "分</b>" + (c.maxExt ? "　飲み放題の延長 <b>" + c.maxExt + "回</b>" : "");
-  const male = PLANS.filter(p => p.base && cur.ppl[p.k]);
-  $("extNote").textContent = male.length ? "男性の延長は自動で入ります" : "";
-  $("olist").innerHTML = cur.items.map((it, i) => '<div class="oi"><span class="n">' + esc(it.name) + "<small>" + yen(it.price) + '</small></span><div class="step"><button data-o="' + i + ':-1">−</button><span>' + it.qty + '</span><button data-o="' + i + ':1">＋</button></div><span class="y">' + yen(it.price * it.qty) + "</span></div>").join("");
+  $("stay").innerHTML = "滞在 <b>" + (h ? h + "時間" : "") + m + "分</b>" + (c.maxExt ? "・男性の延長 <b>" + c.maxExt + "回</b>" : "");
+  $("olist").innerHTML = cur.items.map((it, i) => '<div class="oi"><span class="n">' + esc(it.name) + "<small>" + it.price + '円</small></span><div class="step"><button data-o="' + i + ':-1">−</button><span>' + it.qty + '</span><button data-o="' + i + ':1">＋</button></div><span class="y">' + yen(it.price * it.qty) + "</span></div>").join("");
   $("dlist").innerHTML = cur.disc.map((d, i) => '<div class="oi"><span class="n">' + esc(d.name || (d.pct ? d.pct + "%引き" : "値引き")) + '</span><span class="y" style="color:#c0392b">' + (d.pct ? d.pct + "%" : "−" + yen(d.yen)) + '</span><button class="mini" data-x="' + i + '">×</button></div>').join("");
   $("tbl").innerHTML = (c.rows.length ? c.rows.map(r => "<tr><td>" + esc(r.l) + "<br><small>" + esc(r.s) + "</small></td><td>" + yen(r.y) + "</td></tr>").join("") : '<tr><td colspan="2" style="color:#999">人数か注文を入れてください</td></tr>') +
     (c.disc.length ? "<tr><td>小計</td><td>" + yen(c.sub) + "</td></tr>" + c.disc.map(d => '<tr class="disc"><td>' + esc(d.l) + "</td><td>−" + yen(d.y) + "</td></tr>").join("") : "");
