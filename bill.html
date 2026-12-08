@@ -96,7 +96,10 @@
   .set .g { display:grid; grid-template-columns:1fr 110px; gap:6px 10px; align-items:center; margin-top:8px; }
   .set input { padding:6px 8px; text-align:right; }
   .sync { font-size:.8em; color:#2f7d6d; margin:-2px 0 8px; }
-  .sync.wait { color:#b9770e; cursor:pointer; }
+  .sync.wait { color:#b9770e; cursor:pointer; text-decoration:underline; }
+  .lpbox { background:#fff8ea; border:1px solid #ecd9b0; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.82em; color:#6b5a48; }
+  .lpbox p { margin:0 0 6px; } .lpbox small { color:#c0392b; }
+  .lpbox input { padding:7px 9px; } .lpbox .btn { padding:7px 14px; }
   .a2h { display:flex; gap:8px; align-items:flex-start; background:#fff8ea; border:1px solid #ecd9b0; border-radius:8px; padding:9px 10px; margin-bottom:10px; font-size:.85em; color:#6b5a48; }
   .a2h span { flex:1; } .a2h small { display:block; color:#998466; }
   .a2h button { border:0; background:none; font-size:1.2em; color:#998466; cursor:pointer; }
@@ -120,6 +123,11 @@
   <div id="openList"></div>
   <div class="sum"><span>今日のお会計</span><span id="doneSum"></span></div>
   <div class="sync" id="sync"></div>
+  <div class="lpbox" id="lpbox" hidden>
+    <p>ホーム画面のアプリは、Safariや帳簿のアプリと保存場所が別なので、このアプリでも一度だけ帳簿の合言葉を入れてください。</p>
+    <div style="display:flex;gap:6px"><input type="password" id="lpIn" autocomplete="current-password" placeholder="帳簿の合言葉"><button class="btn" id="lpGo" style="white-space:nowrap">送る</button></div>
+    <small id="lpMsg"></small>
+  </div>
   <div id="doneList" class="done"></div>
   <details class="set panel" style="margin-top:20px">
     <summary>料金の設定</summary>
@@ -277,7 +285,7 @@ async function flushLedger() {
 function syncState() {
   const el = $("sync"); if (!el) return;
   const mine = loadQ().filter(p => (p.type === "ledger_save" && /^🧾/.test(p.record.note || "")) || p.type === "ledger_delete").length;
-  if (!lpass()) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿をこのスマホで一度ひらくと、売上に自動で入るようになります"; }
+  if (!lpass()) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿にまだ送れていません（" + (mine ? mine + "件・" : "") + "ここを押して合言葉を入れる）"; }
   else if (mine) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿に未送信 " + mine + "件（タップで再送）"; }
   else { el.className = "sync"; el.textContent = st.done.length ? "✓ 会計は帳簿の売上に入っています" : ""; }
 }
@@ -305,8 +313,22 @@ function unLedger(b) {
   if (!had) nq.push({ type: "ledger_delete", id });
   saveQ(nq); delete b.ledgerId; flushLedger();
 }
-$("sync").onclick = () => flushLedger();
+$("sync").onclick = () => { if (!lpass()) { $("lpbox").hidden = false; $("lpIn").focus(); } else flushLedger(); };
+// 合言葉を確かめてから、このアプリに保存して送る（合言葉は画面に出さない）
+$("lpGo").onclick = async () => {
+  const v = $("lpIn").value.trim(); if (!v) return;
+  $("lpMsg").textContent = "確かめています…"; $("lpMsg").style.color = "#998466";
+  try {
+    const d = await (await fetch(LEDGER_GAS + "?pass=" + encodeURIComponent(v))).json();
+    if (d && d.status === "error") { $("lpMsg").style.color = ""; $("lpMsg").textContent = /合言葉/.test(d.message || "") ? "合言葉が違います" : "うまくいきませんでした"; return; }
+  } catch (e) { $("lpMsg").style.color = ""; $("lpMsg").textContent = "つながりませんでした。電波の良い所でもう一度"; return; }
+  try { localStorage.setItem(LPASS_KEY, v); } catch (e) {}
+  $("lpIn").value = ""; $("lpbox").hidden = true; $("lpMsg").textContent = "";
+  await flushLedger(); toast("帳簿に送りました");
+};
 addEventListener("online", () => flushLedger());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) flushLedger(); });
+setInterval(() => { if (loadQ().length) flushLedger(); }, 60000);
 
 /* ---------- 一覧 ---------- */
 function card(b, done) {
