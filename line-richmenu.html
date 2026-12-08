@@ -31,6 +31,20 @@
   .copy { font:inherit; font-size:.8em; padding:3px 10px; border-radius:999px; border:1px solid var(--accent-color); background:#fff; color:var(--accent-color); cursor:pointer; white-space:nowrap; }
   ol { padding-left:1.3em; margin:0; } ol li { margin-bottom:6px; }
   .hint { font-size:.8em; color:#888; }
+  .acc { padding:0; }
+  .acc > summary { list-style:none; cursor:pointer; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; -webkit-tap-highlight-color:transparent; }
+  .acc > summary::-webkit-details-marker, .sub > summary::-webkit-details-marker { display:none; }
+  .acc > summary h2 { margin:0; }
+  .acc > summary::after { content:"＋"; color:var(--accent-color); font-size:1.2em; }
+  .acc[open] > summary::after { content:"－"; }
+  .acc[open] { padding:0 20px 20px; } .acc[open] > summary { padding:16px 0; }
+  .sub { border-top:1px solid #eee; } .sub:last-of-type { border-bottom:1px solid #eee; }
+  .sub > summary { list-style:none; cursor:pointer; padding:12px 2px; font-weight:bold; font-family:"Shippori Mincho",serif; display:flex; justify-content:space-between; }
+  .sub > summary::after { content:"▼"; font-size:.7em; color:var(--accent-color); }
+  .sub[open] > summary::after { content:"▲"; }
+  .sub[open] { padding-bottom:12px; }
+  [data-pane][hidden] { display:none !important; }
+  .panel { margin-bottom:12px; }
   h3 { font-size:.95em; margin:18px 0 6px; font-family:"Shippori Mincho",serif; }
   .msgbox { position:relative; }
   .msg { white-space:pre-wrap; word-break:break-all; font:inherit; font-size:.88em; line-height:1.65; background:#F7F3EC; border:1px solid #EADFCF; border-radius:8px; padding:12px 14px 44px; margin:0; }
@@ -42,8 +56,8 @@
 <body>
 <header><div>LINEの設定</div><a href="admin.html">管理画面へ</a></header>
 <div class="wrap">
-  <section class="panel">
-    <h2>① 画像を保存する</h2>
+  <section class="panel" data-pane="img">
+    <h2>画像を保存する</h2>
     <div class="seg" id="style">
       <button type="button" data-s="dark" class="on">こげ茶（夜）</button>
       <button type="button" data-s="cream">クリーム（明るめ）</button>
@@ -55,25 +69,22 @@
     <p class="hint">大きさは 2500×1686（LINEの「大」サイズ・6つに分ける形）。容量は1MB以下のJPEGで保存します。</p>
   </section>
 
-  <section class="panel">
-    <h2>② LINEに登録する</h2>
+  <details class="panel acc" data-pane="img"><summary><h2>LINEに登録する手順</h2></summary>
     <ol>
       <li>LINE公式アカウントの管理画面（LINE Official Account Manager）を開く</li>
       <li>「リッチメニュー」→「作成」</li>
       <li>テンプレートは <b>「大」の6つに分かれた形</b> を選ぶ</li>
-      <li>「背景画像をアップロード」で、①で保存した画像を選ぶ</li>
-      <li>A〜F のアクションを「リンク」にして、下のURLを貼る（「コピー」で写せます）</li>
+      <li>「背景画像をアップロード」で、保存した画像を選ぶ</li>
+      <li>A〜F のアクションを「リンク」にして、「ボタンとリンク先」のURLを貼る（「コピー」で写せます）</li>
       <li>メニューバーのテキストは「メニュー」、表示期間を決めて「保存」</li>
     </ol>
-  </section>
+  </details>
 
-  <section class="panel">
-    <h2>③ ボタンとリンク先</h2>
+  <details class="panel acc" data-pane="img"><summary><h2>ボタンとリンク先（URL）</h2></summary>
     <table><thead><tr><th></th><th>ボタン</th><th>リンク先（URL）</th><th></th></tr></thead><tbody id="links"></tbody></table>
-  </section>
+  </details>
 
-  <section class="panel">
-    <h2>④ あいさつメッセージ</h2>
+  <details class="panel acc" data-pane="text"><summary><h2>あいさつメッセージ</h2></summary>
     <p class="hint" style="margin-top:0">場所：「ホーム」→「あいさつメッセージ」。友だち追加された直後に自動で届きます。</p>
     <div class="msgbox"><pre class="msg">友だち追加ありがとうございます🌙
 秋田・川反の夜カフェ
@@ -96,18 +107,17 @@ Café &amp; Bar Sereness（セレネス）です。
 
 📍秋田市大町5-2-7 SCビル2F
 🕖19:00〜（金・土・祝前日は3:00まで）</pre><button type="button" class="copy cp">文をコピー</button></div>
-    <p class="hint">⑥のクーポンを作ったら、吹き出しを1つ追加して「クーポン」を選び、付けておきます。</p>
-  </section>
+    <p class="hint">下のクーポンを作ったら、吹き出しを1つ追加して「クーポン」を選び、付けておきます。</p>
+  </details>
 
-  <section class="panel">
-    <h2>⑤ 自動応答（キーワード応答）</h2>
+  <details class="panel acc" data-pane="text"><summary><h2>自動応答（キーワード応答）</h2></summary>
     <ol>
       <li>「設定」→「応答設定」で「応答メッセージ」をオン（チャットもオンのままでOK）</li>
       <li>「ホーム」→「応答メッセージ」→「作成」</li>
       <li>キーワードを1つずつ登録して、下の文を貼る</li>
     </ol>
     <p class="hint">送られた言葉がキーワードと<b>ぴったり同じとき</b>だけ返事します。キーワードのボタンを押すと、その言葉がコピーされます。</p>
-    <h3>① 料金</h3>
+    <details class="sub"><summary>① 料金</summary>
     <p class="kw">キーワード：<button type="button" class="copy cpk">料金</button> <button type="button" class="copy cpk">値段</button> <button type="button" class="copy cpk">いくら</button> <button type="button" class="copy cpk">料金プラン</button></p>
     <div class="msgbox"><pre class="msg">【料金プラン】
 ◆Cafe Plan
@@ -125,7 +135,8 @@ Café &amp; Bar Sereness（セレネス）です。
 
 詳しくはこちら
 https://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu.html</pre><button type="button" class="copy cp">文をコピー</button></div>
-    <h3>② 営業時間</h3>
+    </details>
+    <details class="sub"><summary>② 営業時間</summary>
     <p class="kw">キーワード：<button type="button" class="copy cpk">営業時間</button> <button type="button" class="copy cpk">営業日</button> <button type="button" class="copy cpk">何時から</button> <button type="button" class="copy cpk">今日やってる？</button></p>
     <div class="msgbox"><pre class="msg">【営業時間】
 月・火・木・日　19:00〜1:00
@@ -134,7 +145,8 @@ https://sereness25-cyber.github.io/Cafe-Bar-Sereness/menu.html</pre><button type
 
 臨時休業やイベント日はカレンダーをご確認ください。
 https://sereness25-cyber.github.io/Cafe-Bar-Sereness/#calendar</pre><button type="button" class="copy cp">文をコピー</button></div>
-    <h3>③ 場所</h3>
+    </details>
+    <details class="sub"><summary>③ 場所</summary>
     <p class="kw">キーワード：<button type="button" class="copy cpk">場所</button> <button type="button" class="copy cpk">アクセス</button> <button type="button" class="copy cpk">どこ</button> <button type="button" class="copy cpk">住所</button></p>
     <div class="msgbox"><pre class="msg">【アクセス】
 秋田市大町5-2-7 SCビル2F（川反）
@@ -143,7 +155,8 @@ https://sereness25-cyber.github.io/Cafe-Bar-Sereness/#calendar</pre><button type
 https://sereness25-cyber.github.io/Cafe-Bar-Sereness/#access
 
 迷ったらお電話ください📞070-1147-9049</pre><button type="button" class="copy cp">文をコピー</button></div>
-    <h3>④ 予約</h3>
+    </details>
+    <details class="sub"><summary>④ 予約</summary>
     <p class="kw">キーワード：<button type="button" class="copy cpk">予約</button> <button type="button" class="copy cpk">予約したい</button> <button type="button" class="copy cpk">貸切</button></p>
     <div class="msgbox"><pre class="msg">ご予約ありがとうございます🌙
 こちらのページから受け付けています。
@@ -151,10 +164,10 @@ https://sereness25-cyber.github.io/Cafe-Bar-Sereness/reserve.html
 
 このトークに
 「日にち・時間・人数・お名前」を送っていただいてもOKです。</pre><button type="button" class="copy cp">文をコピー</button></div>
-  </section>
+    </details>
+  </details>
 
-  <section class="panel">
-    <h2>⑥ 友だち限定クーポン（初回100円引き）</h2>
+  <details class="panel acc" data-pane="text"><summary><h2>友だち限定クーポン（初回100円引き）</h2></summary>
     <p class="hint" style="margin-top:0">場所：「ホーム」→「クーポン」→「作成」</p>
     <table><tbody>
       <tr><th>クーポン名</th><td>友だち限定｜初回100円引き <button type="button" class="copy" data-u="友だち限定｜初回100円引き">コピー</button></td></tr>
@@ -170,7 +183,7 @@ https://sereness25-cyber.github.io/Cafe-Bar-Sereness/reserve.html
 ※おひとり様1回限り
 ※他のクーポンとの併用はできません</pre><button type="button" class="copy cp">文をコピー</button></div>
     <p class="hint">お会計のとき：お客さんに画面の「使用する」を押してもらえば使用済みになります。</p>
-  </section>
+  </details>
 </div>
 <div id="toast"></div>
 <script>
@@ -250,8 +263,11 @@ $("save").onclick = async () => {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er && er.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
 };
+function pane() { const t = location.hash === "#text" ? "text" : "img"; document.querySelectorAll("[data-pane]").forEach(el => el.hidden = el.dataset.pane !== t); }
+pane(); addEventListener("hashchange", () => { pane(); scrollTo(0, 0); });
 draw();
 Promise.all([document.fonts.load('700 120px "Shippori Mincho"', "ご予約メニュー料金"), document.fonts.load('italic 500 58px "Playfair Display"', "Menu")]).then(draw, draw);
 </script>
+<script src="tool-tabs.js?v=1" data-group="line"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261208-line">
+<meta name="tool-version" content="20261208-compact">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -111,7 +111,12 @@
   .themes button { padding:8px 4px; font-size:12.5px; line-height:1.35; border-radius:8px; }
   .themes small { font-size:10.5px; }
   .imgGroup { margin:8px 0 4px; font-size:11.5px; }
-  .freeBox summary { cursor:pointer; }
+  .kgrp { border:1px solid var(--line, #eadfcf); border-radius:12px; background:#fff; margin:0 0 6px; }
+  .kgrp > summary { list-style:none; cursor:pointer; margin:0 !important; padding:11px 14px; display:flex; justify-content:space-between; align-items:center; font-size:13px; color:inherit; -webkit-tap-highlight-color:transparent; }
+  .kgrp > summary::-webkit-details-marker { display:none; }
+  .kgrp > summary::after { content:"＋"; color:#A68B5B; font-weight:700; }
+  .kgrp[open] > summary::after { content:"－"; }
+  .kgrp[open] { padding:0 10px 10px; } .kgrp[open] > summary { padding:11px 4px; }
   .imgGrid { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:6px; margin-top:8px; }
   .capBox textarea { min-height:0; }
   .photoRow { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
@@ -432,16 +437,22 @@
     <div class="photoPick"><label class="hint" for="photoSel" style="margin:0">背景の写真</label><select id="photoSel"></select></div>
     <details class="sozaiBox"><summary class="imgGroup">📷 素材写真（<span id="sozaiCount">7</span>枚）を見る・保存する・追加する</summary><div class="imgGrid" id="sozaiGrid"></div></details>
     <div id="imgKinds">
-      <p class="imgGroup">Instagram ハイライトのカバー</p>
+      <details class="kgrp" data-g="news"><summary class="imgGroup">お知らせ・営業日</summary>
       <div class="themes">
-        <button type="button" data-kind="hlDark">カバー（ココア）<small>10種類</small></button>
-        <button type="button" data-kind="hlLight">カバー（クリーム）<small>10種類</small></button>
+        <button type="button" data-kind="today">今夜の営業<small>ストーリーズ</small></button>
+        <button type="button" data-kind="post">営業日<small>投稿</small></button>
+        <button type="button" data-kind="story">営業日<small>ストーリーズ</small></button>
+        <button type="button" data-kind="event">イベント<small>カレンダーから</small></button>
       </div>
-      <p class="imgGroup">Google の投稿用</p>
+      </details>
+      <details class="kgrp" data-g="cal"><summary class="imgGroup">営業日（月の表）</summary>
       <div class="themes">
-        <button type="button" data-kind="gbp">Google用（横長）<small>今の話題の題名で</small></button>
+        <button type="button" data-kind="cal">今月<small>投稿</small></button>
+        <button type="button" data-kind="calNext">来月<small>投稿</small></button>
+        <button type="button" data-kind="calStory">今月<small>ストーリーズ</small></button>
       </div>
-      <p class="imgGroup">料金・メニュー</p>
+      </details>
+      <details class="kgrp" data-g="price"><summary class="imgGroup">料金・メニュー</summary>
       <div class="themes">
         <button type="button" data-kind="price">料金まとめ<small>5枚・投稿</small></button>
         <button type="button" data-kind="point">料金ワンポイント<small>女性向け・男性向け</small></button>
@@ -449,40 +460,40 @@
         <button type="button" data-kind="limited">限定メニュー<small>投稿＋ストーリーズ</small></button>
         <button type="button" data-kind="board">メニュー表<small>全ジャンル・黒板風</small></button>
       </div>
-      <p class="imgGroup">キャンペーン</p>
+      </details>
+      <details class="kgrp" data-g="cp"><summary class="imgGroup">キャンペーン</summary>
       <select id="cpSel" style="margin-bottom:6px"></select>
       <div class="themes">
         <button type="button" data-kind="cp">キャンペーン<small>投稿</small></button>
         <button type="button" data-kind="cpStory">キャンペーン<small>ストーリーズ</small></button>
       </div>
       <p class="hint" id="cpHint" style="margin-top:4px"></p>
-
-      <p class="imgGroup">LINE 配信用（正方形）</p>
+      </details>
+      <details class="kgrp" data-g="line"><summary class="imgGroup">LINE 配信用（正方形）</summary>
       <div class="themes">
-        <button type="button" data-kind="lineCp">キャンペーン<small>上で選んだもの</small></button>
+        <button type="button" data-kind="lineCp">キャンペーン<small>「キャンペーン」で選んだもの</small></button>
         <button type="button" data-kind="lineEv">イベント<small>カレンダーから</small></button>
       </div>
       <p class="hint" style="margin-top:4px">LINE公式アカウントの「メッセージ配信」で、画像1枚＋テキストで送れます。</p>
-
-      <p class="imgGroup">お知らせ</p>
-      <div class="themes">
-        <button type="button" data-kind="today">今夜の営業<small>ストーリーズ</small></button>
-        <button type="button" data-kind="post">営業日<small>投稿</small></button>
-        <button type="button" data-kind="story">営業日<small>ストーリーズ</small></button>
-        <button type="button" data-kind="event">イベント<small>カレンダーから</small></button>
-      </div>
-      <p class="imgGroup">営業日（月の表）</p>
-      <div class="themes">
-        <button type="button" data-kind="cal">今月<small>投稿</small></button>
-        <button type="button" data-kind="calNext">来月<small>投稿</small></button>
-        <button type="button" data-kind="calStory">今月<small>ストーリーズ</small></button>
-      </div>
-      <p class="imgGroup">はじめての方へ・季節</p>
+      </details>
+      <details class="kgrp" data-g="faq"><summary class="imgGroup">はじめての方へ・季節</summary>
       <div class="themes">
         <button type="button" data-kind="faq">よくある質問<small>3枚・投稿</small></button>
         <button type="button" data-kind="season">季節のごあいさつ<small>今月の文で</small></button>
       </div>
-      <details class="freeBox"><summary class="imgGroup">自由に作る（題名と文を入れて）</summary>
+      </details>
+      <details class="kgrp" data-g="hl"><summary class="imgGroup">Instagram ハイライトのカバー</summary>
+      <div class="themes">
+        <button type="button" data-kind="hlDark">カバー（ココア）<small>10種類</small></button>
+        <button type="button" data-kind="hlLight">カバー（クリーム）<small>10種類</small></button>
+      </div>
+      </details>
+      <details class="kgrp" data-g="gbp"><summary class="imgGroup">Google の投稿用</summary>
+      <div class="themes">
+        <button type="button" data-kind="gbp">Google用（横長）<small>今の話題の題名で</small></button>
+      </div>
+      </details>
+      <details class="kgrp" data-g="free"><summary class="imgGroup">自由に作る（題名と文を入れて）</summary>
       <input type="text" id="imgFreeTitle" placeholder="題名（例：新メニューのお知らせ）">
       <textarea id="imgFreeBody" rows="3" placeholder="伝えたいこと（例：いちごのフルーツサンドが登場しました！）" style="margin-top:6px"></textarea>
       <div class="themes" style="margin-top:6px">
@@ -979,6 +990,22 @@ document.querySelectorAll("#igSeg button").forEach(b => b.addEventListener("clic
 <script src="post-tool-qreel.js?v=20261207"></script>
 <script src="post-tool-campaign.js?v=20261208d"></script>
 <script src="post-tool-line.js?v=20261208"></script>
+<script>
+// 画像の種類：グループを折りたたむ（ひとつ開くと、ほかは閉じる。最後に開いたものを覚える）
+(function () {
+  const gs = [...document.querySelectorAll("#imgKinds .kgrp")];
+  let last = "news"; try { last = localStorage.getItem("postTool_imgGroup") || "news"; } catch (e) {}
+  (gs.find(g => g.dataset.g === last) || gs[0]).open = true;
+  gs.forEach(g => g.addEventListener("toggle", () => {
+    if (!g.open) return;
+    gs.forEach(x => { if (x !== g) x.open = false; });
+    try { localStorage.setItem("postTool_imgGroup", g.dataset.g); } catch (e) {}
+  }));
+  // 話題に合わせて選ばれた画像のグループを開く
+  new MutationObserver(() => { const on = document.querySelector("#imgKinds button.on"); const g = on && on.closest(".kgrp"); if (g && !g.open) g.open = true; })
+    .observe(document.getElementById("imgKinds"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+})();
+</script>
 <script>
 document.getElementById("gbpMakeImg").addEventListener("click", () => {
   document.querySelector('#tabs button[data-tab="img"]').click();
