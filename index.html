@@ -277,6 +277,12 @@
         .nav-panel a:active, .nav-panel a:hover { background:rgba(201,164,104,.12); }
         .nav-panel a.nav-sub { color:#E0B87A; font-size:0.9em; }
         html { scroll-padding-top:80px; scroll-behavior:smooth; }
+        /* ===== 見出し：英語は小さな筆記体のラベル、日本語を明朝で大きく（忘年会ページと同じ形） ===== */
+        h2.elegant-font { font-size: 15px !important; font-style: italic; letter-spacing: .08em !important; line-height: 1.4; }
+        h2.elegant-font .normal-amp { font-style: normal; }
+        h2.elegant-font .ja { font-family: "Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN",serif; font-style: normal; font-weight: 600; font-size: 23px; letter-spacing: .12em; margin-top: 4px; opacity: 1; color: var(--text-main); }
+        .enjoy-wrapper h2.elegant-font .ja, .access h2.elegant-font .ja { color: #FFF6E8; }
+        @media (max-width: 600px) { h2.elegant-font .ja { font-size: 21px; } }
 </style>
     <script src="article-popup.js?v=20261130b"></script>
     <script>
