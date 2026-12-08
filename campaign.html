@@ -19,29 +19,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
 <script>
-/* ===== キャンペーンの中身（ここを書きかえる） =====
-   ・start / end … 期間（"2026-12-01" の形）。end を過ぎると自動で消える。end を空にすると「いつでも」
-   ・start より前は「まもなく開始」として表示される
-   ・img … 写真（img/ フォルダの中）。link … ボタンの行き先。btn … ボタンの文字
-   ・tag … 左上の小さな札（例：期間限定、女性限定、はじめての方）
-   ・sample: true … 下書き用の例。公開前に本物に書きかえるか、消す */
-var CAMPAIGNS = [
-  { title: "忘年会・二次会 受付中", tag: "期間限定", start: "2026-12-01", end: "2026-12-30",
-    img: "img/xmas/table.webp",
-    text: "飲む人も、飲まない人も、同じテーブルで。女性は時間無制限の飲み放題1,100円、カラオケ・ボードゲームは無料です。",
-    points: ["女性 飲み放題 1,100円（時間無制限）", "男性 飲み放題 2,650円（90分）", "金・土・祝前日は深夜3時まで"],
-    btn: "くわしく見る", link: "party.html" },
-  { title: "【例】お誕生日月の方に、ドリンク1杯サービス", tag: "お誕生日", start: "", end: "",
-    img: "img/sozai/drinks-strawberry-lemon.webp", sample: true,
-    text: "ここにキャンペーンの説明が入ります。条件や特典を、短くわかりやすく書きます。",
-    points: ["条件：〇〇〇〇", "特典：〇〇〇〇"],
-    btn: "予約する", link: "reserve.html" },
-  { title: "【例】平日限定　〇〇キャンペーン", tag: "平日限定", start: "2027-01-05", end: "2027-01-31",
-    img: "img/sozai/play-boardgame.webp", sample: true,
-    text: "ここにキャンペーンの説明が入ります。期間が来ると自動で「開催中」になり、終わると自動で消えます。",
-    points: ["期間：1/5〜1/31の平日", "特典：〇〇〇〇"],
-    btn: "予約する", link: "reserve.html" }
-];
 document.documentElement.classList.add("js");
 </script>
 <style>
@@ -74,12 +51,12 @@ document.documentElement.classList.add("js");
   .cp { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:0 10px 28px rgba(90,60,30,.08); }
   .cp .ph { position:relative; aspect-ratio:16/9; background:#e9dccb; }
   .cp .ph img { width:100%; height:100%; object-fit:cover; }
+  .cp .noimg { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#3A241B,#5A3A2A); color:rgba(227,198,142,.55); font-family:var(--en); font-style:italic; font-size:26px; letter-spacing:.08em; }
   .cp .ph::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,rgba(26,12,8,.55),transparent 55%); }
   .tag { position:absolute; z-index:1; top:12px; left:12px; background:rgba(255,250,243,.95); color:var(--red); font-size:12px; font-weight:800; padding:3px 11px; border-radius:999px; letter-spacing:.04em; }
   .state { position:absolute; z-index:1; right:12px; bottom:12px; font-size:12px; font-weight:700; color:#fff; padding:3px 10px; border-radius:999px; background:rgba(158,42,47,.92); }
   .state.soon { background:rgba(74,108,147,.92); }
   .state.always { background:rgba(62,42,32,.85); }
-  .sample { position:absolute; z-index:1; top:12px; right:12px; background:#F2C94C; color:#3E2A20; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:6px; }
   .cp .bd { padding:16px 18px 18px; }
   .cp .period { font-size:12.5px; color:var(--gold); font-weight:700; letter-spacing:.02em; }
   .cp h2 { font-family:var(--serif); font-weight:700; font-size:19px; line-height:1.55; margin:2px 0 8px; letter-spacing:.03em; }
@@ -149,8 +126,25 @@ document.documentElement.classList.add("js");
   <a class="l" href="https://lin.ee/5yuGMRS">LINE</a>
 </nav>
 
+<script src="site-data.js?v=6"></script>
 <script>
 (function () {
+  /* キャンペーンは、管理画面の「キャンペーン」タブで追加・編集・削除する。
+     メニューの表に、ジャンル「campaign」の行として保存されている（説明欄に期間などが入っている） */
+  var GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
+  var list = document.getElementById("list");
+  list.innerHTML = '<div class="empty">読み込んでいます…</div>';
+  function fromData(d) {
+    return ((d && d.menu) || []).filter(function (m) { return m.timeMode === "campaign"; }).map(function (m) {
+      var o = {}; try { o = JSON.parse(m.description || "{}") || {}; } catch (e) { o = { text: m.description || "" }; }
+      return { title: m.name, tag: m.category, start: o.s || "", end: o.e || "", text: o.text || "", points: o.points || [],
+        btn: o.btn || "", link: o.link || "", pub: o.pub !== false,
+        img: m.image && m.image !== "pending" ? String(m.image).replace(/([?&]sz=)w\d+/, "$1w1200") : "" };
+    }).filter(function (c) { return c.pub && c.title; });
+  }
+  loadSiteData(GAS_URL, function (d) { draw(fromData(d)); }, function () { draw([]); });
+
+  function draw(CAMPAIGNS) {
   // 朝5時までは前の日あつかい（夜のお店なので）
   var d = new Date(Date.now() - 5 * 3600e3), today = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -176,8 +170,8 @@ document.documentElement.classList.add("js");
     else if (!c.end) st = '<span class="state always">開催中</span>';
     else { var m = daysTo(c.end); st = '<span class="state">' + (m === 0 ? "今日まで！" : m <= 7 ? "あと" + m + "日" : "開催中") + "</span>"; }
     return '<article class="cp rv">' +
-      '<div class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : "") +
-        (c.tag ? '<span class="tag">' + esc(c.tag) + "</span>" : "") + (c.sample ? '<span class="sample">下書きの例</span>' : "") + st + "</div>" +
+      '<div class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : '<div class="noimg">Sereness</div>') +
+        (c.tag ? '<span class="tag">' + esc(c.tag) + "</span>" : "")  + st + "</div>" +
       '<div class="bd"><div class="period">' + esc(period) + "</div><h2>" + esc(c.title) + "</h2>" +
         (c.text ? "<p>" + esc(c.text) + "</p>" : "") +
         (c.points && c.points.length ? "<ul>" + c.points.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
@@ -192,12 +186,13 @@ document.documentElement.classList.add("js");
     [].forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.dataset.f === f); });
     reveal();
   }
-  document.getElementById("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.f); });
-  if (!soon.length) document.querySelector('[data-f="soon"]').style.display = "none";
+  document.getElementById("tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.f); };
+  document.querySelector('[data-f="soon"]').style.display = soon.length ? "" : "none";
 
   var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -6% 0px" }) : null;
   function reveal() { [].forEach.call(document.querySelectorAll(".rv:not(.in)"), function (el) { io ? io.observe(el) : el.classList.add("in"); }); }
   show(now.length || !soon.length ? "now" : "soon");
+  }
 })();
 </script>
 <script src="track.js?v=5" defer></script>

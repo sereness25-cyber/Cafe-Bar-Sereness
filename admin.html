@@ -147,6 +147,17 @@
         /* おすすめ・人気のラベル */
         .mb-chip { display: inline-block; font-size: 11px; font-weight: bold; color: #fff; border-radius: 999px; padding: 1px 8px; line-height: 1.6; vertical-align: 1px; margin-right: 4px; }
         .mb-osusume { background: #c0392b; } .mb-ninki { background: #d48a12; } .mb-free { background: #2e6fb5; }
+        .cp-help { background:#fff8ec; border:1px solid #ecd9b5; border-radius:6px; padding:10px 12px; font-size:0.85em; line-height:1.6; color:#6b5131; margin-bottom:6px; }
+        .cp-note { font-size:0.78em; color:#888; margin:4px 0 0; }
+        .cp-img { margin-top:6px; width:100%; aspect-ratio:16/9; border:1px dashed #ccc; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#faf7f2; color:#aaa; font-size:0.85em; }
+        .cp-img img { width:100%; height:100%; object-fit:cover; display:none; }
+        .cp-img.has img { display:block; } .cp-img.has span { display:none; }
+        .cp-item { display:flex; gap:10px; align-items:center; padding:10px; border:1px solid #eee; border-radius:8px; margin-bottom:8px; background:#fff; cursor:pointer; }
+        .cp-item img, .cp-item .ph { width:84px; height:48px; object-fit:cover; border-radius:6px; flex:none; background:#f2ece3; }
+        .cp-item .tx { flex:1; min-width:0; } .cp-item b { display:block; font-size:0.95em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .cp-item small { color:#888; font-size:0.78em; }
+        .cp-st { display:inline-block; font-size:0.72em; font-weight:bold; color:#fff; border-radius:999px; padding:1px 8px; margin-right:4px; vertical-align:1px; }
+        .cp-st.now { background:#b3262e; } .cp-st.soon { background:#4a6c93; } .cp-st.end { background:#999; } .cp-st.off { background:#c9a15a; }
         /* メニュー：ジャンルごとのまとまり */
         .genre-group { border: 1px solid #e6e1d8; border-radius: 10px; margin-bottom: 10px; background: #fcfbf8; }
         .genre-group > summary { cursor: pointer; padding: 12px 14px; font-weight: bold; list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -228,6 +239,7 @@
             <button class="tab-btn active" onclick="switchTab('article')">記事</button>
             <button class="tab-btn" onclick="switchTab('menu')">メニュー</button>
             <button class="tab-btn" onclick="switchTab('calendar')">カレンダー</button>
+            <button class="tab-btn" onclick="switchTab('campaign')">キャンペーン</button>
         </div>
     </div>
 
@@ -327,6 +339,43 @@
             
             <div id="menuActionButtons" class="action-buttons" style="display: none;">
                 <button type="button" class="btn-cancel" onclick="resetMenuForm()">キャンセル（入力をクリア）</button>
+            </div>
+        </div>
+
+        <div id="campaign-section" style="display: none;">
+            <div class="cp-help">🎁 ここで登録したものが「キャンペーン」ページに出ます。終了日を過ぎると自動で消えます。開始日より前は「まもなく」として出ます。</div>
+            <input type="hidden" id="cpOldName">
+            <label>タイトル <span style="color:#c0392b">*</span></label>
+            <input type="text" id="cpTitle" maxlength="60" placeholder="例：お誕生日月の方にドリンク1杯サービス">
+            <label>札（写真の左上に出る小さな文字）</label>
+            <input type="text" id="cpTag" maxlength="12" placeholder="例：期間限定／女性限定／はじめての方">
+            <div style="display:flex; gap:10px;">
+                <div style="flex:1; min-width:0;"><label>開始日</label><input type="date" id="cpStart"></div>
+                <div style="flex:1; min-width:0;"><label>終了日</label><input type="date" id="cpEnd"></div>
+            </div>
+            <p class="cp-note">どちらも空なら「いつでも」。開始日だけなら「〇日から」、終了日だけなら「〇日まで」と出ます。</p>
+            <label>説明</label>
+            <textarea id="cpText" rows="3" maxlength="400" placeholder="キャンペーンの内容を短く"></textarea>
+            <label>特典・条件（1行に1つ。✓を付けて並べます）</label>
+            <textarea id="cpPoints" rows="3" maxlength="400" placeholder="例：条件：お誕生日月の方&#10;特典：お好きなドリンク1杯"></textarea>
+            <label>画像</label>
+            <div class="cp-img"><img id="cpPreview" alt=""><span id="cpNoImg">画像なし</span></div>
+            <input type="file" id="cpFile" accept="image/*" style="border:none; padding:0; margin-top:6px;">
+            <label class="pick-ck" id="cpRemoveWrap" style="display:none;"><input type="checkbox" id="cpRemove"> 今の画像を外す</label>
+            <label>ボタン</label>
+            <select id="cpLink">
+                <option value="reserve.html|予約する">予約する（WEB予約のページへ）</option>
+                <option value="party.html|くわしく見る">くわしく見る（忘年会・二次会のページへ）</option>
+                <option value="https://lin.ee/5yuGMRS|LINEで問い合わせる">LINEで問い合わせる</option>
+                <option value="tel:07011479049|電話する">電話する</option>
+                <option value="menu.html|料金を見る">料金を見る（料金システムのページへ）</option>
+                <option value="|">ボタンなし</option>
+            </select>
+            <label class="pick-ck"><input type="checkbox" id="cpPub" checked> 公開する（外すと下書きとして非公開）</label>
+            <button type="button" class="btn-primary" onclick="saveCampaign()">キャンペーンを保存する</button>
+            <div id="cpActions" class="action-buttons" style="display:none;">
+                <button type="button" class="btn-danger" style="flex:1 1 45%; margin-top:0;" onclick="deleteCampaign()">このキャンペーンを削除</button>
+                <button type="button" class="btn-cancel" onclick="resetCampaignForm()">キャンセル（入力をクリア）</button>
             </div>
         </div>
 
@@ -458,10 +507,13 @@
         tabs[0].classList.toggle('active', mode === 'article');
         tabs[1].classList.toggle('active', mode === 'menu');
         tabs[2].classList.toggle('active', mode === 'calendar');
+        if (tabs[3]) tabs[3].classList.toggle('active', mode === 'campaign');
         
         document.getElementById('article-section').style.display = mode === 'article' ? 'block' : 'none';
         document.getElementById('menu-section').style.display = mode === 'menu' ? 'block' : 'none';
         document.getElementById('calendar-section').style.display = mode === 'calendar' ? 'block' : 'none';
+        document.getElementById('campaign-section').style.display = mode === 'campaign' ? 'block' : 'none';
+        document.getElementById('submitBtn').style.display = mode === 'campaign' ? 'none' : '';
         if (mode !== 'calendar' && bulkOpen) toggleBulk(false);
         
         document.getElementById('article-filter-area').style.display = mode === 'article' ? 'flex' : 'none';
@@ -479,6 +531,9 @@
         } else if(mode === 'calendar') {
             resetCalendarForm();
             renderCalendarList();
+        } else if(mode === 'campaign') {
+            resetCampaignForm();
+            renderCampaignList();
         }
     }
 
@@ -558,6 +613,106 @@
         if (!confirm('今日のおすすめを消しますか？')) return;
         allData.menu = allData.menu.filter(m => m.timeMode !== 'today');
         renderPick(); sendDataAsync({ type: "menu_delete", name: PICK_NAME, timeMode: "today" });
+    }
+
+    /* ===================== キャンペーン ===================== */
+    // メニューの表に、ジャンル「campaign」として保存する（説明欄に期間などをまとめて入れる）
+    const CP_MODE = 'campaign';
+    const escapeHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const cpToday = () => { const d = new Date(Date.now() - 5 * 3600e3); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    function cpParse(m) { let o = {}; try { o = JSON.parse(m.description || '{}') || {}; } catch (e) { o = { text: m.description || '' }; } return o; }
+    function cpState(o) {
+        if (o.pub === false) return ['off', '非公開'];
+        const t = cpToday();
+        if (o.e && o.e < t) return ['end', '終了'];
+        if (o.s && o.s > t) return ['soon', 'まもなく'];
+        return ['now', '開催中'];
+    }
+    const cpMd = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
+    let cpImageData = '';
+    function cpSetPreview(src) {
+        const box = document.querySelector('.cp-img'), img = document.getElementById('cpPreview');
+        if (src) { img.src = String(src).replace(/([?&]sz=)w\d+/, '$1w800'); box.classList.add('has'); } else { img.removeAttribute('src'); box.classList.remove('has'); }
+    }
+    function resetCampaignForm() {
+        ['cpOldName', 'cpTitle', 'cpTag', 'cpStart', 'cpEnd', 'cpText', 'cpPoints'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('cpFile').value = ''; document.getElementById('cpRemove').checked = false;
+        document.getElementById('cpRemoveWrap').style.display = 'none';
+        document.getElementById('cpLink').selectedIndex = 0; document.getElementById('cpPub').checked = true;
+        document.getElementById('cpActions').style.display = 'none';
+        cpImageData = ''; cpSetPreview('');
+        setEditBanner('');
+    }
+    function renderCampaignList() {
+        const box = document.getElementById('listItems');
+        document.getElementById('list-title').textContent = '登録済みのキャンペーン';
+        const list = (allData.menu || []).map((m, i) => ({ m, i })).filter(x => x.m.timeMode === CP_MODE);
+        if (!list.length) { box.innerHTML = '<div style="text-align:center; padding:20px; color:#666;">まだキャンペーンはありません。<br>左の入力欄から追加してください。</div>'; return; }
+        const order = { now: 0, soon: 1, off: 2, end: 3 };
+        list.forEach(x => { x.o = cpParse(x.m); x.st = cpState(x.o); });
+        list.sort((a, b) => order[a.st[0]] - order[b.st[0]] || String(a.o.e || '9999').localeCompare(String(b.o.e || '9999')));
+        box.innerHTML = list.map(x => {
+            const period = x.o.s && x.o.e ? cpMd(x.o.s) + '〜' + cpMd(x.o.e) : x.o.e ? cpMd(x.o.e) + 'まで' : x.o.s ? cpMd(x.o.s) + 'から' : 'いつでも';
+            const img = x.m.image && x.m.image !== 'pending' ? `<img src="${String(x.m.image).replace(/([?&]sz=)w\d+/, '$1w200')}" alt="">` : '<span class="ph"></span>';
+            return `<div class="cp-item" onclick="editCampaign(${x.i})">${img}<div class="tx"><b>${escapeHtml(x.m.name)}</b><small><span class="cp-st ${x.st[0]}">${x.st[1]}</span>${period}${x.m.category ? '　' + escapeHtml(x.m.category) : ''}</small></div></div>`;
+        }).join('');
+    }
+    function editCampaign(i) {
+        const m = allData.menu[i]; if (!m) return; const o = cpParse(m);
+        resetCampaignForm();
+        document.getElementById('cpOldName').value = m.name;
+        document.getElementById('cpTitle').value = m.name;
+        document.getElementById('cpTag').value = m.category || '';
+        document.getElementById('cpStart').value = o.s || ''; document.getElementById('cpEnd').value = o.e || '';
+        document.getElementById('cpText').value = o.text || '';
+        document.getElementById('cpPoints').value = (o.points || []).join('\n');
+        const sel = document.getElementById('cpLink'), v = (o.link || '') + '|' + (o.btn || '');
+        sel.value = v; if (sel.value !== v) { const op = document.createElement('option'); op.value = v; op.textContent = (o.btn || 'ボタン') + '（' + o.link + '）'; sel.appendChild(op); sel.value = v; }
+        document.getElementById('cpPub').checked = o.pub !== false;
+        cpSetPreview(m.image && m.image !== 'pending' ? m.image : '');
+        document.getElementById('cpRemoveWrap').style.display = m.image ? '' : 'none';
+        document.getElementById('cpActions').style.display = 'flex';
+        setEditBanner('✏️ 「' + m.name + '」を編集中');
+    }
+    document.getElementById('cpFile').addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        resizeImage(f, 1200).then(url => { cpImageData = url; cpSetPreview(url); }).catch(() => { e.target.value = ''; alert('画像を読み込めませんでした。別の画像でお試しください。'); });
+    });
+    function saveCampaign() {
+        const title = document.getElementById('cpTitle').value.trim();
+        if (!title) { alert('タイトルを入力してください'); document.getElementById('cpTitle').focus(); return; }
+        const oldName = document.getElementById('cpOldName').value;
+        if (allData.menu.some(x => x.timeMode === CP_MODE && x.name === title && x.name !== oldName)) { alert('同じタイトルのキャンペーンがあります。タイトルを少し変えてください。'); return; }
+        const s = document.getElementById('cpStart').value, e = document.getElementById('cpEnd').value;
+        if (s && e && e < s) { alert('終了日が開始日より前になっています'); return; }
+        const [link, btn] = document.getElementById('cpLink').value.split('|');
+        const o = { s, e, text: document.getElementById('cpText').value.trim(),
+            points: document.getElementById('cpPoints').value.split('\n').map(x => x.trim()).filter(Boolean),
+            link, btn, pub: document.getElementById('cpPub').checked };
+        const desc = JSON.stringify(o), tag = document.getElementById('cpTag').value.trim();
+        const removeImage = document.getElementById('cpRemove').checked && !cpImageData;
+        const payload = { type: 'menu', timeMode: CP_MODE, category: tag, name: title, price: '', description: desc, removeImage };
+        let item;
+        if (oldName) {
+            payload.oldName = oldName; payload.oldTimeMode = CP_MODE;
+            item = allData.menu.find(x => x.timeMode === CP_MODE && x.name === oldName);
+        }
+        if (!item) { item = { timeMode: CP_MODE, badges: [], image: '' }; allData.menu.push(item); }
+        Object.assign(item, { category: tag, name: title, price: '', description: desc, badges: [] });
+        if (cpImageData) { payload.image = cpImageData; payload.mimeType = 'image/jpeg'; payload.filename = 'campaign_' + Date.now() + '.jpg'; item.image = cpImageData; }
+        else if (removeImage) item.image = '';
+        allData.menu.forEach((x, idx) => x._originalIndex = idx);
+        sendDataAsync(payload);
+        resetCampaignForm(); renderCampaignList();
+        document.getElementById('message').textContent = '保存しました。キャンペーンのページに反映されます（数分かかることがあります）。';
+    }
+    function deleteCampaign() {
+        const name = document.getElementById('cpOldName').value; if (!name) return;
+        if (!confirm('「' + name + '」を削除しますか？')) return;
+        allData.menu = allData.menu.filter(x => !(x.timeMode === CP_MODE && x.name === name));
+        allData.menu.forEach((x, idx) => x._originalIndex = idx);
+        sendDataAsync({ type: 'menu_delete', name, timeMode: CP_MODE });
+        resetCampaignForm(); renderCampaignList();
     }
     function sendDataAsync(payload) {
         showSyncBadge("↻ データを保存中...");
@@ -770,7 +925,7 @@
         const filterCat = document.getElementById('filterCat').value;
 
         renderPick();
-        filteredMenuList = allData.menu.filter(m => m.timeMode !== 'today').filter(m => {
+        filteredMenuList = allData.menu.filter(m => m.timeMode !== 'today' && m.timeMode !== 'campaign').filter(m => {
             const matchSearch = m.name.toLowerCase().includes(searchQuery);
             const matchTime = (filterTime === 'all') || (m.timeMode === filterTime);
             const matchCat = (filterCat === 'all') || (m.category === filterCat);

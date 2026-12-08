@@ -916,6 +916,7 @@ $("postBlog").addEventListener("click", async () => {
 weeks();
 render();
 loadSiteData(GAS_URL, d => {
+  if (d && d.menu) d.menu = d.menu.filter(m => m.timeMode !== "campaign");   // キャンペーンはメニューではない
   DATA = d;
   $("dataState").textContent = "メニュー・カレンダーのデータを使って文を作っています（最新：" + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）";
   if (!edited) render();

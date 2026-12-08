@@ -130,7 +130,7 @@
         
         fetch(GAS_URL).then(res => res.json()).then(data => {
             // 「クラフト」という文字がカテゴリに含まれるものをすべて取得
-            const craftItems = data.menu.filter(i => i.category && i.category.includes('クラフト'));
+            const craftItems = data.menu.filter(i => i.timeMode !== 'campaign' && i.category && i.category.includes('クラフト'));
 
             document.getElementById('craft-content').innerHTML = `
                 <div class="options-grid">${renderOptions(craftItems)}</div>

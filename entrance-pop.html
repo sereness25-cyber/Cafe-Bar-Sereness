@@ -493,7 +493,7 @@ function editHtml() {
 // ホームページのメニュー（data.json）から、メニュー表の中身を作る
 const ML_PRESETS = [["フード", ["food"], "Food Menu", "フード"], ["スイーツ", ["sweets"], "Sweets", "スイーツ"], ["有料ドリンク", ["premium"], "Drink Menu", "ドリンク"], ["お酒（単品）", ["cafe"], "Drink Menu", "単品のドリンク"], ["飲み放題", ["drink"], "Free Drink", "飲み放題"]];
 let MENU = null;
-fetch("data.json?v=" + Date.now()).then(r => r.json()).then(j => { MENU = j.menu || []; if (S.kind === "menu") drawEdit(); }).catch(() => {});
+fetch("data.json?v=" + Date.now()).then(r => r.json()).then(j => { MENU = (j.menu || []).filter(m => m.timeMode !== "campaign"); if (S.kind === "menu") drawEdit(); }).catch(() => {});
 function menuOptions() {
   if (!MENU) return "";
   const by = {};
