@@ -19,7 +19,17 @@
     ".fx-moon small{font-family:'Playfair Display',serif;font-style:italic;font-size:11px;letter-spacing:.06em;color:#C9A468}" +
     ".fx-moon b{font-weight:600;font-size:14.5px;letter-spacing:.14em}" +
     ".fx-moon em{font-style:normal;font-size:11.5px;letter-spacing:.04em;opacity:.8}" +
-    "@media (prefers-reduced-motion: reduce){.fx-rv{opacity:1;transform:none;transition:none}.fx-zoom,.hero .hero-logo,.fx-moon{animation:none;transform:none}}";
+    ".fx-full .fx-moon{border-color:rgba(251,232,181,.75);box-shadow:0 0 0 1px rgba(251,232,181,.15),0 0 28px rgba(251,232,181,.28)}" +
+    ".fx-full .fx-moon svg{animation:fxGlow 3.6s ease-in-out infinite}" +
+    "@keyframes fxGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(255,230,170,.5))}50%{filter:drop-shadow(0 0 16px rgba(255,236,190,.95))}}" +
+    ".fx-fullband{position:relative;z-index:2;display:block;margin:0 auto 18px;max-width:340px;padding:6px 14px;border-radius:999px;font-family:'Shippori Mincho','Noto Serif JP',serif;font-size:13px;letter-spacing:.14em;color:#3E2A20;background:linear-gradient(100deg,#E9CF92 0%,#FFF3D2 45%,#E9CF92 60%,#D8B56E 100%);background-size:220% 100%;animation:fxShine 5s linear infinite;box-shadow:0 4px 16px rgba(0,0,0,.25)}" +
+    ".fx-fullband i{font-family:'Playfair Display',serif;font-style:italic;letter-spacing:.06em;margin-right:6px}" +
+    "@keyframes fxShine{from{background-position:120% 0}to{background-position:-100% 0}}" +
+    ".calendar-table td.fx-today{background:rgba(201,164,104,.08)}" +
+    ".calendar-table td.fx-today .cal-date{position:relative;display:inline-flex;align-items:center;justify-content:center;width:2em;height:2em;margin:-.25em auto calc(5px - .25em);border-radius:50%;background:#A68B5B;color:#fff !important;box-shadow:0 0 0 0 rgba(166,139,91,.55);animation:fxToday 2.4s ease-out infinite}" +
+    ".calendar-table td.fx-today::after{content:'TODAY';display:block;font-family:'Playfair Display',serif;font-size:9px;letter-spacing:.12em;color:#A68B5B;margin-top:1px}" +
+    "@keyframes fxToday{0%{box-shadow:0 0 0 0 rgba(166,139,91,.55)}70%{box-shadow:0 0 0 9px rgba(166,139,91,0)}100%{box-shadow:0 0 0 0 rgba(166,139,91,0)}}" +
+    "@media (prefers-reduced-motion: reduce){.fx-rv{opacity:1;transform:none;transition:none}.fx-zoom,.hero .hero-logo,.fx-moon,.fx-full .fx-moon svg,.fx-fullband,.calendar-table td.fx-today .cal-date{animation:none;transform:none}}";
   document.head.appendChild(css);
 
   function ready(fn) { if (document.readyState !== "loading") fn(); else document.addEventListener("DOMContentLoaded", fn); }
@@ -61,6 +71,13 @@
     el.setAttribute("title", "月齢 " + a.toFixed(1));
     var wrap = document.createElement("div"); wrap.appendChild(el);
     hero.appendChild(wrap);
+    // 満月の夜だけ：月がふんわり光り、ロゴの上に「今夜は満月の夜」の帯が出る
+    if (nm[0] === "満月") {
+      hero.classList.add("fx-full");
+      var band = document.createElement("div"); band.className = "fx-fullband";
+      band.innerHTML = "<i>Full Moon Night</i>今夜は満月の夜です";
+      hero.insertBefore(band, hero.querySelector("h1") || hero.firstChild);
+    }
   }
 
   /* ---------- 2. 写真がゆっくり近づく ---------- */
@@ -95,10 +112,21 @@
     });
   }
 
+  /* ---------- カレンダーの「今日」 ---------- */
+  function markToday() {
+    var body = document.getElementById("calendarBody"); if (!body) return;
+    var n = new Date(Date.now() - 5 * 3600e3);   // 朝5時までは前の日
+    var key = n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2);
+    function mark() { var td = body.querySelector('td[data-date="' + key + '"]'); if (td && !td.classList.contains("fx-today")) td.classList.add("fx-today"); }
+    mark();
+    new MutationObserver(mark).observe(body, { childList: true });   // 月を切りかえたとき・データが届いたとき
+  }
+
   ready(function () {
     addMoon();
     // クリスマス・お正月の飾りが背景を変えたあとに動かす
     setTimeout(addZoom, 60);
     addReveal();
+    markToday();
   });
 })();

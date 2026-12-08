@@ -606,7 +606,7 @@
                         onClickAttr = `onclick="showModal('${fullDate}')"`;
                     }
 
-                    rowHtml += `<td class="${cellClass}" ${onClickAttr}>${cellContent}</td>`;
+                    rowHtml += `<td class="${cellClass}" data-date="${fullDate}" ${onClickAttr}>${cellContent}</td>`;
                     date++;
                 }
             }
