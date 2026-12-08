@@ -2,7 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="bill.webmanifest">
+<link rel="apple-touch-icon" href="img/app-bill-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="伝票">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#333333">
 <meta name="robots" content="noindex, nofollow">
 <title>見積もり | Café & Bar Sereness</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +48,12 @@
   .btn.sub { background:#fff; color:var(--accent); }
   .hint { font-size:.78em; color:#888; margin:6px 0 0; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
+  /* アプリのように：ダブルタップで拡大しない・押したときの青い枠を出さない・引っぱりすぎない */
+  html { -webkit-text-size-adjust:100%; }
+  body { -webkit-tap-highlight-color:transparent; overscroll-behavior-y:none; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+  button, a, .reel { touch-action:manipulation; }
+  button { -webkit-user-select:none; user-select:none; }
+  @media (display-mode: standalone) { header a[href="admin.html"] { display:none; } }
 </style>
 </head>
 <body>

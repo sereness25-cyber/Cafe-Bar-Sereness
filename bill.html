@@ -2,7 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="bill.webmanifest">
+<link rel="apple-touch-icon" href="img/app-bill-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="伝票">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#333333">
 <meta name="robots" content="noindex, nofollow">
 <title>伝票 | Café & Bar Sereness</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +86,16 @@
   .set input { padding:6px 8px; text-align:right; }
   .sync { font-size:.8em; color:#2f7d6d; margin:-2px 0 8px; }
   .sync.wait { color:#b9770e; cursor:pointer; }
+  .a2h { display:flex; gap:8px; align-items:flex-start; background:#fff8ea; border:1px solid #ecd9b0; border-radius:8px; padding:9px 10px; margin-bottom:10px; font-size:.85em; color:#6b5a48; }
+  .a2h span { flex:1; } .a2h small { display:block; color:#998466; }
+  .a2h button { border:0; background:none; font-size:1.2em; color:#998466; cursor:pointer; }
   #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
+  /* アプリのように：ダブルタップで拡大しない・押したときの青い枠を出さない・引っぱりすぎない */
+  html { -webkit-text-size-adjust:100%; }
+  body { -webkit-tap-highlight-color:transparent; overscroll-behavior-y:none; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+  button, a, .reel { touch-action:manipulation; }
+  button { -webkit-user-select:none; user-select:none; }
+  @media (display-mode: standalone) { header a[href="admin.html"] { display:none; } }
 </style>
 </head>
 <body>
@@ -87,6 +103,7 @@
 
 <!-- 一覧 -->
 <div class="wrap" id="listView">
+  <div class="a2h" id="a2h" hidden><span>📲 ホーム画面に追加すると、アプリのように使えます<small id="a2hHow"></small></span><button id="a2hX" aria-label="閉じる">×</button></div>
   <button class="btn" id="newBtn" style="width:100%">＋ 新しい伝票（いまから入店）</button>
   <div class="sum"><span>席にいるお客さん</span><span id="openSum"></span></div>
   <div id="openList"></div>
@@ -404,6 +421,15 @@ $("delBill").onclick = () => { if (!cur || !confirm("この伝票を消します
 setInterval(() => { if (cur && !cur.outFixed) draw(); else if (!cur) renderList(); }, 30000);
 
 renderSet(); route(); flushLedger();
+(() => {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let off = false; try { off = localStorage.getItem("bill_a2h_off") === "1"; } catch (e) {}
+  if (standalone || off) return;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  $("a2hHow").textContent = ios ? "Safariの共有ボタン（□↑）→「ホーム画面に追加」" : "ブラウザのメニュー（⋮）→「ホーム画面に追加」";
+  $("a2h").hidden = false;
+  $("a2hX").onclick = () => { $("a2h").hidden = true; try { localStorage.setItem("bill_a2h_off", "1"); } catch (e) {} };
+})();
 const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
 setMenu({ menu: [] });
 if (window.loadSiteData) loadSiteData(GAS_URL, d => { setMenu(d); }, () => {});
