@@ -12,6 +12,10 @@
       ["entrance-pop.html", "POP"],
       ["review-pop.html", "口コミPOP"],
       ["poster.html", "ポスター"]
+    ],
+    resv: [
+      ["reserve-note.html", "予約ノート"],
+      ["estimate.html", "見積もり"]
     ]
   };
   const me = document.currentScript, list = GROUPS[me && me.dataset.group];

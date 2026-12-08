@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>予約ノート | Café & Bar Sereness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#A68B5B; --line:#EAEAEA; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.6; }
+  header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
+  header a { color:var(--accent); font-size:.85em; text-decoration:none; }
+  .wrap { max-width:640px; margin:0 auto; padding:14px 14px 80px; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+  .seg { display:flex; gap:4px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:3px; flex:1; }
+  .seg button { flex:1; font:inherit; font-size:.85em; font-weight:bold; padding:7px 4px; border:0; border-radius:999px; background:transparent; color:#888; cursor:pointer; }
+  .seg button.on { background:#333; color:#fff; }
+  .add { font:inherit; font-weight:bold; padding:9px 16px; border-radius:999px; border:0; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
+  .day { margin:16px 0 6px; display:flex; justify-content:space-between; align-items:baseline; }
+  .day b { font-family:"Shippori Mincho",serif; font-size:1.05em; }
+  .day b.today { color:#b45d6d; }
+  .day span { font-size:.8em; color:#888; }
+  .card { background:#fff; border:1px solid var(--line); border-left:4px solid #ccc; border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .card.s-仮 { border-left-color:#E0B252; } .card.s-確定 { border-left-color:#2f7d6d; } .card.s-来店 { border-left-color:#999; opacity:.75; } .card.s-キャンセル { border-left-color:#c0392b; opacity:.55; }
+  .card .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .card .t { font-weight:bold; font-size:1.05em; }
+  .card .nm { font-weight:bold; flex:1; margin-left:8px; }
+  .st { font-size:.72em; font-weight:bold; padding:2px 8px; border-radius:999px; background:#eee; color:#666; white-space:nowrap; }
+  .st.s-確定 { background:#e3f1ec; color:#2f7d6d; } .st.s-仮 { background:#fbf1dc; color:#9a7420; } .st.s-キャンセル { background:#f8e1de; color:#c0392b; }
+  .meta { font-size:.85em; color:#666; margin-top:2px; }
+  .memo { font-size:.85em; color:#555; background:#faf7f2; border-radius:6px; padding:5px 8px; margin-top:6px; white-space:pre-wrap; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .acts button, .acts a { font:inherit; font-size:.78em; padding:5px 10px; border-radius:999px; border:1px solid #ddd; background:#fff; color:#555; cursor:pointer; text-decoration:none; }
+  .empty { text-align:center; color:#999; padding:40px 10px; font-size:.9em; }
+  /* 入力 */
+  #sheetBg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:40; }
+  #sheet { position:fixed; left:0; right:0; bottom:0; max-height:92vh; overflow:auto; background:#fff; border-radius:16px 16px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:none; z-index:41; max-width:640px; margin:0 auto; }
+  #sheet h3 { margin:0 0 6px; font-family:"Shippori Mincho",serif; }
+  label { display:block; font-size:.8em; color:#777; margin:9px 0 3px; }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pills { display:flex; gap:6px; flex-wrap:wrap; }
+  .pills button { font:inherit; font-size:.85em; padding:6px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+  .pills button.on { background:#333; color:#fff; border-color:#333; }
+  .row { display:flex; gap:8px; margin-top:14px; }
+  .btn { flex:1; font:inherit; font-weight:bold; padding:12px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  .btn.sub { background:#fff; color:var(--accent); } .btn.red { background:#fff; color:#c0392b; border-color:#e5b4ae; }
+  .backup { margin-top:28px; font-size:.82em; color:#888; }
+  .backup summary { cursor:pointer; color:var(--accent); }
+  .backup button { font:inherit; font-size:.9em; padding:6px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; margin:6px 6px 0 0; cursor:pointer; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
+</style>
+</head>
+<body>
+<header><div>予約・見積もり</div><a href="admin.html">管理画面へ</a></header>
+<div class="wrap">
+  <div class="bar">
+    <div class="seg" id="view"><button data-v="up" class="on">これから</button><button data-v="past">過去</button></div>
+    <button class="add" id="addBtn">＋ 予約</button>
+  </div>
+  <div id="list"></div>
+  <details class="backup">
+    <summary>保存とバックアップ</summary>
+    <p>予約は<b>このスマホの中だけ</b>に保存されます（ほかの人やホームページからは見えません）。機種変更や念のために、ときどきバックアップを保存してください。</p>
+    <button id="exp">バックアップを保存</button><button id="imp">バックアップから戻す</button>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+  </details>
+</div>
+
+<div id="sheetBg"></div>
+<div id="sheet">
+  <h3 id="sTitle">予約を追加</h3>
+  <div class="g2">
+    <div><label for="fDate">日にち</label><input type="date" id="fDate"></div>
+    <div><label for="fTime">時間</label><input type="time" id="fTime" value="20:00"></div>
+  </div>
+  <label for="fName">お名前</label><input id="fName" placeholder="例：山田様">
+  <label for="fTel">電話番号（任意）</label><input id="fTel" type="tel" placeholder="090-1234-5678">
+  <div class="g2">
+    <div><label for="fM">男性</label><input id="fM" inputmode="numeric" value="0"></div>
+    <div><label for="fF">女性</label><input id="fF" inputmode="numeric" value="0"></div>
+  </div>
+  <label>どこから</label><div class="pills" id="fFrom"></div>
+  <label>状態</label><div class="pills" id="fSt"></div>
+  <label for="fMemo">メモ（任意）</label><textarea id="fMemo" rows="2" placeholder="例：誕生日・ケーキ持ち込み、Bar Plan"></textarea>
+  <div class="row"><button class="btn sub" id="cancel">やめる</button><button class="btn" id="save">保存</button></div>
+  <div class="row"><button class="btn red" id="del" hidden>この予約を削除</button></div>
+</div>
+<div id="toast"></div>
+<script src="tool-tabs.js?v=3" data-group="resv"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "resvNote_v1", WD = "日月火水木金土";
+const FROM = ["電話", "LINE", "予約ページ", "インスタ", "店頭"], ST = ["仮", "確定", "来店", "キャンセル"];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let items = [], view = "up", editId = null, fFrom = "電話", fSt = "確定";
+try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { items = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { alert("保存できませんでした（ブラウザの設定を確かめてください）"); } };
+// 営業日は朝5時で区切る
+const today = () => { const d = new Date(Date.now() - 5 * 3600e3); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const dLabel = s => (+s.slice(5, 7)) + "/" + (+s.slice(8, 10)) + "（" + WD[new Date(s + "T12:00").getDay()] + "）";
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+
+function render() {
+  document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  const t = today();
+  let list = items.filter(r => view === "up" ? r.date >= t : r.date < t);
+  list.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1) * (view === "up" ? 1 : -1));
+  if (view === "past") list = list.slice(0, 100);
+  if (!list.length) { $("list").innerHTML = '<div class="empty">' + (view === "up" ? "これからの予約はありません。<br>「＋ 予約」で追加できます。" : "過去の予約はありません。") + "</div>"; return; }
+  const by = {}; list.forEach(r => (by[r.date] = by[r.date] || []).push(r));
+  $("list").innerHTML = Object.keys(by).map(d => {
+    const rs = by[d], live = rs.filter(r => r.st !== "キャンセル"), ppl = live.reduce((s, r) => s + (+r.male || 0) + (+r.female || 0), 0);
+    return '<div class="day"><b class="' + (d === t ? "today" : "") + '">' + (d === t ? "今日 " : "") + dLabel(d) + "</b><span>" + live.length + "組・" + ppl + "名</span></div>" +
+      rs.map(r => '<div class="card s-' + r.st + '"><div class="top"><span class="t">' + esc(r.time || "--:--") + '</span><span class="nm">' + esc(r.name || "（名前なし）") + '</span><span class="st s-' + r.st + '">' + r.st + "</span></div>" +
+        '<div class="meta">' + ((+r.male || 0) + (+r.female || 0)) + "名（男性" + (+r.male || 0) + "・女性" + (+r.female || 0) + "）" + (r.from ? "・" + esc(r.from) : "") + "</div>" +
+        (r.memo ? '<div class="memo">' + esc(r.memo) + "</div>" : "") +
+        '<div class="acts">' + (r.tel ? '<a href="tel:' + esc(r.tel.replace(/[^\d+]/g, "")) + '">📞 電話</a>' : "") +
+        (r.st === "仮" ? '<button data-a="ok" data-id="' + r.id + '">確定にする</button>' : "") +
+        (r.st === "確定" && r.date <= t ? '<button data-a="came" data-id="' + r.id + '">来店した</button>' : "") +
+        '<button data-a="msg" data-id="' + r.id + '">確認の文をコピー</button><button data-a="edit" data-id="' + r.id + '">編集</button></div></div>').join("");
+  }).join("");
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const r = items.find(x => x.id === b.dataset.id); if (!r) return;
+  if (b.dataset.a === "edit") return openSheet(r);
+  if (b.dataset.a === "ok") { r.st = "確定"; save(); render(); toast("確定にしました"); }
+  if (b.dataset.a === "came") { r.st = "来店"; save(); render(); toast("来店にしました"); }
+  if (b.dataset.a === "msg") {
+    const n = (+r.male || 0) + (+r.female || 0);
+    const txt = (r.name ? r.name + "\n" : "") + "ご予約ありがとうございます🌙\n" + dLabel(r.date) + " " + (r.time || "") + "〜　" + n + "名様でお待ちしております。\n\nCafé & Bar Sereness\n📍 秋田市大町5-2-7 SCビル2F\n📞 070-1147-9049\n※人数の変更・キャンセルはご連絡ください";
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("コピーしました"), () => prompt("コピーしてください", txt));
+  }
+});
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+
+// 入力シート
+function pills(el, list, cur, set) { el.innerHTML = list.map(v => '<button type="button" class="' + (v === cur ? "on" : "") + '">' + v + "</button>").join(""); el.onclick = e => { const b = e.target.closest("button"); if (!b) return; set(b.textContent); pills(el, list, b.textContent, set); }; }
+function openSheet(r, draft) {
+  editId = r ? r.id : null; const x = r || draft || {};
+  $("sTitle").textContent = r ? "予約を編集" : "予約を追加";
+  $("fDate").value = x.date || today(); $("fTime").value = x.time || "20:00"; $("fName").value = x.name || ""; $("fTel").value = x.tel || "";
+  $("fM").value = x.male || 0; $("fF").value = x.female || 0; $("fMemo").value = x.memo || "";
+  fFrom = x.from || (draft ? "LINE" : "電話"); fSt = x.st || (draft ? "仮" : "確定");
+  pills($("fFrom"), FROM, fFrom, v => fFrom = v); pills($("fSt"), ST, fSt, v => fSt = v);
+  $("del").hidden = !r;
+  $("sheetBg").style.display = $("sheet").style.display = "block";
+}
+function closeSheet() { $("sheetBg").style.display = $("sheet").style.display = "none"; }
+$("addBtn").onclick = () => openSheet(null);
+$("cancel").onclick = closeSheet; $("sheetBg").onclick = closeSheet;
+$("save").onclick = () => {
+  if (!$("fDate").value) return alert("日にちを入れてください");
+  const v = { date: $("fDate").value, time: $("fTime").value, name: $("fName").value.trim(), tel: $("fTel").value.trim(), male: Math.max(0, parseInt($("fM").value, 10) || 0), female: Math.max(0, parseInt($("fF").value, 10) || 0), from: fFrom, st: fSt, memo: $("fMemo").value.trim() };
+  if (editId) Object.assign(items.find(x => x.id === editId), v); else items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...v });
+  save(); closeSheet(); view = v.date >= today() ? "up" : "past"; render(); toast("保存しました");
+};
+$("del").onclick = () => { if (!confirm("この予約を削除しますか？")) return; items = items.filter(x => x.id !== editId); save(); closeSheet(); render(); toast("削除しました"); };
+
+// バックアップ
+$("exp").onclick = () => {
+  const f = new File([JSON.stringify({ app: "sereness-resv", v: 1, at: new Date().toISOString(), items }, null, 1)], "sereness-yoyaku-" + today() + ".json", { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+};
+$("imp").onclick = () => $("impFile").click();
+$("impFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); const add = (d.items || []).filter(x => x && x.id && x.date && !items.some(y => y.id === x.id));
+    items = items.concat(add); save(); render(); toast(add.length + "件を戻しました");
+  } catch (er) { alert("このファイルは読み込めませんでした"); }
+  e.target.value = "";
+};
+
+// 見積もりから来たとき
+if (location.hash === "#new") {
+  let d = null; try { d = JSON.parse(localStorage.getItem("resvNote_draft") || "null"); localStorage.removeItem("resvNote_draft"); } catch (e) {}
+  history.replaceState(null, "", location.pathname);
+  render(); openSheet(null, d || {});
+} else render();
+</script>
+</body>
+</html>

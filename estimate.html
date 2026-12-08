@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>見積もり | Café & Bar Sereness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#A68B5B; --line:#EAEAEA; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:#333; background:#FAFAFA; line-height:1.6; }
+  header { background:#333; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; font-family:"Shippori Mincho",serif; }
+  header a { color:var(--accent); font-size:.85em; text-decoration:none; }
+  .wrap { max-width:640px; margin:0 auto; padding:16px 14px 60px; }
+  .panel { background:#fff; border:1px solid var(--line); padding:16px; margin-bottom:12px; border-radius:8px; }
+  h2 { font-size:1em; color:var(--accent); margin:0 0 10px; font-family:"Shippori Mincho",serif; }
+  label { display:block; font-size:.8em; color:#777; margin:10px 0 4px; }
+  input, select { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ppl { display:grid; grid-template-columns:auto 1fr 1fr; gap:8px 10px; align-items:center; }
+  .ppl .h { font-size:.78em; color:#888; text-align:center; }
+  .ppl .who { font-weight:bold; font-size:.9em; }
+  .ppl .who.m { color:#4b6f9c; } .ppl .who.f { color:#b45d6d; }
+  .step { display:flex; align-items:center; border:1px solid #ddd; border-radius:8px; overflow:hidden; }
+  .step button { width:38px; height:40px; border:0; background:#f4efe7; font-size:1.2em; color:#6b5a48; cursor:pointer; }
+  .step input { border:0; text-align:center; padding:8px 0; border-radius:0; font-weight:bold; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { font:inherit; font-size:.88em; padding:7px 12px; border-radius:999px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+  .seg button.on { background:#333; color:#fff; border-color:#333; }
+  .total { text-align:center; padding:6px 0 2px; }
+  .total .yen { font-family:"Shippori Mincho",serif; font-size:2.2em; font-weight:700; color:#5E4A42; }
+  .total small { display:block; color:#888; }
+  table { width:100%; border-collapse:collapse; font-size:.86em; margin-top:8px; }
+  td { border-top:1px solid #f0f0f0; padding:7px 4px; } td:last-child { text-align:right; white-space:nowrap; font-weight:bold; }
+  textarea { width:100%; font:inherit; font-size:14px; padding:10px; border:1px solid #ddd; border-radius:6px; min-height:240px; line-height:1.6; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .btn { flex:1; font:inherit; font-weight:bold; padding:12px 14px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; text-align:center; text-decoration:none; }
+  .btn.sub { background:#fff; color:var(--accent); }
+  .hint { font-size:.78em; color:#888; margin:6px 0 0; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 20px; border-radius:30px; font-size:.9em; display:none; z-index:60; }
+</style>
+</head>
+<body>
+<header><div>予約・見積もり</div><a href="admin.html">管理画面へ</a></header>
+<div class="wrap">
+  <section class="panel">
+    <h2>人数とプラン</h2>
+    <div class="ppl">
+      <span></span><span class="h">Bar Plan<br>（お酒も飲み放題）</span><span class="h">Cafe Plan<br>（ソフト飲み放題）</span>
+      <span class="who m">男性</span>
+      <div class="step"><button data-s="mb:-1">−</button><input id="mb" inputmode="numeric" value="0"><button data-s="mb:1">＋</button></div>
+      <div class="step"><button data-s="mc:-1">−</button><input id="mc" inputmode="numeric" value="0"><button data-s="mc:1">＋</button></div>
+      <span class="who f">女性</span>
+      <div class="step"><button data-s="fb:-1">−</button><input id="fb" inputmode="numeric" value="0"><button data-s="fb:1">＋</button></div>
+      <div class="step"><button data-s="fc:-1">−</button><input id="fc" inputmode="numeric" value="0"><button data-s="fc:1">＋</button></div>
+    </div>
+    <label>いる時間（男性の料金に関係します。女性は時間無制限）</label>
+    <div class="seg" id="mins">
+      <button data-m="90">1時間半</button><button data-m="120">2時間</button><button data-m="150">2時間半</button><button data-m="180">3時間</button><button data-m="240">4時間</button>
+    </div>
+    <div class="g2">
+      <div><label for="date">日にち（任意）</label><input type="date" id="date"></div>
+      <div><label for="time">時間（任意）</label><input type="time" id="time" value="20:00"></div>
+    </div>
+    <label for="who">お名前（任意）</label><input id="who" placeholder="例：山田様">
+    <label for="note">ひとこと（任意）</label><input id="note" placeholder="例：二次会でのご利用">
+  </section>
+
+  <section class="panel">
+    <div class="total"><span class="yen" id="sum">0円</span><small id="avg"></small></div>
+    <table id="bd"></table>
+  </section>
+
+  <section class="panel">
+    <h2>送る文（LINE・メール用）</h2>
+    <textarea id="msg"></textarea>
+    <div class="row">
+      <button class="btn" id="copy">文をコピー</button>
+      <a class="btn sub" href="https://manager.line.biz/" target="_blank" rel="noopener">LINEの管理画面</a>
+    </div>
+    <div class="row"><button class="btn sub" id="toNote">この内容で予約ノートに入れる</button></div>
+    <p class="hint">料金はお店の料金プランから計算しています。男性の延長は30分ごと550円。貸切は日時と人数によってご相談です。</p>
+  </section>
+</div>
+<div id="toast"></div>
+<script src="tool-tabs.js?v=3" data-group="resv"></script>
+<script>
+const $ = id => document.getElementById(id);
+const P = { mBar: 2650, mCafe: 1100, fBar: 1100, fCafe: 550, ext: 550, base: 90 };
+const yen = n => n.toLocaleString() + "円";
+const WD = "日月火水木金土";
+let mins = 120;
+function n(id) { return Math.max(0, parseInt($(id).value, 10) || 0); }
+$("date").value = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); })();
+document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const [id, d] = b.dataset.s.split(":"); $(id).value = Math.max(0, n(id) + +d); calc(); });
+document.querySelectorAll("#mins button").forEach(b => b.onclick = () => { mins = +b.dataset.m; calc(); });
+["mb", "mc", "fb", "fc", "date", "time", "who", "note"].forEach(id => $(id).addEventListener("input", calc));
+function hm(m) { return (m % 60 ? Math.floor(m / 60) + "時間半" : (m / 60) + "時間").replace(/^1時間半$/, "1時間半"); }
+let last = null;
+function calc() {
+  document.querySelectorAll("#mins button").forEach(b => b.classList.toggle("on", +b.dataset.m === mins));
+  const ex = Math.max(0, Math.ceil((mins - P.base) / 30)), exY = ex * P.ext;
+  const rows = [], mb = n("mb"), mc = n("mc"), fb = n("fb"), fc = n("fc");
+  const add = (cnt, label, unit, detail) => { if (cnt) rows.push({ cnt, label, unit, detail, sub: cnt * unit }); };
+  add(mb, "男性 Bar Plan", P.mBar + exY, ex ? "2,650円＋延長" + ex + "回 " + yen(exY) : "2,650円（90分）");
+  add(mc, "男性 Cafe Plan", P.mCafe + exY, ex ? "1,100円＋延長" + ex + "回 " + yen(exY) : "1,100円（90分）");
+  add(fb, "女性 Bar Plan", P.fBar, "1,100円（時間無制限）");
+  add(fc, "女性 Cafe Plan", P.fCafe, "550円（時間無制限）");
+  const people = mb + mc + fb + fc, total = rows.reduce((s, r) => s + r.sub, 0);
+  $("sum").textContent = yen(total);
+  $("avg").textContent = people ? people + "名・おひとり平均 " + yen(Math.round(total / people)) + "・" + hm(mins) : "人数を入れてください";
+  $("bd").innerHTML = rows.map(r => "<tr><td>" + r.label + "<br><span style='color:#999;font-size:.9em'>" + r.detail + " × " + r.cnt + "名</span></td><td>" + yen(r.sub) + "</td></tr>").join("");
+  // 送る文
+  const d = $("date").value, t = $("time").value;
+  const when = d ? (+d.slice(5, 7)) + "/" + (+d.slice(8, 10)) + "（" + WD[new Date(d + "T12:00").getDay()] + "）" + (t ? " " + t + "〜" : "") : "";
+  const L = ["【お見積もり】Café & Bar Sereness"];
+  if ($("who").value.trim()) L.push($("who").value.trim());
+  L.push("");
+  if (when) L.push("日時：" + when + "（" + hm(mins) + "）");
+  L.push("人数：" + people + "名（男性" + (mb + mc) + "・女性" + (fb + fc) + "）");
+  if ($("note").value.trim()) L.push("ご利用：" + $("note").value.trim());
+  L.push("");
+  rows.forEach(r => L.push("・" + r.label + "　" + r.detail + " × " + r.cnt + "名 ＝ " + yen(r.sub)));
+  L.push("", "合計　" + yen(total) + (people ? "（おひとり平均 " + yen(Math.round(total / people)) + "）" : ""), "",
+    "※カラオケ・ボードゲームは無料です", "※女性は時間無制限、男性は90分（延長30分ごと550円）", "※人数が変わる場合はご連絡ください", "",
+    "📍 秋田市大町5-2-7 SCビル2F", "📞 070-1147-9049", "ご来店を心よりお待ちしております🌙");
+  $("msg").value = L.join("\n");
+  last = { date: d, time: t, name: $("who").value.trim(), male: mb + mc, female: fb + fc, plan: [mb + fb ? "Bar" : "", mc + fc ? "Cafe" : ""].filter(Boolean).join("・"), memo: [$("note").value.trim(), "見積もり " + yen(total) + "・" + hm(mins)].filter(Boolean).join("／") };
+}
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+$("copy").onclick = () => { const v = $("msg").value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("コピーしました"), () => { $("msg").select(); document.execCommand("copy"); toast("コピーしました"); }); };
+$("toNote").onclick = () => { try { localStorage.setItem("resvNote_draft", JSON.stringify(last)); } catch (e) {} location.href = "reserve-note.html#new"; };
+calc();
+</script>
+</body>
+</html>
