@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="投稿ツール">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#5E4A42">
-<meta name="tool-version" content="20261208-tabs">
+<meta name="tool-version" content="20261209-txtedit">
 <title>投稿づくりツール｜セレネス</title>
 <style>
   :root { --cocoa:#5E4A42; --cocoa2:#4E3E37; --gold:#C9A468; --accent:#A0652B; --bg:#F7F1EA; --card:#fff; --line:#E8D9C6; --text:#3E2A20; --muted:#8A6A55; }
@@ -59,6 +59,14 @@
   .photoPv img { max-width:160px; max-height:160px; border-radius:8px; margin-top:6px; display:block; }
   .formatLabel { margin:0 0 8px; padding:6px 10px; border-radius:8px; background:#F4EADF; color:var(--accent); font-weight:700; font-size:13.5px; }
   .imgGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin-top:12px; }
+  .txtEdit { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:0 10px; }
+  .txtEdit > summary { padding:10px 2px; font-weight:700; cursor:pointer; }
+  .txtEdit[open] { padding-bottom:10px; }
+  .txtRows { display:flex; flex-direction:column; gap:6px; margin:6px 0 8px; max-height:50vh; overflow:auto; }
+  .txtRow { display:flex; gap:6px; align-items:center; }
+  .txtRow input { flex:1; min-width:0; font-size:16px; padding:8px; border:1px solid var(--line); border-radius:8px; }
+  .txtRow.changed input { border-color:#A68B5B; background:#fff8ea; }
+  .txtBack { flex:none; width:36px; height:36px; border:1px solid var(--line); border-radius:8px; background:#fff; }
   .imgGrid img { width:100%; border-radius:8px; border:1px solid var(--line); display:block; }
   .recFields { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; }
   .recF { display:flex; flex-direction:column; font-size:12.5px; color:var(--muted); gap:2px; }
@@ -954,7 +962,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261208d"></script>
+<script src="post-tool-extras.js?v=20261209a"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){

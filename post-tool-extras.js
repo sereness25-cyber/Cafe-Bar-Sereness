@@ -759,7 +759,62 @@ async function slidesMenuBoardPrint() {
   return out.length ? out : slidesMenuBoard();
 }
 
-async function makeImages(kind) {
+/* ===== 画像の文字を直す =====
+   画像を作るときに描いた文字を全部ひろっておき、1行ずつ書きかえられるようにする。
+   書きかえは種類ごとにこのスマホに保存して、次に同じ画像を作るときも使う。
+   長くなった文字は、画像からはみ出さないように少し細くして入れる。 */
+const TXT_KEY = "postTool_textEdits";
+function loadTxtEdits() { try { return JSON.parse(localStorage.getItem(TXT_KEY) || "{}"); } catch (e) { return {}; } }
+function saveTxtEdits(o) { try { localStorage.setItem(TXT_KEY, JSON.stringify(o)); } catch (e) {} }
+async function withTextEdits(kind, make) {
+  const edits = loadTxtEdits()[kind] || {}, seen = [];
+  const proto = CanvasRenderingContext2D.prototype, orig = proto.fillText;
+  proto.fillText = function (text, x, y, maxW) {
+    const t = String(text);
+    if (t.trim() && !seen.includes(t)) seen.push(t);
+    if (!Object.prototype.hasOwnProperty.call(edits, t)) return maxW === undefined ? orig.call(this, text, x, y) : orig.call(this, text, x, y, maxW);
+    const nt = edits[t]; if (!nt) return;   // 空にしたら消す
+    const W = this.canvas.width, al = this.textAlign;
+    const room = al === "center" ? 2 * Math.min(x, W - x) - 60 : al === "right" || al === "end" ? x - 40 : W - x - 40;
+    const wOld = this.measureText(t).width, wNew = this.measureText(nt).width;
+    let lim = Math.max(wOld, Math.min(wNew, room)); if (maxW !== undefined) lim = Math.min(lim, Math.max(maxW, wOld));
+    return wNew > lim ? orig.call(this, nt, x, y, lim) : orig.call(this, nt, x, y);
+  };
+  try { return { cvs: await make(), seen }; } finally { proto.fillText = orig; }
+}
+function textEditor(kind, seen) {
+  const all = loadTxtEdits(), mine = all[kind] || {};
+  const list = seen;   // 料金の数字も直せるように、全部出す
+  const wrap = document.createElement("details"); wrap.className = "txtEdit";
+  const n = Object.keys(mine).length;
+  wrap.innerHTML = '<summary>✏️ 画像の文字を直す' + (n ? '（' + n + 'か所 直しています）' : '') + '</summary><p class="hint">直したい行を書きかえて「この文字で作り直す」。空にすると、その文字は消えます。直した内容は次に作るときも使われます。</p>';
+  const rows = document.createElement("div"); rows.className = "txtRows";
+  list.forEach(t => {
+    const r = document.createElement("div"); r.className = "txtRow" + (Object.prototype.hasOwnProperty.call(mine, t) ? " changed" : "");
+    const inp = document.createElement("input"); inp.value = Object.prototype.hasOwnProperty.call(mine, t) ? mine[t] : t; inp.dataset.orig = t; inp.placeholder = "（消す）";
+    inp.oninput = () => r.classList.toggle("changed", inp.value !== t);
+    const back = document.createElement("button"); back.type = "button"; back.className = "txtBack"; back.textContent = "↺"; back.title = "もとの文字に戻す";
+    back.onclick = () => { inp.value = t; r.classList.remove("changed"); };
+    r.appendChild(inp); r.appendChild(back); rows.appendChild(r);
+  });
+  wrap.appendChild(rows);
+  const row = document.createElement("div"); row.className = "row";
+  const go = document.createElement("button"); go.type = "button"; go.className = "btn main"; go.textContent = "この文字で作り直す";
+  go.onclick = () => {
+    const ed = {};
+    rows.querySelectorAll("input").forEach(i => { if (i.value !== i.dataset.orig) ed[i.dataset.orig] = i.value; });
+    // 今回の画像に出てこなかった、前の直し（ほかの日のメニューなど）も残しておく
+    Object.keys(mine).forEach(k => { if (!list.includes(k)) ed[k] = mine[k]; });
+    const a = loadTxtEdits(); if (Object.keys(ed).length) a[kind] = ed; else delete a[kind]; saveTxtEdits(a);
+    makeImages(kind, true);
+  };
+  const reset = document.createElement("button"); reset.type = "button"; reset.className = "btn"; reset.textContent = "ぜんぶ元に戻す";
+  reset.onclick = () => { if (!confirm("この画像の文字の直しを、ぜんぶ元に戻しますか？")) return; const a = loadTxtEdits(); delete a[kind]; saveTxtEdits(a); makeImages(kind, true); };
+  row.appendChild(go); if (n) row.appendChild(reset); wrap.appendChild(row);
+  return wrap;
+}
+
+async function makeImages(kind, reopenEdit) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto(kind);
   const usedPhoto = (SOZAI.find(x => x.k === photoKeyFor(kind)) || SOZAI[0]).label;
@@ -770,7 +825,7 @@ async function makeImages(kind) {
     cal: () => slidesCalendar(0, false), calNext: () => slidesCalendar(1, false), calStory: () => slidesCalendar(0, true), board: slidesMenuBoard,
     cp: () => slidesCampaign(false), cpStory: () => slidesCampaign(true),
     lineCp: () => window.slidesLineCp(), lineEv: () => window.slidesLineEv() };
-  const cvs = await (MAKERS[kind] || slidesPrice)();
+  const { cvs, seen } = await withTextEdits(kind, () => (MAKERS[kind] || slidesPrice)());
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
   box.innerHTML = "";
@@ -790,6 +845,7 @@ async function makeImages(kind) {
     bt.onclick = () => saveOne(f); cell.appendChild(bt); grid.appendChild(cell);
   });
   box.appendChild(grid);
+  if (seen.length) { const te = textEditor(kind, seen); if (reopenEdit) te.open = true; box.appendChild(te); }
   const row = document.createElement("div"); row.className = "row";
   const save = document.createElement("button"); save.className = "btn main"; save.textContent = "まとめて保存（" + files.length + "枚）";
   save.onclick = async () => {
