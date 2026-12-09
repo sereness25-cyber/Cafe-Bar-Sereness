@@ -534,7 +534,7 @@ function renderMeet() {
       <div class="acts"><button class="btn ghost" data-chat="${p.id}">文通を見る</button></div></div>`; }).join("")
     : '<div class="empty">まだ予定はありません。<br>文通で写真が見えるようになったら、「⋯」から見守りのお店をえらべます。</div>'}
     <h2 style="margin-top:20px">相席ナイト</h2><p class="lead">月に1回、見守りのお店で少人数の会。文通とは別に申し込めます。</p>
-    <div id="aiseki">${nights().map(n => `<div class="card"><b>🍶 相席ナイト ${n.lbl} 19:00〜</b><br><small style="color:var(--sub)">Café & Bar Sereness・定員6人（仮）・参加費は未定</small>
+    <div id="aiseki">${nights().map(n => `<div class="card"><b>🍶 相席ナイト ${n.lbl} 19:00〜</b><br><small style="color:var(--sub)">Café & Bar Sereness・定員6人（仮）・参加費は当日お店で（金額は未定）</small>
       <div class="acts"><button class="btn ${S.aiseki[n.key] ? "ghost" : "lamp"}" data-n="${n.key}">${S.aiseki[n.key] ? "申し込み済み（取り消す）" : "申し込む"}</button></div></div>`).join("")}</div>
     <h2 style="margin-top:20px">見守りのお店</h2>
     ${SHOPS.map(s => `<div class="card" style="${s.ok ? "" : "opacity:.6"}"><b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}</small><p style="margin:6px 0 0;font-size:.88em">${esc(s.note)}</p></div>`).join("")}
