@@ -281,10 +281,11 @@ function slidesToday() {
   photoBg(ctx, W, H, 0.55);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(50,34,26,.35)"); g.addColorStop(0.6, "rgba(50,34,26,.7)"); g.addColorStop(1, "rgba(50,34,26,.95)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const cal = (DATA && DATA.calendar) || [], d = new Date(), e = cal.find(x => x.date === ymd(d));
-  const closed = (e && e.type === "休業日") || (!e && d.getDay() === 3);
+  const useDh = $("dhOn") && $("dhOn").checked;   // 「日付と営業時間」で選んだ日・時間を使う
+  const cal = (DATA && DATA.calendar) || [], d = useDh ? dhParse($("dhDate").value) : new Date(), e = cal.find(x => x.date === ymd(d));
+  const closed = !useDh && ((e && e.type === "休業日") || (!e && d.getDay() === 3));
   const normal = (d.getDay() === 5 || d.getDay() === 6) ? "19:00〜3:00" : "19:00〜1:00";
-  const hours = e && /\d/.test(e.note || "") ? String(e.note).replace(/~/g, "〜") : normal;
+  const hours = useDh ? $("dhFrom").value + "〜" + $("dhTo").value : e && /\d/.test(e.note || "") ? String(e.note).replace(/~/g, "〜") : normal;
   centerText(ctx, (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）", 700, "bold 64px " + SANS, "#EBCB92");
   if (closed) {
     centerText(ctx, "本日はお休みです", 860, "bold 104px " + SERIF, "#FFF7EE");
@@ -814,6 +815,63 @@ function textEditor(kind, seen) {
   return wrap;
 }
 
+/* ===== 日付と営業時間を画像に入れる =====
+   日付（曜日つき）と「19:00〜1:00」を選んでおくと、作る画像の上に帯で入る。
+   入れる・入れないと時間は、このスマホにおぼえておく（日付は毎回「今日」から）。 */
+const DH_KEY = "postTool_dateHours";
+const DH = (() => { try { return JSON.parse(localStorage.getItem(DH_KEY) || "{}"); } catch (e) { return {}; } })();
+function dhSave() { try { localStorage.setItem(DH_KEY, JSON.stringify({ on: DH.on })); } catch (e) {} }
+function dhBizDay() { const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate() - 1); return d; }
+function dhParse(v) { const [y, m, d] = String(v).split("-").map(Number); return new Date(y, m - 1, d); }
+function dhDefault(d) {   // カレンダーに時間が書いてあればそれ、なければ 金・土は3時まで
+  const cal = (typeof DATA !== "undefined" && DATA && DATA.calendar) || [], e = cal.find(x => x.date === ymd(d));
+  // 営業時間として書いてあるのは「通常営業」「短縮営業」のメモだけ（貸切・イベントの時間は別もの）
+  const m = e && /営業/.test(e.type || "") && String(e.note || "").match(/(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})/);
+  if (m) return [(+m[1] % 24) + ":" + m[2], (+m[3] % 24) + ":" + m[4], e];   // 25:00 → 1:00
+  return ["19:00", (d.getDay() === 5 || d.getDay() === 6) ? "3:00" : "1:00", e];
+}
+function dhText() {
+  const d = dhParse($("dhDate").value);
+  return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）  " + $("dhFrom").value + "〜" + $("dhTo").value + " 営業";
+}
+function dhStamp(cvs) {
+  cvs.forEach(cv => {
+    const ctx = cv.getContext("2d"), W = cv.width, s = W / 1080, t = dhText();
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "bold " + Math.round(40 * s) + "px " + SANS;
+    const w = Math.min(W - 80 * s, ctx.measureText(t).width + 80 * s), h = 76 * s, x = (W - w) / 2, y = 36 * s;
+    ctx.fillStyle = "rgba(40,26,20,.78)"; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h);
+    ctx.fill(); ctx.strokeStyle = "rgba(235,203,146,.9)"; ctx.lineWidth = 2 * s; ctx.stroke();
+    ctx.fillStyle = "#F5DDB0"; ctx.fillText(t, W / 2, y + h / 2 + 2 * s, w - 40 * s);
+    ctx.restore();
+  });
+}
+(function dhSetup() {
+  if (!$("dhBox")) return;
+  const times = (a, b) => { const o = []; for (let m = a; m <= b; m += 30) { const h = Math.floor(m / 60) % 24; o.push(h + ":" + String(m % 60).padStart(2, "0")); } return o; };
+  const fill = (sel, list) => { sel.innerHTML = list.map(t => '<option>' + t + '</option>').join(""); };
+  fill($("dhFrom"), times(10 * 60, 23 * 60 + 30)); fill($("dhTo"), times(19 * 60, 30 * 60));
+  const setSel = (sel, v) => { if (![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML("beforeend", "<option>" + v + "</option>"); sel.value = v; };
+  const sum = () => { $("dhSum").textContent = $("dhOn").checked ? "（" + dhText().replace(" 営業", "") + "）" : "（入れない）"; };
+  const byDate = () => {
+    const d = dhParse($("dhDate").value), [f, t, e] = dhDefault(d);
+    $("dhWd").textContent = "（" + WD[d.getDay()] + "）";
+    setSel($("dhFrom"), f); setSel($("dhTo"), t);
+    const closed = (e && e.type === "休業日") || (!e && d.getDay() === 3);
+    $("dhHint").textContent = closed ? "※ この日はカレンダーではお休みになっています" : (e && e.type === "貸切" ? "※ この日は貸切があります：" + (e.note || "") : "");
+    sum();
+  };
+  $("dhDate").value = ymd(dhBizDay()); $("dhOn").checked = !!DH.on;
+  let touched = false;
+  $("dhDate").onchange = () => { touched = false; byDate(); };
+  $("dhFrom").onchange = $("dhTo").onchange = () => { touched = true; sum(); };
+  // カレンダーはあとから読みこまれるので、ひらいたときに時間を合わせ直す
+  $("dhBox").addEventListener("toggle", () => { if ($("dhBox").open && !touched) byDate(); });
+  $("dhOn").onchange = () => { DH.on = $("dhOn").checked; dhSave(); sum(); };
+  byDate();
+})();
+
 async function makeImages(kind, reopenEdit) {
   const box = $("imgOut"); box.innerHTML = '<p class="hint">画像を作っています…</p>';
   await loadCafePhoto(kind);
@@ -826,6 +884,7 @@ async function makeImages(kind, reopenEdit) {
     cp: () => slidesCampaign(false), cpStory: () => slidesCampaign(true),
     lineCp: () => window.slidesLineCp(), lineEv: () => window.slidesLineEv() };
   const { cvs, seen } = await withTextEdits(kind, () => (MAKERS[kind] || slidesPrice)());
+  if ($("dhOn") && $("dhOn").checked && kind !== "today") dhStamp(cvs);   // 「今夜の営業」は画像の中に入る
   const blobs = await Promise.all(cvs.map(c => new Promise(r => c.toBlob(r, "image/png"))));
   const files = blobs.map((b, i) => new File([b], "sereness-" + kind + "-" + (cvs[i].dataset.label || (i + 1)) + ".png", { type: "image/png" }));
   box.innerHTML = "";
