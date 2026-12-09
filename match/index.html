@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="はなしから">
+<meta name="theme-color" content="#1d2a44">
+<title>はなしから｜話から始まる、秋田の出会い（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1d2a44; --navy2:#2b3b5e; --snow:#f6f4ef; --lamp:#e8a15a; --lamp2:#f3c58d; --ink:#2c2c34; --sub:#8a8a96; --line:#e7e2d8; --pink:#d9667a; --green:#3f8f7a; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:var(--snow); line-height:1.65; -webkit-tap-highlight-color:transparent; overscroll-behavior-y:none; }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  .demo { background:#fff4e3; color:#8a5a1f; font-size:.75em; text-align:center; padding:4px 10px; }
+  header { background:var(--navy); color:#fff; padding:12px 16px calc(12px); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
+  header .logo { font-weight:700; font-size:1.15em; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
+  header .logo i { width:22px; height:22px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff8e8, var(--lamp2) 60%, var(--lamp)); display:inline-block; box-shadow:0 0 12px rgba(243,197,141,.7); }
+  header small { color:#b9c3d8; font-size:.72em; }
+  main { max-width:560px; margin:0 auto; padding:14px 14px 96px; }
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; }
+  nav.tabs button { flex:1; border:0; background:none; color:var(--sub); font-size:.7em; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 0; position:relative; }
+  nav.tabs button span { font-size:1.6em; line-height:1.1; filter:grayscale(1); opacity:.6; }
+  nav.tabs button.on { color:var(--navy); font-weight:700; } nav.tabs button.on span { filter:none; opacity:1; }
+  nav.tabs .badge { position:absolute; top:0; right:calc(50% - 22px); background:var(--pink); color:#fff; border-radius:999px; font-size:.85em; min-width:17px; height:17px; line-height:17px; padding:0 4px; font-weight:700; }
+  h2 { font-size:1.05em; margin:4px 0 10px; color:var(--navy); }
+  .lead { font-size:.85em; color:var(--sub); margin:-4px 0 12px; }
+  .btn { border:0; border-radius:999px; padding:12px 18px; font-weight:700; background:var(--navy); color:#fff; }
+  .btn.lamp { background:var(--lamp); color:#fff; } .btn.ghost { background:#fff; color:var(--navy); border:1px solid var(--line); }
+  .btn.wide { width:100%; }
+  .mini { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 12px; font-size:.8em; color:#555; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(29,42,68,.05); }
+  .chip { display:inline-block; font-size:.78em; padding:3px 10px; border-radius:999px; background:#f0eee8; color:#555; margin:0 4px 4px 0; }
+  .chip.same { background:#fde9d4; color:#a55a17; font-weight:700; }
+  .qa { margin:10px 0; } .qa .q { font-size:.75em; color:var(--sub); } .qa .a { font-size:1.02em; white-space:pre-wrap; }
+  .who { display:flex; align-items:center; gap:12px; }
+  .who .nm { font-weight:700; font-size:1.1em; } .who .meta { font-size:.8em; color:var(--sub); }
+  .ava { width:54px; height:54px; border-radius:50%; flex:none; display:grid; place-items:center; color:#fff; font-weight:700; font-size:1.2em; position:relative; overflow:hidden; }
+  .ava.lock { background:repeating-linear-gradient(135deg,#dfe3ec 0 6px,#eef0f5 6px 12px) !important; color:#9aa3b5; font-size:.62em; text-align:center; line-height:1.2; }
+  .fit { font-size:.8em; color:var(--lamp); letter-spacing:2px; }
+  .acts { display:flex; gap:10px; margin-top:14px; } .acts .btn { flex:1; }
+  .empty { text-align:center; color:var(--sub); padding:40px 10px; font-size:.9em; }
+  .row { display:flex; gap:8px; align-items:center; }
+  label { display:block; font-size:.8em; color:var(--sub); margin:12px 0 4px; }
+  .tagpick { display:flex; flex-wrap:wrap; gap:6px; }
+  .tagpick button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font-size:.85em; color:#555; }
+  .tagpick button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .seg { display:flex; gap:6px; } .seg button { flex:1; border:1px solid var(--line); background:#fff; border-radius:12px; padding:8px 0; font-size:.88em; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .list .item { display:flex; gap:12px; align-items:center; padding:12px 4px; border-bottom:1px solid var(--line); background:none; border-left:0; border-right:0; border-top:0; width:100%; text-align:left; color:inherit; }
+  .list .item .txt { flex:1; min-width:0; } .list .item .last { font-size:.82em; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--pink); }
+  /* トーク */
+  #chat { position:fixed; inset:0; background:var(--snow); z-index:40; display:none; flex-direction:column; }
+  #chat .top { background:var(--navy); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top)); }
+  #chat .top button { background:none; border:0; color:#fff; font-size:1.3em; }
+  #chat .top .t { flex:1; font-weight:700; } #chat .top .t small { display:block; font-weight:500; font-size:.7em; color:#b9c3d8; }
+  #msgs { flex:1; overflow:auto; padding:14px 12px; }
+  .m { max-width:78%; margin:6px 0; padding:9px 13px; border-radius:18px; font-size:.95em; white-space:pre-wrap; word-break:break-word; }
+  .m.me { margin-left:auto; background:var(--navy); color:#fff; border-bottom-right-radius:6px; }
+  .m.them { background:#fff; border:1px solid var(--line); border-bottom-left-radius:6px; }
+  .m.sys { margin:10px auto; background:#fff4e3; color:#8a5a1f; font-size:.8em; text-align:center; border-radius:12px; max-width:92%; }
+  .m.plan { background:#fff; border:2px solid var(--lamp2); }
+  .unlock { height:6px; background:#eee; border-radius:9px; overflow:hidden; margin:2px 12px 0; } .unlock i { display:block; height:100%; background:var(--lamp); }
+  .ulabel { font-size:.72em; color:var(--sub); text-align:center; margin:2px 0 6px; }
+  #chat .bar { display:flex; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--line); }
+  #chat .bar input { border-radius:999px; }
+  #chat .bar .btn { padding:10px 16px; white-space:nowrap; flex:none; }
+  .hints { display:flex; gap:6px; overflow-x:auto; padding:6px 10px 0; background:#fff; scrollbar-width:none; }
+  .hints button { flex:none; border:1px dashed var(--lamp2); background:#fffaf3; color:#a55a17; border-radius:999px; padding:4px 10px; font-size:.78em; }
+  /* シート */
+  .sheetBg { position:fixed; inset:0; background:rgba(20,26,40,.45); z-index:60; display:none; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:90vh; overflow:auto; background:#fff; border-radius:22px 22px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); z-index:61; display:none; max-width:560px; margin:0 auto; }
+  .sheet h3 { margin:0 0 8px; color:var(--navy); }
+  .shop { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; display:block; width:100%; text-align:left; background:#fff; color:inherit; }
+  .shop.on { border-color:var(--lamp); background:#fffaf3; }
+  .shop b { display:block; } .shop small { color:var(--sub); }
+  .shop.off { opacity:.5; }
+  /* マッチ */
+  #matchFx { position:fixed; inset:0; z-index:80; display:none; place-items:center; background:radial-gradient(circle at 50% 40%, #2b3b5e, #121a2c); color:#fff; text-align:center; padding:30px; }
+  #matchFx .moon { width:110px; height:110px; border-radius:50%; margin:0 auto 18px; background:radial-gradient(circle at 35% 35%, #fff8e8, var(--lamp2) 60%, var(--lamp)); box-shadow:0 0 50px rgba(243,197,141,.8); animation:glow 2s ease-in-out infinite alternate; }
+  @keyframes glow { from { box-shadow:0 0 30px rgba(243,197,141,.6); } to { box-shadow:0 0 70px rgba(243,197,141,.95); } }
+  #matchFx h3 { font-size:1.5em; margin:0 0 6px; letter-spacing:.1em; } #matchFx p { color:#c9d1e3; font-size:.9em; }
+  .snow { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .snow i { position:absolute; top:-10px; width:6px; height:6px; border-radius:50%; background:#fff; opacity:.8; animation:fall linear infinite; }
+  @keyframes fall { to { transform:translateY(110vh); } }
+  #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 20px; border-radius:30px; font-size:.88em; display:none; z-index:90; white-space:nowrap; }
+  /* はじめに */
+  .hero { text-align:center; padding:26px 10px 6px; }
+  .hero .moon { width:84px; height:84px; border-radius:50%; margin:0 auto 14px; background:radial-gradient(circle at 35% 35%, #fff8e8, var(--lamp2) 60%, var(--lamp)); box-shadow:0 0 40px rgba(243,197,141,.7); }
+  .hero h1 { font-size:1.5em; margin:0; color:var(--navy); letter-spacing:.08em; }
+  .hero p { color:var(--sub); margin:6px 0 0; font-size:.9em; }
+  .rules { font-size:.85em; } .rules li { margin:6px 0; }
+  .step { font-size:.75em; color:var(--lamp); font-weight:700; letter-spacing:.1em; }
+  .safety { background:#eef4f1; border:1px solid #cfe2da; color:#2f6b5b; border-radius:14px; padding:10px 12px; font-size:.82em; }
+</style>
+</head>
+<body>
+<div class="demo">これは試作品です。登録も会話もこのスマホの中だけで、出てくる人はすべて架空です。</div>
+<header><div class="logo"><i></i>はなしから</div><small>話から始まる、秋田の出会い</small></header>
+<main id="main"></main>
+<nav class="tabs" id="tabs" hidden>
+  <button data-t="find"><span>🌙</span>さがす</button>
+  <button data-t="liked"><span>💌</span>いいね<b class="badge" id="bLiked" hidden></b></button>
+  <button data-t="talk"><span>💬</span>トーク<b class="badge" id="bTalk" hidden></b></button>
+  <button data-t="meet"><span>🏮</span>会う</button>
+  <button data-t="me"><span>👤</span>わたし</button>
+</nav>
+
+<div id="chat">
+  <div class="top"><button id="chatBack" aria-label="もどる">‹</button><div class="ava" id="chatAva"></div><div class="t" id="chatName"></div><button id="chatMenu" aria-label="メニュー">⋯</button></div>
+  <div class="unlock"><i id="ulBar"></i></div><div class="ulabel" id="ulTxt"></div>
+  <div id="msgs"></div>
+  <div class="hints" id="hints"></div>
+  <div class="bar"><input id="msgIn" placeholder="メッセージ" enterkeyhint="send"><button class="btn" id="send">送る</button></div>
+</div>
+
+<div class="sheetBg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div id="matchFx"><div class="snow" id="snow"></div><div style="position:relative"><div class="moon"></div><h3>マッチしました</h3><p id="mfTxt"></p><button class="btn lamp" id="mfGo" style="margin-top:16px">話してみる</button><br><button class="mini" id="mfLater" style="margin-top:10px;background:none;color:#c9d1e3;border-color:#56678c">あとで</button></div></div>
+<div id="toast"></div>
+
+<script>
+/* ======================================================================
+   はなしから（試作）
+   ・顔より先に「話」：さがす画面では写真なし。3つの答えと暮らしのことだけ
+   ・メッセージを何往復かすると、おたがいの写真が見えるようになる
+   ・会うときは「見守りのお店」で。店主が見ているので、はじめてでも安心
+   ・この試作は、すべてこのスマホの中だけ（サーバーなし・架空の人だけ）
+   ====================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const KEY = "hanashikara_demo_v1";
+const UNLOCK = 4; // おたがいに4通ずつ送ったら写真が見える
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+
+const AREAS = ["秋田市", "潟上・男鹿", "能代・山本", "大館・鹿角・北秋田", "由利本荘・にかほ", "大仙・仙北", "横手・湯沢"];
+const TAGS = ["車あり", "雪かき得意", "地元育ち", "Uターン", "移住してきた", "お酒すき", "お酒弱め", "夜型", "朝型", "温泉", "ドライブ", "ゲーム", "アニメ・漫画", "映画", "音楽・ライブ", "カフェめぐり", "料理", "アウトドア", "スポーツ観戦", "動物すき", "読書", "カラオケ"];
+const QS = [["hamari", "最近ハマっていること"], ["holiday", "休みの日の過ごし方"], ["akita", "秋田のすきなところ"]];
+const HINTS = ["その話、もう少しくわしく聞きたいです", "おすすめを教えてください", "わたしも最近〜にハマってます", "休みの日はどのへんに出かけますか？", "雪の日はどう過ごしてますか？"];
+
+// 架空の人たち（実在の人ではありません）
+const PEOPLE = [
+  { id: "p1", name: "ゆき", age: 27, sex: "f", seek: "m", area: "秋田市", tags: ["夜型", "カフェめぐり", "お酒すき", "映画"], hamari: "夜にやってるカフェを探すこと。川反あたりを開拓中です", holiday: "昼まで寝て、夕方から映画かカフェ", akita: "冬の夜の静けさ。雪の音がすき", likesMe: true, hue: 330 },
+  { id: "p2", name: "そら", age: 31, sex: "m", seek: "f", area: "秋田市", tags: ["車あり", "ドライブ", "温泉", "地元育ち"], hamari: "男鹿のほうへ夕日を見にドライブ", holiday: "温泉に入って、帰りにラーメン", akita: "どこに行っても温泉があるところ", likesMe: true, hue: 210 },
+  { id: "p3", name: "なお", age: 34, sex: "f", seek: "m", area: "大仙・仙北", tags: ["Uターン", "料理", "読書", "朝型"], hamari: "いぶりがっこを使った料理の研究", holiday: "朝市に行って、午後は本を読む", akita: "食べものが全部おいしい", likesMe: false, hue: 30 },
+  { id: "p4", name: "けん", age: 29, sex: "m", seek: "f", area: "横手・湯沢", tags: ["ゲーム", "アニメ・漫画", "夜型", "お酒弱め"], hamari: "レトロゲームを集めること。ファミコン世代じゃないけど", holiday: "家でゲームか、友だちとボードゲーム", akita: "人があったかいところ", likesMe: true, hue: 150 },
+  { id: "p5", name: "まい", age: 25, sex: "f", seek: "m", area: "秋田市", tags: ["音楽・ライブ", "カラオケ", "お酒すき", "移住してきた"], hamari: "地元のバンドのライブに通うこと", holiday: "カラオケで3時間歌う", akita: "移住して2年、星がきれいなこと", likesMe: false, hue: 280 },
+  { id: "p6", name: "たく", age: 37, sex: "m", seek: "f", area: "由利本荘・にかほ", tags: ["アウトドア", "車あり", "雪かき得意", "朝型"], hamari: "鳥海山のまわりでキャンプ", holiday: "山か海。雨の日はコーヒーをいれる", akita: "鳥海山が毎日見えること", likesMe: true, hue: 100 },
+  { id: "p7", name: "はる", age: 30, sex: "f", seek: "m", area: "能代・山本", tags: ["動物すき", "映画", "温泉", "地元育ち"], hamari: "保護猫カフェのボランティア", holiday: "猫と昼寝、夜は映画", akita: "白神山地の緑", likesMe: true, hue: 20 },
+  { id: "p8", name: "りょう", age: 26, sex: "m", seek: "f", area: "秋田市", tags: ["スポーツ観戦", "お酒すき", "カラオケ", "夜型"], hamari: "バスケの試合を見に行くこと", holiday: "友だちと飲みに行く。川反が多いです", akita: "地元チームの応援がアツい", likesMe: false, hue: 0 },
+  { id: "p9", name: "あや", age: 33, sex: "f", seek: "m", area: "大館・鹿角・北秋田", tags: ["料理", "カフェめぐり", "読書", "Uターン"], hamari: "きりたんぽ鍋のアレンジ", holiday: "カフェで本を読んで、帰りにパン屋", akita: "季節がはっきりしているところ", likesMe: true, hue: 45 },
+  { id: "p10", name: "しゅん", age: 40, sex: "m", seek: "f", area: "潟上・男鹿", tags: ["料理", "アウトドア", "車あり", "地元育ち"], hamari: "釣ったハタハタでしょっつる鍋", holiday: "朝から釣り、夜は料理", akita: "海も山もすぐ近いところ", likesMe: false, hue: 190 },
+  { id: "p11", name: "めぐ", age: 28, sex: "f", seek: "m", area: "秋田市", tags: ["ゲーム", "夜型", "アニメ・漫画", "お酒弱め"], hamari: "協力プレイのゲーム。いっしょにやる人募集中", holiday: "ゲームと昼寝のくり返し", akita: "冬にこたつでゲームできるところ", likesMe: true, hue: 300 },
+  { id: "p12", name: "だい", age: 32, sex: "m", seek: "f", area: "秋田市", tags: ["カフェめぐり", "映画", "読書", "移住してきた"], hamari: "秋田の古い喫茶店めぐり", holiday: "映画を観て、感想を書く", akita: "移住してきて、ごはんのおいしさに驚いた", likesMe: true, hue: 240 }
+];
+const REPLIES = [
+  "はじめまして！メッセージありがとうございます😊",
+  "そうなんです、けっこう本気でハマってます笑",
+  "わかります！秋田だとなかなか話せる人がいなくて",
+  "おすすめ、今度まとめて送りますね",
+  "こうやって話すの楽しいです。写真、見えるようになりましたね",
+  "よかったら今度、お店でお茶でもしながら話しませんか？",
+  "いいですね、楽しみにしてます！"
+];
+const SHOPS = [
+  { id: "s1", name: "Café & Bar Sereness", area: "秋田市大町（川反）", note: "19時〜。ソフトドリンクだけでもOK。恋の相談はマスターがお聞きします", ok: true },
+  { id: "s2", name: "見守りのお店（募集中）", area: "秋田市内", note: "いっしょに見守ってくれるお店を募集しています", ok: false },
+  { id: "s3", name: "見守りのお店（募集中）", area: "横手・大仙", note: "いっしょに見守ってくれるお店を募集しています", ok: false }
+];
+
+/* ---------- 保存 ---------- */
+let S;
+function load() { try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S = null; } if (!S) S = { me: null, likes: {}, passes: {}, matches: {}, plans: [], blocked: {}, reports: [] }; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+load();
+const P = id => PEOPLE.find(p => p.id === id);
+
+/* ---------- 相性（話が合いそう度） ---------- */
+function fit(p) {
+  if (!S.me) return { n: 0, same: [] };
+  const same = p.tags.filter(t => S.me.tags.includes(t));
+  let n = same.length * 2 + (p.area === S.me.area ? 2 : 0) + (Math.abs(p.age - S.me.age) <= 5 ? 1 : 0);
+  return { n: Math.min(5, Math.max(1, Math.round(n / 2))), same };
+}
+const moons = n => "●".repeat(n) + "○".repeat(5 - n);
+
+/* ---------- アバター（写真のかわり。試作なので絵で表す） ---------- */
+function ava(p, unlocked, size) {
+  const st = size ? `width:${size}px;height:${size}px;` : "";
+  if (!unlocked) return `<div class="ava lock" style="${st}">写真は<br>話してから</div>`;
+  return `<div class="ava" style="${st}background:radial-gradient(circle at 30% 30%, hsl(${p.hue},70%,78%), hsl(${p.hue},45%,48%))">${esc(p.name[0])}</div>`;
+}
+const isUnlocked = id => { const m = S.matches[id]; return !!(m && m.unlocked); };
+
+/* ---------- 画面の切り替え ---------- */
+let tab = "find";
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); window.scrollTo(0, 0); });
+function render() {
+  if (!S.me) { $("tabs").hidden = true; return renderStart(); }
+  $("tabs").hidden = false; $("main").onclick = null;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const likedMe = PEOPLE.filter(p => visible(p) && p.likesMe && !S.likes[p.id] && !S.passes[p.id]);
+  $("bLiked").hidden = !likedMe.length; $("bLiked").textContent = likedMe.length;
+  const unread = Object.values(S.matches).filter(m => m.unread && !S.blocked[m.id]).length;
+  $("bTalk").hidden = !unread; $("bTalk").textContent = unread;
+  ({ find: renderFind, liked: renderLiked, talk: renderTalk, meet: renderMeet, me: renderMe })[tab]();
+}
+// おたがいの「さがしている相手」に合う人だけ
+function visible(p) {
+  if (S.blocked[p.id]) return false;
+  const okMe = S.me.seek === "any" || p.sex === S.me.seek;
+  const okThem = p.seek === "any" || p.seek === S.me.sex;
+  return okMe && okThem;
+}
+
+/* ---------- はじめに（登録） ---------- */
+let draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false };
+function renderStart() {
+  const d = draft, m = $("main");
+  if (d.step === 0) {
+    m.innerHTML = `<div class="hero"><div class="moon"></div><h1>はなしから</h1><p>顔より先に、話から。<br>秋田で、ちゃんと気が合う人と出会う。</p></div>
+    <div class="card rules"><b>はなしからの3つのきまり</b><ol>
+      <li><b>さがすときは写真なし。</b>3つの質問の答えと、秋田での暮らしのことだけで「いいね」します。</li>
+      <li><b>話してから、写真が見える。</b>おたがいに${UNLOCK}通ずつ送ると、写真が見えるようになります。</li>
+      <li><b>はじめて会うのは「見守りのお店」で。</b>店主が見ているお店で会うので、はじめてでも安心です。</li></ol></div>
+    <button class="btn lamp wide" id="go">はじめる</button>`;
+    $("go").onclick = () => { d.step = 1; render(); };
+  } else if (d.step === 1) {
+    m.innerHTML = `<p class="step">STEP 1 / 3</p><h2>年齢の確認と、あなたのこと</h2>
+    <div class="safety">本番では、身分証で18歳以上かを確かめます（専門の本人確認サービスを使います）。この試作では確認のふりだけです。</div>
+    <label><input type="checkbox" id="adult" style="width:auto" ${d.adult ? "checked" : ""}> 18歳以上で、独身です</label>
+    <label for="nm">ニックネーム（本名は入れないでください）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
+    <label for="ag">年齢</label><input id="ag" inputmode="numeric" maxlength="2" value="${esc(d.age)}" placeholder="例：30">
+    <label>あなたは</label><div class="seg" id="sx"><button data-v="m">男性</button><button data-v="f">女性</button><button data-v="o">その他</button></div>
+    <label>さがしている相手</label><div class="seg" id="sk"><button data-v="m">男性</button><button data-v="f">女性</button><button data-v="any">どちらでも</button></div>
+    <label for="ar">住んでいるところ</label><select id="ar"><option value="">えらぶ</option>${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select>
+    <div class="acts"><button class="btn ghost" id="back">もどる</button><button class="btn" id="next">つぎへ</button></div>`;
+    const seg = (id, k) => { const el = $(id); const paint = () => el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === d[k])); paint(); el.onclick = e => { const b = e.target.closest("button"); if (b) { d[k] = b.dataset.v; paint(); } }; };
+    seg("sx", "sex"); seg("sk", "seek");
+    const keep = () => { d.adult = $("adult").checked; d.name = $("nm").value.trim(); d.age = $("ag").value.trim(); d.area = $("ar").value; };
+    $("back").onclick = () => { keep(); d.step = 0; render(); };
+    $("next").onclick = () => {
+      keep(); const a = parseInt(d.age, 10);
+      if (!d.adult) return toast("18歳以上の方だけ使えます");
+      if (!d.name) return toast("ニックネームを入れてください");
+      if (!(a >= 18 && a <= 99)) return toast("年齢を入れてください");
+      if (!d.sex || !d.seek || !d.area) return toast("えらんでいないところがあります");
+      d.step = 2; render(); window.scrollTo(0, 0);
+    };
+  } else if (d.step === 2) {
+    m.innerHTML = `<p class="step">STEP 2 / 3</p><h2>3つの質問に答える</h2><p class="lead">これがあなたの「顔」になります。くわしいほど、話しかけてもらいやすくなります。</p>
+    ${QS.map(([k, q]) => `<label for="q_${k}">${q}</label><textarea id="q_${k}" rows="2" maxlength="80">${esc(d[k])}</textarea>`).join("")}
+    <div class="acts"><button class="btn ghost" id="back">もどる</button><button class="btn" id="next">つぎへ</button></div>`;
+    const keep = () => QS.forEach(([k]) => d[k] = $("q_" + k).value.trim());
+    $("back").onclick = () => { keep(); d.step = 1; render(); };
+    $("next").onclick = () => { keep(); if (QS.some(([k]) => d[k].length < 4)) return toast("どれも少しずつ書いてください（4文字以上）"); d.step = 3; render(); window.scrollTo(0, 0); };
+  } else {
+    m.innerHTML = `<p class="step">STEP 3 / 3</p><h2>秋田での暮らし</h2><p class="lead">あてはまるものを3つ以上。同じものがある人は「話が合いそう」になります。</p>
+    <div class="tagpick" id="tp">${TAGS.map(t => `<button class="${d.tags.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
+    <label style="margin-top:16px"><input type="checkbox" id="agree" style="width:auto" ${d.agree ? "checked" : ""}> 利用規約とプライバシーポリシーに同意します（試作のため本文はまだありません）</label>
+    <div class="acts"><button class="btn ghost" id="back">もどる</button><button class="btn lamp" id="done">はじめる</button></div>`;
+    $("tp").onclick = e => { const b = e.target.closest("button"); if (!b) return; const t = b.textContent; d.tags = d.tags.includes(t) ? d.tags.filter(x => x !== t) : d.tags.concat(t); b.classList.toggle("on"); };
+    $("back").onclick = () => { d.agree = $("agree").checked; d.step = 2; render(); };
+    $("done").onclick = () => {
+      d.agree = $("agree").checked;
+      if (d.tags.length < 3) return toast("3つ以上えらんでください");
+      if (!d.agree) return toast("規約への同意が必要です");
+      S.me = { name: d.name, age: parseInt(d.age, 10), sex: d.sex, seek: d.seek, area: d.area, tags: d.tags, hamari: d.hamari, holiday: d.holiday, akita: d.akita, hue: 40 };
+      save(); tab = "find"; render(); window.scrollTo(0, 0); toast("ようこそ、" + d.name + "さん");
+    };
+  }
+}
+
+/* ---------- さがす ---------- */
+let filterArea = "";
+function personCard(p, mode) {
+  const f = fit(p);
+  return `<div class="card" data-id="${p.id}">
+    <div class="who">${ava(p, isUnlocked(p.id))}<div><div class="nm">${esc(p.name)}</div><div class="meta">${p.age}歳・${esc(p.area)}</div><div class="fit" title="話が合いそう度">${moons(f.n)} <span style="color:var(--sub);letter-spacing:0">話が合いそう</span></div></div></div>
+    ${QS.map(([k, q]) => `<div class="qa"><div class="q">${q}</div><div class="a">${esc(p[k])}</div></div>`).join("")}
+    <div>${p.tags.map(t => `<span class="chip ${S.me.tags.includes(t) ? "same" : ""}">${esc(t)}</span>`).join("")}</div>
+    ${mode === "liked" ? `<p style="font-size:.8em;color:var(--pink);margin:8px 0 0">💌 ${esc(p.name)}さんから、いいねが届いています</p>` : ""}
+    ${mode === "view" ? "" : `<div class="acts"><button class="btn ghost" data-a="pass">こんどにする</button><button class="btn lamp" data-a="like">${mode === "liked" ? "いいねを返す" : "いいね"}</button></div>`}
+  </div>`;
+}
+function renderFind() {
+  const list = PEOPLE.filter(p => visible(p) && !S.likes[p.id] && !S.passes[p.id] && !S.matches[p.id] && (!filterArea || p.area === filterArea))
+    .sort((a, b) => fit(b).n - fit(a).n);
+  $("main").innerHTML = `<h2>さがす</h2><p class="lead">写真はまだ見えません。答えと暮らしで、気になる人に「いいね」を。</p>
+    <div class="row" style="margin-bottom:12px"><select id="fa"><option value="">秋田県ぜんぶ</option>${AREAS.map(a => `<option ${a === filterArea ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+    <div id="cards">${list.length ? list.map(p => personCard(p)).join("") : '<div class="empty">いまは、ここまでです。<br>「こんどにする」にした人は、わたしの画面から戻せます。</div>'}</div>`;
+  $("fa").onchange = () => { filterArea = $("fa").value; render(); };
+  $("cards").onclick = onCardAct;
+}
+function onCardAct(e) {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.closest("[data-id]").dataset.id, p = P(id);
+  if (b.dataset.a === "pass") { S.passes[id] = 1; save(); render(); toast("こんどにしました"); return; }
+  S.likes[id] = Date.now(); save();
+  if (p.likesMe) makeMatch(p);
+  else { render(); toast(p.name + "さんに、いいねを送りました"); setTimeout(() => { if (!S.matches[id] && Math.random() < .5) { makeMatch(p, true); } }, 6000); }
+}
+function makeMatch(p, later) {
+  S.matches[p.id] = { id: p.id, at: Date.now(), msgs: [{ from: "sys", t: "マッチしました。まずは、" + p.name + "さんの答えから話しかけてみましょう" }], unlocked: false, unread: !!later, r: 0 };
+  save(); render();
+  $("mfTxt").innerHTML = esc(p.name) + "さんも、あなたの答えが気になっていたみたい。<br>まずは「話」から。";
+  const sn = $("snow"); sn.innerHTML = Array.from({ length: 30 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${4 + Math.random() * 6}s;animation-delay:${-Math.random() * 8}s;opacity:${.3 + Math.random() * .6}"></i>`).join("");
+  $("matchFx").style.display = "grid";
+  $("mfGo").onclick = () => { $("matchFx").style.display = "none"; openChat(p.id); };
+  $("mfLater").onclick = () => { $("matchFx").style.display = "none"; };
+}
+
+/* ---------- いいね ---------- */
+function renderLiked() {
+  const list = PEOPLE.filter(p => visible(p) && p.likesMe && !S.likes[p.id] && !S.passes[p.id] && !S.matches[p.id]);
+  const sent = PEOPLE.filter(p => S.likes[p.id] && !S.matches[p.id]);
+  $("main").innerHTML = `<h2>あなたにいいね</h2><p class="lead">いいねを返すと、マッチして話せるようになります。</p>
+    <div id="cards">${list.length ? list.map(p => personCard(p, "liked")).join("") : '<div class="empty">まだ届いていません</div>'}</div>
+    ${sent.length ? `<h2 style="margin-top:20px">送ったいいね</h2><div class="list">${sent.map(p => `<div class="item">${ava(p, false)}<div class="txt"><b>${esc(p.name)}</b><div class="last">返事を待っています</div></div></div>`).join("")}</div>` : ""}`;
+  $("cards").onclick = onCardAct;
+}
+
+/* ---------- トーク ---------- */
+function renderTalk() {
+  const ms = Object.values(S.matches).filter(m => !S.blocked[m.id]).sort((a, b) => (b.lastAt || b.at) - (a.lastAt || a.at));
+  $("main").innerHTML = `<h2>トーク</h2>${ms.length ? `<div class="list" id="tl">${ms.map(m => { const p = P(m.id), last = m.msgs.filter(x => x.from !== "sys").slice(-1)[0];
+    return `<button class="item" data-id="${p.id}">${ava(p, m.unlocked)}<div class="txt"><b>${esc(p.name)}</b> <small style="color:var(--sub)">${p.age}歳・${esc(p.area)}</small><div class="last">${last ? esc(last.t) : "まだ話していません"}</div></div>${m.unread ? '<span class="dot"></span>' : ""}</button>`; }).join("")}</div>`
+    : '<div class="empty">マッチすると、ここで話せます。<br>まずは「さがす」から。</div>'}`;
+  const tl = $("tl"); if (tl) tl.onclick = e => { const b = e.target.closest("[data-id]"); if (b) openChat(b.dataset.id); };
+}
+let chatId = null;
+function openChat(id) {
+  chatId = id; const m = S.matches[id]; m.unread = false; save();
+  $("chat").style.display = "flex"; drawChat(); setTimeout(() => $("msgs").scrollTop = 1e6, 30); render();
+}
+function counts(m) { return { me: m.msgs.filter(x => x.from === "me").length, them: m.msgs.filter(x => x.from === "them").length }; }
+function drawChat() {
+  const m = S.matches[chatId], p = P(chatId);
+  $("chatAva").outerHTML = ava(p, m.unlocked, 36).replace('class="ava', 'id="chatAva" class="ava');
+  $("chatName").innerHTML = esc(p.name) + `<small>${p.age}歳・${esc(p.area)}</small>`;
+  const c = counts(m), pr = Math.min(1, (Math.min(c.me, UNLOCK) + Math.min(c.them, UNLOCK)) / (UNLOCK * 2));
+  $("ulBar").style.width = (m.unlocked ? 100 : pr * 100) + "%";
+  $("ulTxt").textContent = m.unlocked ? "写真が見えるようになりました" : `写真が見えるまで：あなた ${Math.min(c.me, UNLOCK)}/${UNLOCK}・${p.name}さん ${Math.min(c.them, UNLOCK)}/${UNLOCK}`;
+  $("msgs").innerHTML = m.msgs.map(x => `<div class="m ${x.from === "me" ? "me" : x.from === "them" ? "them" : x.plan ? "sys plan" : "sys"}">${esc(x.t)}</div>`).join("");
+  $("hints").innerHTML = (m.msgs.filter(x => x.from === "me").length < 2 ? [p.name + "さんの「" + p.hamari.slice(0, 12) + "…」、気になりました！"] : []).concat(HINTS).map(h => `<button>${esc(h)}</button>`).join("");
+}
+$("hints").onclick = e => { const b = e.target.closest("button"); if (b) { $("msgIn").value = b.textContent.replace("〜", ""); $("msgIn").focus(); } };
+$("chatBack").onclick = () => { $("chat").style.display = "none"; chatId = null; render(); };
+// 会う前に連絡先を交換しようとしたら、ひとこと注意
+const CONTACT = /(\d{2,4}[-ー－\s]?\d{2,4}[-ー－\s]?\d{3,4})|(line\s*(id|ＩＤ)?\s*[:：]?)|(ＬＩＮＥ)|([\w.+-]+@[\w-]+\.[\w.]+)|(インスタ|instagram|@[a-z0-9_.]{3,})/i;
+function sendMsg() {
+  const t = $("msgIn").value.trim(); if (!t || !chatId) return;
+  const m = S.matches[chatId];
+  if (CONTACT.test(t) && !confirm("連絡先（電話・LINE・SNSなど）を送ろうとしていませんか？\nはなしからでは、見守りのお店で一度会ってからの交換をおすすめしています。\nこのまま送りますか？")) return;
+  m.msgs.push({ from: "me", t, at: Date.now() }); m.lastAt = Date.now(); $("msgIn").value = "";
+  checkUnlock(m); save(); drawChat(); $("msgs").scrollTop = 1e6;
+  const id = chatId; // 架空の相手から返事
+  setTimeout(() => {
+    const mm = S.matches[id]; if (!mm || S.blocked[id]) return;
+    mm.msgs.push({ from: "them", t: REPLIES[Math.min(mm.r, REPLIES.length - 1)], at: Date.now() }); mm.r++; mm.lastAt = Date.now();
+    checkUnlock(mm);
+    if (chatId === id) { drawChat(); $("msgs").scrollTop = 1e6; } else { mm.unread = true; }
+    save(); render();
+  }, 1200 + Math.random() * 1200);
+}
+function checkUnlock(m) {
+  const c = counts(m);
+  if (!m.unlocked && c.me >= UNLOCK && c.them >= UNLOCK) { m.unlocked = true; m.msgs.push({ from: "sys", t: "📷 おたがいの写真が見えるようになりました。会ってみたくなったら、下の「⋯」から見守りのお店をえらべます" }); toast("写真が見えるようになりました"); }
+}
+$("send").onclick = sendMsg;
+$("msgIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sendMsg(); } });
+
+/* ---------- シート（メニュー・会う・通報） ---------- */
+function openSheet(html) { $("sheet").innerHTML = html; $("sheetBg").style.display = $("sheet").style.display = "block"; }
+function closeSheet() { $("sheetBg").style.display = $("sheet").style.display = "none"; }
+$("sheetBg").onclick = closeSheet;
+$("chatMenu").onclick = () => {
+  const p = P(chatId);
+  openSheet(`<h3>${esc(p.name)}さん</h3>
+    <button class="btn lamp wide" id="shMeet" style="margin-bottom:8px">🏮 見守りのお店で会う</button>
+    <button class="btn ghost wide" id="shProf" style="margin-bottom:8px">プロフィールを見る</button>
+    <button class="btn ghost wide" id="shRep" style="margin-bottom:8px;color:#b33">通報する</button>
+    <button class="btn ghost wide" id="shBlk" style="color:#b33">ブロックする</button>`);
+  $("shMeet").onclick = () => meetSheet(chatId);
+  $("shProf").onclick = () => openSheet(personCard(p, "view"));
+  $("shRep").onclick = () => reportSheet(chatId);
+  $("shBlk").onclick = () => { if (!confirm(p.name + "さんをブロックしますか？\nおたがいに見えなくなり、トークもできなくなります。")) return; S.blocked[chatId] = Date.now(); save(); closeSheet(); $("chat").style.display = "none"; chatId = null; render(); toast("ブロックしました"); };
+};
+function reportSheet(id) {
+  const p = P(id), why = ["しつこい・こわい", "お金やほかのサービスに誘われた", "プロフィールがうそっぽい", "18歳未満かもしれない", "そのほか"];
+  openSheet(`<h3>${esc(p.name)}さんを通報</h3><p class="lead">運営が内容を確かめます。相手には知らされません。</p>
+    <div class="tagpick" id="rw">${why.map(w => `<button>${w}</button>`).join("")}</div>
+    <label for="rn">くわしく（任意）</label><textarea id="rn" rows="2"></textarea>
+    <div class="acts"><button class="btn ghost" id="rc">やめる</button><button class="btn" id="rs" style="background:#b33">通報する</button></div>`);
+  $("rw").onclick = e => { const b = e.target.closest("button"); if (b) b.classList.toggle("on"); };
+  $("rc").onclick = closeSheet;
+  $("rs").onclick = () => { const ws = [...$("rw").querySelectorAll(".on")].map(b => b.textContent); if (!ws.length) return toast("理由をえらんでください"); S.reports.push({ id, ws, note: $("rn").value, at: Date.now() }); save(); closeSheet(); toast("通報を受けつけました（試作）"); };
+}
+function meetSheet(id) {
+  const p = P(id), m = S.matches[id];
+  if (!m.unlocked) return openSheet(`<h3>まだ会う前の準備中</h3><p>おたがいに${UNLOCK}通ずつ話して、写真が見えるようになってから、会う約束ができます。<br>まずは、もう少し話してみましょう。</p><button class="btn wide" onclick="closeSheet()">わかった</button>`);
+  const d = new Date(); d.setDate(d.getDate() + 3); const ds = d.toISOString().slice(0, 10);
+  let shop = "s1";
+  openSheet(`<h3>🏮 見守りのお店で会う</h3><p class="lead">はじめて会うのは、店主が見守るお店で。席はお店の近くで、ほかのお客さんもいる明るい場所です。</p>
+    <div id="shops">${SHOPS.map(s => `<button class="shop ${s.id === shop ? "on" : ""} ${s.ok ? "" : "off"}" data-s="${s.id}" ${s.ok ? "" : "disabled"}><b>${esc(s.name)}</b><small>${esc(s.area)}　${esc(s.note)}</small></button>`).join("")}</div>
+    <div class="row"><div style="flex:1"><label>日にち</label><input type="date" id="md" value="${ds}"></div><div style="flex:1"><label>時間</label><input type="time" id="mt" value="20:00"></div></div>
+    <div class="safety" style="margin-top:12px">安全のために<br>・はじめて会う日は、お店で会ってお店で解散<br>・送り迎えや、家・ホテルへの誘いには乗らない<br>・何かあったら、店主に声をかけてください</div>
+    <div class="acts"><button class="btn ghost" id="mc">やめる</button><button class="btn lamp" id="ms">${esc(p.name)}さんに提案する</button></div>`);
+  $("shops").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; shop = b.dataset.s; document.querySelectorAll(".shop").forEach(x => x.classList.toggle("on", x === b)); };
+  $("mc").onclick = closeSheet;
+  $("ms").onclick = () => {
+    const s = SHOPS.find(x => x.id === shop), date = $("md").value, time = $("mt").value; if (!date || !time) return toast("日にちと時間を入れてください");
+    const dd = new Date(date + "T12:00"), lbl = (dd.getMonth() + 1) + "/" + dd.getDate() + "（" + "日月火水木金土"[dd.getDay()] + "）" + time;
+    const plan = { id: "pl" + Date.now(), who: id, shop: s.id, date, time, lbl, st: "提案中" };
+    S.plans.push(plan);
+    m.msgs.push({ from: "sys", plan: true, t: "🏮 会う提案を送りました\n" + lbl + "　" + s.name }); m.lastAt = Date.now();
+    save(); closeSheet(); drawChat(); $("msgs").scrollTop = 1e6;
+    setTimeout(() => { plan.st = "決まり"; m.msgs.push({ from: "them", t: "ぜひ！" + lbl + "、" + s.name + "で。楽しみにしてます😊" }); m.msgs.push({ from: "sys", plan: true, t: "✅ 会う日が決まりました。「会う」タブに入っています" }); save(); if (chatId === id) { drawChat(); $("msgs").scrollTop = 1e6; } render(); }, 1800);
+  };
+}
+
+/* ---------- 会う ---------- */
+function renderMeet() {
+  const pls = S.plans.filter(x => !S.blocked[x.who]).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  $("main").innerHTML = `<h2>会う</h2><p class="lead">はじめて会うのは「見守りのお店」で。</p>
+    ${pls.length ? pls.map(x => { const p = P(x.who), s = SHOPS.find(y => y.id === x.shop); return `<div class="card"><div class="who">${ava(p, isUnlocked(p.id))}<div><div class="nm">${esc(p.name)}さん</div><div class="meta">${esc(x.lbl)}・<b style="color:${x.st === "決まり" ? "var(--green)" : "var(--lamp)"}">${x.st}</b></div></div></div>
+      <p style="margin:10px 0 0">🏮 <b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}　${esc(s.note)}</small></p>
+      <div class="acts"><button class="btn ghost" data-chat="${p.id}">トークを見る</button></div></div>`; }).join("")
+    : '<div class="empty">まだ予定はありません。<br>トークで写真が見えるようになったら、「⋯」から見守りのお店をえらべます。</div>'}
+    <h2 style="margin-top:20px">見守りのお店</h2>
+    ${SHOPS.map(s => `<div class="card" style="${s.ok ? "" : "opacity:.6"}"><b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}</small><p style="margin:6px 0 0;font-size:.88em">${esc(s.note)}</p></div>`).join("")}
+    <div class="safety">見守りのお店は、はじめて会う2人のために「明るくて、ほかのお客さんもいる席」を用意し、困ったときに声をかけられるお店です。</div>`;
+  $("main").onclick = e => { const b = e.target.closest("[data-chat]"); if (b) openChat(b.dataset.chat); };
+}
+
+/* ---------- わたし ---------- */
+function renderMe() {
+  const me = S.me;
+  $("main").onclick = null;
+  $("main").innerHTML = `<h2>わたし</h2>
+    <div class="card"><div class="who"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}</div></div></div>
+    ${QS.map(([k, q]) => `<div class="qa"><div class="q">${q}</div><div class="a">${esc(me[k])}</div></div>`).join("")}
+    <div>${me.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
+    <div class="card" style="font-size:.88em"><b>写真</b><p style="margin:4px 0 0;color:var(--sub)">本番では、ここで写真を登録します。写真は、マッチして${UNLOCK}通ずつ話した相手にだけ見えます。</p></div>
+    <button class="btn ghost wide" id="undoPass" style="margin-bottom:8px">「こんどにする」にした人を戻す</button>
+    <button class="btn ghost wide" id="unblock" style="margin-bottom:8px">ブロックした人を戻す（${Object.keys(S.blocked).length}人）</button>
+    <button class="btn ghost wide" id="reset" style="color:#b33">試作をはじめからやり直す</button>
+    <p class="lead" style="margin-top:16px">試作品です。入れた内容はこのスマホの中だけに保存され、どこにも送られません。</p>`;
+  $("undoPass").onclick = () => { S.passes = {}; save(); toast("戻しました"); };
+  $("unblock").onclick = () => { S.blocked = {}; save(); render(); toast("戻しました"); };
+  $("reset").onclick = () => { if (!confirm("登録・いいね・トークをすべて消して、はじめからにしますか？")) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false }; tab = "find"; render(); };
+}
+
+render();
+</script>
+</body>
+</html>
