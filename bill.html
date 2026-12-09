@@ -304,7 +304,9 @@ async function verifyLedger() {
     const queued = new Set(loadQ().filter(p => p.type === "ledger_save").map(p => String(p.record.id)));
     let ok = 0, miss = 0;
     recent.forEach(b => {
-      if (ids.has(String(b.ledgerId))) { b.ledgerOk = true; ok++; }
+      if (ids.has(String(b.ledgerId))) { b.ledgerOk = true; delete b.ledgerRemoved; ok++; }
+      // 一度帳簿で確認できたのに無い → 帳簿で消した。送り直さない
+      else if ((b.ledgerOk === true || b.ledgerRemoved) && !queued.has(String(b.ledgerId))) { b.ledgerRemoved = true; b.ledgerOk = undefined; }
       else { b.ledgerOk = false; miss++; b.retry = (b.retry || 0) + 1; if (!queued.has(String(b.ledgerId)) && b.retry <= 3) toLedgerQueue(b); }
     });
     save(); verifyState = { ok, miss };
@@ -346,7 +348,7 @@ function unLedger(b) {
   const id = b.ledgerId, q = loadQ(), had = q.some(p => p.type === "ledger_save" && p.record.id === id);
   const nq = q.filter(p => !(p.type === "ledger_save" && p.record.id === id));
   if (!had) nq.push({ type: "ledger_delete", id });
-  saveQ(nq); delete b.ledgerId; delete b.ledgerOk; delete b.retry; flushLedger();
+  saveQ(nq); delete b.ledgerId; delete b.ledgerOk; delete b.retry; delete b.ledgerRemoved; flushLedger();
 }
 $("sync").onclick = () => { if (!lpass() || (verifyState && verifyState.err === "pass")) { $("lpbox").hidden = false; $("lpIn").focus(); } else flushLedger(); };
 // 合言葉を確かめてから、このアプリに保存して送る（合言葉は画面に出さない）
@@ -369,7 +371,7 @@ setInterval(() => { if (loadQ().length) flushLedger(); }, 60000);
 function card(b, done) {
   const c = done ? b.res : calc(b);
   return '<button class="bcard" data-id="' + b.id + '"><div class="top"><span>' + esc(b.name || "（名前なし）") + "</span><span>" + yen(c.tot) + '</span></div><div class="meta">' + (!done && b.day && b.day !== bizDay() ? '<span class="dt">' + dLabel(b.day) + "</span>" : "") +
-    b.in + "〜" + (done || b.outFixed ? c.outS : "いま") + "・" + c.ppl + "名" + (b.items.length ? "・注文" + b.items.reduce((s, i) => s + i.qty, 0) + "品" : "") + (done ? "・" + b.paidAt + "会計" + (b.ledgerOk === true ? '　<span style="color:#2f7d6d">✓帳簿</span>' : b.ledgerOk === false ? '　<span style="color:#b9770e">⚠️帳簿に未反映</span>' : "") : "") + "</div></button>";
+    b.in + "〜" + (done || b.outFixed ? c.outS : "いま") + "・" + c.ppl + "名" + (b.items.length ? "・注文" + b.items.reduce((s, i) => s + i.qty, 0) + "品" : "") + (done ? "・" + b.paidAt + "会計" + (b.ledgerOk === true ? '　<span style="color:#2f7d6d">✓帳簿</span>' : b.ledgerOk === false ? '　<span style="color:#b9770e">⚠️帳簿に未反映</span>' : b.ledgerRemoved ? '　<span style="color:#999">帳簿で削除済み</span>' : "") : "") + "</div></button>";
 }
 let viewDay = bizDay();
 const dLabel = d => { const t = bizDay(); if (d === t) return "今日"; const x = new Date(d + "T12:00"); return (x.getMonth() + 1) + "/" + x.getDate() + "（" + "日月火水木金土"[x.getDay()] + "）"; };
