@@ -45,7 +45,7 @@
   .ava { width:54px; height:54px; border-radius:50%; flex:none; display:grid; place-items:center; color:#fff; font-weight:700; font-size:1.2em; position:relative; overflow:hidden; }
   .ava.lock { background:repeating-linear-gradient(135deg,#dfe3ec 0 6px,#eef0f5 6px 12px) !important; color:#9aa3b5; font-size:.62em; text-align:center; line-height:1.2; }
   .fit { font-size:.8em; color:var(--lamp); letter-spacing:2px; }
-  .acts { display:flex; gap:10px; margin-top:14px; } .acts .btn { flex:1; }
+  .acts { display:flex; gap:10px; margin-top:14px; } .acts .btn { flex:1; white-space:nowrap; }
   .empty { text-align:center; color:var(--sub); padding:40px 10px; font-size:.9em; }
   .row { display:flex; gap:8px; align-items:center; }
   label { display:block; font-size:.8em; color:var(--sub); margin:12px 0 4px; }
@@ -99,6 +99,11 @@
   .hero p { color:var(--sub); margin:6px 0 0; font-size:.9em; }
   .rules { font-size:.85em; } .rules li { margin:6px 0; }
   .step { font-size:.75em; color:var(--lamp); font-weight:700; letter-spacing:.1em; }
+  .stat { display:flex; gap:8px; margin:0 0 12px; font-size:.8em; color:var(--sub); } .stat span { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:6px 10px; text-align:center; } .stat b { color:var(--navy); font-size:1.15em; }
+  .letter { background:#fffaf3; border:1px dashed var(--lamp2); border-radius:14px; padding:10px 12px; margin-top:10px; white-space:pre-wrap; font-size:.95em; } .letter small { display:block; color:#a55a17; font-size:.75em; margin-bottom:2px; }
+  .shop small + b { margin-top:2px; } .m .lt { display:block; font-size:.72em; opacity:.75; margin-bottom:2px; }
+  .btn:disabled { opacity:.4; }
+  #chat.ended .bar, #chat.ended .hints { display:none; }
   .safety { background:#eef4f1; border:1px solid #cfe2da; color:#2f6b5b; border-radius:14px; padding:10px 12px; font-size:.82em; }
 </style>
 </head>
@@ -108,8 +113,8 @@
 <main id="main"></main>
 <nav class="tabs" id="tabs" hidden>
   <button data-t="find"><span>🌙</span>さがす</button>
-  <button data-t="liked"><span>💌</span>いいね<b class="badge" id="bLiked" hidden></b></button>
-  <button data-t="talk"><span>💬</span>トーク<b class="badge" id="bTalk" hidden></b></button>
+  <button data-t="liked"><span>💌</span>手紙<b class="badge" id="bLiked" hidden></b></button>
+  <button data-t="talk"><span>💬</span>文通<b class="badge" id="bTalk" hidden></b></button>
   <button data-t="meet"><span>🏮</span>会う</button>
   <button data-t="me"><span>👤</span>わたし</button>
 </nav>
@@ -137,8 +142,12 @@
    ====================================================================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const KEY = "hanashikara_demo_v1";
+const KEY = "hanashikara_demo_v2";
 const UNLOCK = 4; // おたがいに4通ずつ送ったら写真が見える
+const MAX_PEN = 2;     // 同時に文通できる相手（確定）
+const DAILY = 3;       // 1日に送れる手紙（仮）
+const WAIT_DAYS = 14;  // 手紙の待ちの期限（仮）
+const LETTER_MAX = 140; // 手紙の文字数（仮）
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
 
 const AREAS = ["秋田市", "潟上・男鹿", "能代・山本", "大館・鹿角・北秋田", "由利本荘・にかほ", "大仙・仙北", "横手・湯沢"];
@@ -178,10 +187,13 @@ const SHOPS = [
 
 /* ---------- 保存 ---------- */
 let S;
-function load() { try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S = null; } if (!S) S = { me: null, likes: {}, passes: {}, matches: {}, plans: [], blocked: {}, reports: [] }; }
+function load() { try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S = null; } if (!S) S = { me: null, passes: {}, matches: {}, plans: [], blocked: {}, reports: [], in: [], out: [], sent: {}, aiseki: {} }; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 load();
 const P = id => PEOPLE.find(p => p.id === id);
+const active = () => Object.values(S.matches).filter(m => !m.ended && !S.blocked[m.id]);
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const sentToday = () => S.sent[today()] || 0;
 
 /* ---------- 相性（話が合いそう度） ---------- */
 function fit(p) {
@@ -207,11 +219,11 @@ function render() {
   if (!S.me) { $("tabs").hidden = true; return renderStart(); }
   $("tabs").hidden = false; $("main").onclick = null;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
-  const likedMe = PEOPLE.filter(p => visible(p) && p.likesMe && !S.likes[p.id] && !S.passes[p.id]);
-  $("bLiked").hidden = !likedMe.length; $("bLiked").textContent = likedMe.length;
+  cleanLetters();
+  $("bLiked").hidden = !S.in.length; $("bLiked").textContent = S.in.length;
   const unread = Object.values(S.matches).filter(m => m.unread && !S.blocked[m.id]).length;
   $("bTalk").hidden = !unread; $("bTalk").textContent = unread;
-  ({ find: renderFind, liked: renderLiked, talk: renderTalk, meet: renderMeet, me: renderMe })[tab]();
+  ({ find: renderFind, liked: renderLetters, talk: renderTalk, meet: renderMeet, me: renderMe })[tab]();
 }
 // おたがいの「さがしている相手」に合う人だけ
 function visible(p) {
@@ -228,9 +240,9 @@ function renderStart() {
   if (d.step === 0) {
     m.innerHTML = `<div class="hero"><div class="moon"></div><h1>はなしから</h1><p>顔より先に、話から。<br>秋田で、ちゃんと気が合う人と出会う。</p></div>
     <div class="card rules"><b>はなしからの3つのきまり</b><ol>
-      <li><b>さがすときは写真なし。</b>3つの質問の答えと、秋田での暮らしのことだけで「いいね」します。</li>
+      <li><b>さがすときは写真なし。</b>3つの質問の答えと、秋田での暮らしのことだけで相手をえらび、「ひとこと手紙」を送ります。</li>
       <li><b>話してから、写真が見える。</b>おたがいに${UNLOCK}通ずつ送ると、写真が見えるようになります。</li>
-      <li><b>はじめて会うのは「見守りのお店」で。</b>店主が見ているお店で会うので、はじめてでも安心です。</li></ol></div>
+      <li><b>はじめて会うのは「見守りのお店」で。</b>店主が見ているお店で会うので、はじめてでも安心です。</li></ol><p style="margin:8px 0 0">文通できるのは、同時に${MAX_PEN}人まで。ひとりひとりと、じっくり話せます。</p></div>
     <button class="btn lamp wide" id="go">はじめる</button>`;
     $("go").onclick = () => { d.step = 1; render(); };
   } else if (d.step === 1) {
@@ -274,27 +286,33 @@ function renderStart() {
       if (d.tags.length < 3) return toast("3つ以上えらんでください");
       if (!d.agree) return toast("規約への同意が必要です");
       S.me = { name: d.name, age: parseInt(d.age, 10), sex: d.sex, seek: d.seek, area: d.area, tags: d.tags, hamari: d.hamari, holiday: d.holiday, akita: d.akita, hue: 40 };
-      save(); tab = "find"; render(); window.scrollTo(0, 0); toast("ようこそ、" + d.name + "さん");
+      seedLetters(); save(); tab = "find"; render(); window.scrollTo(0, 0); toast("ようこそ、" + d.name + "さん");
     };
   }
 }
 
 /* ---------- さがす ---------- */
 let filterArea = "";
+const QL = k => (QS.find(q => q[0] === k) || [k, "返事"])[1];
+const short = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; };
+function busyWith(id) { return S.matches[id] || S.passes[id] || S.out.some(x => x.who === id) || S.in.some(x => x.who === id); }
 function personCard(p, mode) {
   const f = fit(p);
   return `<div class="card" data-id="${p.id}">
     <div class="who">${ava(p, isUnlocked(p.id))}<div><div class="nm">${esc(p.name)}</div><div class="meta">${p.age}歳・${esc(p.area)}</div><div class="fit" title="話が合いそう度">${moons(f.n)} <span style="color:var(--sub);letter-spacing:0">話が合いそう</span></div></div></div>
     ${QS.map(([k, q]) => `<div class="qa"><div class="q">${q}</div><div class="a">${esc(p[k])}</div></div>`).join("")}
     <div>${p.tags.map(t => `<span class="chip ${S.me.tags.includes(t) ? "same" : ""}">${esc(t)}</span>`).join("")}</div>
-    ${mode === "liked" ? `<p style="font-size:.8em;color:var(--pink);margin:8px 0 0">💌 ${esc(p.name)}さんから、いいねが届いています</p>` : ""}
-    ${mode === "view" ? "" : `<div class="acts"><button class="btn ghost" data-a="pass">こんどにする</button><button class="btn lamp" data-a="like">${mode === "liked" ? "いいねを返す" : "いいね"}</button></div>`}
+    ${mode === "view" ? "" : `<div class="acts"><button class="btn ghost" data-a="pass">こんどにする</button><button class="btn lamp" data-a="letter">✉ 手紙を書く</button></div>`}
   </div>`;
 }
+function status() {
+  const a = active().length, left = Math.max(0, DAILY - sentToday());
+  return `<div class="stat"><span>文通中 <b>${a}</b>/${MAX_PEN}人</span><span>今日の手紙 あと<b>${left}</b>通</span></div>`;
+}
 function renderFind() {
-  const list = PEOPLE.filter(p => visible(p) && !S.likes[p.id] && !S.passes[p.id] && !S.matches[p.id] && (!filterArea || p.area === filterArea))
+  const list = PEOPLE.filter(p => visible(p) && !busyWith(p.id) && (!filterArea || p.area === filterArea))
     .sort((a, b) => fit(b).n - fit(a).n);
-  $("main").innerHTML = `<h2>さがす</h2><p class="lead">写真はまだ見えません。答えと暮らしで、気になる人に「いいね」を。</p>
+  $("main").innerHTML = `<h2>さがす</h2><p class="lead">写真はまだ見えません。気になる答えに「ひとこと手紙」を送りましょう。</p>${status()}
     <div class="row" style="margin-bottom:12px"><select id="fa"><option value="">秋田県ぜんぶ</option>${AREAS.map(a => `<option ${a === filterArea ? "selected" : ""}>${a}</option>`).join("")}</select></div>
     <div id="cards">${list.length ? list.map(p => personCard(p)).join("") : '<div class="empty">いまは、ここまでです。<br>「こんどにする」にした人は、わたしの画面から戻せます。</div>'}</div>`;
   $("fa").onchange = () => { filterArea = $("fa").value; render(); };
@@ -304,37 +322,106 @@ function onCardAct(e) {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const id = b.closest("[data-id]").dataset.id, p = P(id);
   if (b.dataset.a === "pass") { S.passes[id] = 1; save(); render(); toast("こんどにしました"); return; }
-  S.likes[id] = Date.now(); save();
-  if (p.likesMe) makeMatch(p);
-  else { render(); toast(p.name + "さんに、いいねを送りました"); setTimeout(() => { if (!S.matches[id] && Math.random() < .5) { makeMatch(p, true); } }, 6000); }
+  if (active().length >= MAX_PEN) return toast(`文通中の相手が${MAX_PEN}人いるので、いまは送れません`);
+  if (sentToday() >= DAILY) return toast(`手紙は1日${DAILY}通までです。また明日`);
+  letterSheet(p);
 }
-function makeMatch(p, later) {
-  S.matches[p.id] = { id: p.id, at: Date.now(), msgs: [{ from: "sys", t: "マッチしました。まずは、" + p.name + "さんの答えから話しかけてみましょう" }], unlocked: false, unread: !!later, r: 0 };
-  save(); render();
-  $("mfTxt").innerHTML = esc(p.name) + "さんも、あなたの答えが気になっていたみたい。<br>まずは「話」から。";
+
+/* ---------- ひとこと手紙を書く ---------- */
+function letterSheet(p) {
+  let k = QS[0][0];
+  openSheet(`<h3>✉ ${esc(p.name)}さんへ、ひとこと手紙</h3><p class="lead">どの答えへの手紙か、えらんでください。</p>
+    <div id="lq">${QS.map(([kk, q]) => `<button class="shop ${kk === k ? "on" : ""}" data-k="${kk}"><small>${q}</small><b>${esc(p[kk])}</b></button>`).join("")}</div>
+    <label for="lt">手紙（${LETTER_MAX}文字まで）</label><textarea id="lt" rows="4" maxlength="${LETTER_MAX}" placeholder="例：その話、もう少しくわしく聞きたいです"></textarea>
+    <p class="lead" style="margin-top:8px">返事が来たら文通がはじまります。${WAIT_DAYS}日たっても返事がないときは、お知らせが届きます。</p>
+    <div class="acts"><button class="btn ghost" id="lc">やめる</button><button class="btn lamp" id="ls">送る</button></div>`);
+  $("lq").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; k = b.dataset.k; document.querySelectorAll("#lq .shop").forEach(x => x.classList.toggle("on", x === b)); };
+  $("lc").onclick = closeSheet;
+  $("ls").onclick = () => {
+    const t = $("lt").value.trim(); if (t.length < 4) return toast("4文字以上書いてください");
+    if (CONTACT.test(t) && !confirm("連絡先を送ろうとしていませんか？\nはなしからでは、見守りのお店で会ってからの交換をおすすめしています。\nこのまま送りますか？")) return;
+    S.out.push({ who: p.id, k, t, at: Date.now(), st: "wait" });
+    S.sent[today()] = sentToday() + 1; save(); closeSheet(); render(); toast(p.name + "さんに手紙を送りました");
+    // 架空の相手から返事（試作）
+    if (p.likesMe || Math.random() < .5) setTimeout(() => {
+      const o = S.out.find(x => x.who === p.id && x.st === "wait"); if (!o || S.blocked[p.id]) return;
+      o.st = "replied";
+      const reply = "お手紙ありがとうございます！「" + short(p[o.k], 12) + "」に反応してもらえてうれしいです。";
+      if (active().length < MAX_PEN) makeMatch(p, true, [{ from: "me", t: o.t, letter: QL(o.k) }, { from: "them", t: reply }]);
+      else { S.in.push({ who: p.id, k: "reply", t: reply, at: Date.now(), mine: o.t }); save(); render(); toast(p.name + "さんから返事が届きました（待合室）"); }
+    }, 5000);
+  };
+}
+
+/* ---------- 手紙（届いた手紙・待合室・送った手紙） ---------- */
+function seedLetters() {
+  const ks = QS.map(q => q[0]);
+  PEOPLE.filter(p => visible(p) && p.likesMe).slice(0, 4).forEach((p, i) => {
+    const k = ks.at(p.hue % 3);
+    S.in.push({ who: p.id, k, t: "「" + short(S.me[k], 14) + "」、いいですね。わたしは" + p[k] + "。よかったら、お話しませんか？", at: Date.now() - i * 2 * 864e5 });
+  });
+}
+function cleanLetters() {
+  const now = Date.now(), lim = WAIT_DAYS * 864e5;
+  S.in = S.in.filter(x => now - x.at < lim && !S.blocked[x.who] && !S.matches[x.who]);
+  S.out.forEach(x => { if (x.st === "wait" && now - x.at >= lim) x.st = "nolink"; });
+}
+const daysLeft = x => Math.max(1, Math.ceil((x.at + WAIT_DAYS * 864e5 - Date.now()) / 864e5));
+function renderLetters() {
+  cleanLetters(); save();
+  const full = active().length >= MAX_PEN;
+  const inbox = S.in.slice().sort((a, b) => a.at - b.at);
+  const card = x => { const p = P(x.who); return `<div class="card" data-in="${p.id}">
+    <div class="who">${ava(p, false)}<div style="flex:1"><div class="nm">${esc(p.name)}</div><div class="meta">${p.age}歳・${esc(p.area)}・あと${daysLeft(x)}日</div></div><button class="mini" data-a="prof">プロフィール</button></div>
+    <div class="letter"><small>${x.k === "reply" ? "あなたの手紙「" + esc(short(x.mine, 16)) + "」への返事" : "あなたの「" + QL(x.k) + "」への手紙"}</small>${esc(x.t)}</div>
+    <div class="acts"><button class="btn ghost" data-a="no">こんどにする</button><button class="btn lamp" data-a="yes" ${full ? "disabled" : ""}>返事を書く</button></div></div>`; };
+  const sent = S.out.filter(x => x.st !== "replied" && !S.blocked[x.who]);
+  $("main").innerHTML = `<h2>${full ? "待合室" : "届いた手紙"}</h2>${status()}
+    ${full ? `<div class="safety" style="margin-bottom:12px">文通中の相手が${MAX_PEN}人いるので、届いた手紙は待合室で待ってもらっています。文通を終えると、ここから次の人をえらべます。${WAIT_DAYS}日たつと、手紙は相手に「ご縁がありませんでした」と戻ります。</div>` : `<p class="lead">返事を書くと、文通がはじまります。</p>`}
+    <div id="inbox">${inbox.length ? inbox.map(card).join("") : '<div class="empty">まだ届いていません</div>'}</div>
+    ${sent.length ? `<h2 style="margin-top:20px">送った手紙</h2><div class="list">${sent.map(x => { const p = P(x.who); return `<div class="item">${ava(p, false)}<div class="txt"><b>${esc(p.name)}</b><div class="last">${x.st === "nolink" ? "今回はご縁がありませんでした" : "返事を待っています（あと" + daysLeft(x) + "日）"}</div></div></div>`; }).join("")}</div>` : ""}`;
+  $("inbox").onclick = e => {
+    const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+    const id = b.closest("[data-in]").dataset.in, p = P(id), x = S.in.find(y => y.who === id);
+    if (b.dataset.a === "prof") return openSheet(personCard(p, "view"));
+    if (b.dataset.a === "no") { S.in = S.in.filter(y => y !== x); S.passes[id] = 1; save(); render(); toast("こんどにしました"); return; }
+    replySheet(p, x);
+  };
+}
+function replySheet(p, x) {
+  openSheet(`<h3>${esc(p.name)}さんに返事を書く</h3><div class="letter" style="margin-bottom:8px">${esc(x.t)}</div>
+    <label for="rt">返事</label><textarea id="rt" rows="4" maxlength="${LETTER_MAX}"></textarea>
+    <p class="lead" style="margin-top:8px">返事を送ると文通がはじまります（文通中 ${active().length}/${MAX_PEN}人）。</p>
+    <div class="acts"><button class="btn ghost" id="rc2">やめる</button><button class="btn lamp" id="rs2">返事を送る</button></div>`);
+  $("rc2").onclick = closeSheet;
+  $("rs2").onclick = () => {
+    const t = $("rt").value.trim(); if (t.length < 4) return toast("4文字以上書いてください");
+    if (active().length >= MAX_PEN) return toast(`文通中の相手が${MAX_PEN}人います`);
+    S.in = S.in.filter(y => y !== x); closeSheet();
+    const first = x.k === "reply" ? [{ from: "me", t: x.mine }, { from: "them", t: x.t }, { from: "me", t }] : [{ from: "them", t: x.t, letter: QL(x.k) }, { from: "me", t }];
+    makeMatch(p, false, first); autoReply(p.id);
+  };
+}
+function makeMatch(p, later, first) {
+  S.matches[p.id] = { id: p.id, at: Date.now(), msgs: [{ from: "sys", t: "文通がはじまりました。手紙のつづきを話してみましょう" }].concat((first || []).map(x => Object.assign({ at: Date.now() }, x))), unlocked: false, unread: !!later, r: 1, lastAt: Date.now() };
+  checkUnlock(S.matches[p.id]); save(); render();
+  $("mfTxt").innerHTML = esc(p.name) + "さんと、文通がはじまります。<br>まずは「話」から。";
   const sn = $("snow"); sn.innerHTML = Array.from({ length: 30 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${4 + Math.random() * 6}s;animation-delay:${-Math.random() * 8}s;opacity:${.3 + Math.random() * .6}"></i>`).join("");
   $("matchFx").style.display = "grid";
   $("mfGo").onclick = () => { $("matchFx").style.display = "none"; openChat(p.id); };
   $("mfLater").onclick = () => { $("matchFx").style.display = "none"; };
 }
 
-/* ---------- いいね ---------- */
-function renderLiked() {
-  const list = PEOPLE.filter(p => visible(p) && p.likesMe && !S.likes[p.id] && !S.passes[p.id] && !S.matches[p.id]);
-  const sent = PEOPLE.filter(p => S.likes[p.id] && !S.matches[p.id]);
-  $("main").innerHTML = `<h2>あなたにいいね</h2><p class="lead">いいねを返すと、マッチして話せるようになります。</p>
-    <div id="cards">${list.length ? list.map(p => personCard(p, "liked")).join("") : '<div class="empty">まだ届いていません</div>'}</div>
-    ${sent.length ? `<h2 style="margin-top:20px">送ったいいね</h2><div class="list">${sent.map(p => `<div class="item">${ava(p, false)}<div class="txt"><b>${esc(p.name)}</b><div class="last">返事を待っています</div></div></div>`).join("")}</div>` : ""}`;
-  $("cards").onclick = onCardAct;
-}
-
-/* ---------- トーク ---------- */
+/* ---------- 文通 ---------- */
 function renderTalk() {
-  const ms = Object.values(S.matches).filter(m => !S.blocked[m.id]).sort((a, b) => (b.lastAt || b.at) - (a.lastAt || a.at));
-  $("main").innerHTML = `<h2>トーク</h2>${ms.length ? `<div class="list" id="tl">${ms.map(m => { const p = P(m.id), last = m.msgs.filter(x => x.from !== "sys").slice(-1)[0];
-    return `<button class="item" data-id="${p.id}">${ava(p, m.unlocked)}<div class="txt"><b>${esc(p.name)}</b> <small style="color:var(--sub)">${p.age}歳・${esc(p.area)}</small><div class="last">${last ? esc(last.t) : "まだ話していません"}</div></div>${m.unread ? '<span class="dot"></span>' : ""}</button>`; }).join("")}</div>`
-    : '<div class="empty">マッチすると、ここで話せます。<br>まずは「さがす」から。</div>'}`;
-  const tl = $("tl"); if (tl) tl.onclick = e => { const b = e.target.closest("[data-id]"); if (b) openChat(b.dataset.id); };
+  const all = Object.values(S.matches).filter(m => !S.blocked[m.id]).sort((a, b) => (b.lastAt || b.at) - (a.lastAt || a.at));
+  const row = m => { const p = P(m.id), last = m.msgs.filter(x => x.from !== "sys").slice(-1)[0];
+    return `<button class="item" data-id="${p.id}" ${m.ended ? 'style="opacity:.55"' : ""}>${ava(p, m.unlocked)}<div class="txt"><b>${esc(p.name)}</b> <small style="color:var(--sub)">${p.age}歳・${esc(p.area)}</small><div class="last">${last ? esc(last.t) : "まだ話していません"}</div></div>${m.unread ? '<span class="dot"></span>' : ""}</button>`; };
+  const on = all.filter(m => !m.ended), off = all.filter(m => m.ended);
+  $("main").innerHTML = `<h2>文通</h2>${status()}
+    ${on.length ? `<div class="list tl">${on.map(row).join("")}</div>` : '<div class="empty">返事が届くと、ここで文通できます。<br>まずは「さがす」から手紙を。</div>'}
+    ${off.length ? `<h2 style="margin-top:20px">終わった文通</h2><div class="list tl">${off.map(row).join("")}</div>` : ""}`;
+  document.querySelectorAll(".tl").forEach(tl => tl.onclick = e => { const b = e.target.closest("[data-id]"); if (b) openChat(b.dataset.id); });
 }
 let chatId = null;
 function openChat(id) {
@@ -349,7 +436,9 @@ function drawChat() {
   const c = counts(m), pr = Math.min(1, (Math.min(c.me, UNLOCK) + Math.min(c.them, UNLOCK)) / (UNLOCK * 2));
   $("ulBar").style.width = (m.unlocked ? 100 : pr * 100) + "%";
   $("ulTxt").textContent = m.unlocked ? "写真が見えるようになりました" : `写真が見えるまで：あなた ${Math.min(c.me, UNLOCK)}/${UNLOCK}・${p.name}さん ${Math.min(c.them, UNLOCK)}/${UNLOCK}`;
-  $("msgs").innerHTML = m.msgs.map(x => `<div class="m ${x.from === "me" ? "me" : x.from === "them" ? "them" : x.plan ? "sys plan" : "sys"}">${esc(x.t)}</div>`).join("");
+  $("msgs").innerHTML = m.msgs.map(x => `<div class="m ${x.from === "me" ? "me" : x.from === "them" ? "them" : x.plan ? "sys plan" : "sys"}">${x.letter ? `<small class="lt">✉「${esc(x.letter)}」への手紙</small>` : ""}${esc(x.t)}</div>`).join("");
+  $("chat").classList.toggle("ended", !!m.ended);
+  if (m.ended) $("ulTxt").textContent = "この文通は終わりました";
   $("hints").innerHTML = (m.msgs.filter(x => x.from === "me").length < 2 ? [p.name + "さんの「" + p.hamari.slice(0, 12) + "…」、気になりました！"] : []).concat(HINTS).map(h => `<button>${esc(h)}</button>`).join("");
 }
 $("hints").onclick = e => { const b = e.target.closest("button"); if (b) { $("msgIn").value = b.textContent.replace("〜", ""); $("msgIn").focus(); } };
@@ -358,13 +447,15 @@ $("chatBack").onclick = () => { $("chat").style.display = "none"; chatId = null;
 const CONTACT = /(\d{2,4}[-ー－\s]?\d{2,4}[-ー－\s]?\d{3,4})|(line\s*(id|ＩＤ)?\s*[:：]?)|(ＬＩＮＥ)|([\w.+-]+@[\w-]+\.[\w.]+)|(インスタ|instagram|@[a-z0-9_.]{3,})/i;
 function sendMsg() {
   const t = $("msgIn").value.trim(); if (!t || !chatId) return;
-  const m = S.matches[chatId];
+  const m = S.matches[chatId]; if (m.ended) return;
   if (CONTACT.test(t) && !confirm("連絡先（電話・LINE・SNSなど）を送ろうとしていませんか？\nはなしからでは、見守りのお店で一度会ってからの交換をおすすめしています。\nこのまま送りますか？")) return;
   m.msgs.push({ from: "me", t, at: Date.now() }); m.lastAt = Date.now(); $("msgIn").value = "";
   checkUnlock(m); save(); drawChat(); $("msgs").scrollTop = 1e6;
-  const id = chatId; // 架空の相手から返事
+  autoReply(chatId);
+}
+function autoReply(id) { // 架空の相手から返事（試作）
   setTimeout(() => {
-    const mm = S.matches[id]; if (!mm || S.blocked[id]) return;
+    const mm = S.matches[id]; if (!mm || S.blocked[id] || mm.ended) return;
     mm.msgs.push({ from: "them", t: REPLIES[Math.min(mm.r, REPLIES.length - 1)], at: Date.now() }); mm.r++; mm.lastAt = Date.now();
     checkUnlock(mm);
     if (chatId === id) { drawChat(); $("msgs").scrollTop = 1e6; } else { mm.unread = true; }
@@ -387,12 +478,19 @@ $("chatMenu").onclick = () => {
   openSheet(`<h3>${esc(p.name)}さん</h3>
     <button class="btn lamp wide" id="shMeet" style="margin-bottom:8px">🏮 見守りのお店で会う</button>
     <button class="btn ghost wide" id="shProf" style="margin-bottom:8px">プロフィールを見る</button>
+    <button class="btn ghost wide" id="shEnd" style="margin-bottom:8px">文通を終える</button>
     <button class="btn ghost wide" id="shRep" style="margin-bottom:8px;color:#b33">通報する</button>
     <button class="btn ghost wide" id="shBlk" style="color:#b33">ブロックする</button>`);
   $("shMeet").onclick = () => meetSheet(chatId);
   $("shProf").onclick = () => openSheet(personCard(p, "view"));
   $("shRep").onclick = () => reportSheet(chatId);
-  $("shBlk").onclick = () => { if (!confirm(p.name + "さんをブロックしますか？\nおたがいに見えなくなり、トークもできなくなります。")) return; S.blocked[chatId] = Date.now(); save(); closeSheet(); $("chat").style.display = "none"; chatId = null; render(); toast("ブロックしました"); };
+  const em = S.matches[chatId]; if (em.ended) $("shEnd").hidden = true;
+  $("shEnd").onclick = () => {
+    if (!confirm(p.name + "さんとの文通を終えますか？\n相手には、文通が終わったことだけが伝わります。")) return;
+    em.ended = true; em.msgs.push({ from: "sys", t: "文通を終えました。待合室の手紙から、次の人をえらべます" });
+    save(); closeSheet(); $("chat").style.display = "none"; chatId = null; tab = "liked"; render(); toast("文通を終えました");
+  };
+  $("shBlk").onclick = () => { if (!confirm(p.name + "さんをブロックしますか？\nおたがいに見えなくなり、文通もできなくなります。")) return; S.blocked[chatId] = Date.now(); save(); closeSheet(); $("chat").style.display = "none"; chatId = null; render(); toast("ブロックしました"); };
 };
 function reportSheet(id) {
   const p = P(id), why = ["しつこい・こわい", "お金やほかのサービスに誘われた", "プロフィールがうそっぽい", "18歳未満かもしれない", "そのほか"];
@@ -433,12 +531,27 @@ function renderMeet() {
   $("main").innerHTML = `<h2>会う</h2><p class="lead">はじめて会うのは「見守りのお店」で。</p>
     ${pls.length ? pls.map(x => { const p = P(x.who), s = SHOPS.find(y => y.id === x.shop); return `<div class="card"><div class="who">${ava(p, isUnlocked(p.id))}<div><div class="nm">${esc(p.name)}さん</div><div class="meta">${esc(x.lbl)}・<b style="color:${x.st === "決まり" ? "var(--green)" : "var(--lamp)"}">${x.st}</b></div></div></div>
       <p style="margin:10px 0 0">🏮 <b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}　${esc(s.note)}</small></p>
-      <div class="acts"><button class="btn ghost" data-chat="${p.id}">トークを見る</button></div></div>`; }).join("")
-    : '<div class="empty">まだ予定はありません。<br>トークで写真が見えるようになったら、「⋯」から見守りのお店をえらべます。</div>'}
+      <div class="acts"><button class="btn ghost" data-chat="${p.id}">文通を見る</button></div></div>`; }).join("")
+    : '<div class="empty">まだ予定はありません。<br>文通で写真が見えるようになったら、「⋯」から見守りのお店をえらべます。</div>'}
+    <h2 style="margin-top:20px">相席ナイト</h2><p class="lead">月に1回、見守りのお店で少人数の会。文通とは別に申し込めます。</p>
+    <div id="aiseki">${nights().map(n => `<div class="card"><b>🍶 相席ナイト ${n.lbl} 19:00〜</b><br><small style="color:var(--sub)">Café & Bar Sereness・定員6人（仮）・参加費は未定</small>
+      <div class="acts"><button class="btn ${S.aiseki[n.key] ? "ghost" : "lamp"}" data-n="${n.key}">${S.aiseki[n.key] ? "申し込み済み（取り消す）" : "申し込む"}</button></div></div>`).join("")}</div>
     <h2 style="margin-top:20px">見守りのお店</h2>
     ${SHOPS.map(s => `<div class="card" style="${s.ok ? "" : "opacity:.6"}"><b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}</small><p style="margin:6px 0 0;font-size:.88em">${esc(s.note)}</p></div>`).join("")}
     <div class="safety">見守りのお店は、はじめて会う2人のために「明るくて、ほかのお客さんもいる席」を用意し、困ったときに声をかけられるお店です。</div>`;
-  $("main").onclick = e => { const b = e.target.closest("[data-chat]"); if (b) openChat(b.dataset.chat); };
+  $("main").onclick = e => {
+    const n = e.target.closest("[data-n]"); if (n) { const k = n.dataset.n; if (S.aiseki[k]) delete S.aiseki[k]; else S.aiseki[k] = 1; save(); render(); toast(S.aiseki[k] ? "申し込みました（試作）" : "取り消しました"); return; }
+    const b = e.target.closest("[data-chat]"); if (b) openChat(b.dataset.chat);
+  };
+}
+// 毎月第3土曜（仮）の、これからの2回
+function nights() {
+  const out = [], now = new Date(); now.setHours(0, 0, 0, 0);
+  for (let i = 0; out.length < 2 && i < 4; i++) {
+    const f = new Date(now.getFullYear(), now.getMonth() + i, 1), d = new Date(f.getFullYear(), f.getMonth(), 1 + (6 - f.getDay() + 7) % 7 + 14);
+    if (d >= now) out.push({ key: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), lbl: (d.getMonth() + 1) + "/" + d.getDate() + "（土）" });
+  }
+  return out;
 }
 
 /* ---------- わたし ---------- */
@@ -449,14 +562,14 @@ function renderMe() {
     <div class="card"><div class="who"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}</div></div></div>
     ${QS.map(([k, q]) => `<div class="qa"><div class="q">${q}</div><div class="a">${esc(me[k])}</div></div>`).join("")}
     <div>${me.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
-    <div class="card" style="font-size:.88em"><b>写真</b><p style="margin:4px 0 0;color:var(--sub)">本番では、ここで写真を登録します。写真は、マッチして${UNLOCK}通ずつ話した相手にだけ見えます。</p></div>
+    <div class="card" style="font-size:.88em"><b>写真</b><p style="margin:4px 0 0;color:var(--sub)">本番では、ここで写真を登録します。写真は、文通で${UNLOCK}通ずつ話した相手にだけ見えます。</p></div>
     <button class="btn ghost wide" id="undoPass" style="margin-bottom:8px">「こんどにする」にした人を戻す</button>
     <button class="btn ghost wide" id="unblock" style="margin-bottom:8px">ブロックした人を戻す（${Object.keys(S.blocked).length}人）</button>
     <button class="btn ghost wide" id="reset" style="color:#b33">試作をはじめからやり直す</button>
     <p class="lead" style="margin-top:16px">試作品です。入れた内容はこのスマホの中だけに保存され、どこにも送られません。</p>`;
   $("undoPass").onclick = () => { S.passes = {}; save(); toast("戻しました"); };
   $("unblock").onclick = () => { S.blocked = {}; save(); render(); toast("戻しました"); };
-  $("reset").onclick = () => { if (!confirm("登録・いいね・トークをすべて消して、はじめからにしますか？")) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false }; tab = "find"; render(); };
+  $("reset").onclick = () => { if (!confirm("登録・手紙・文通をすべて消して、はじめからにしますか？")) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false }; tab = "find"; render(); };
 }
 
 render();
