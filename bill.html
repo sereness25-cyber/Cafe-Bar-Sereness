@@ -288,14 +288,41 @@ async function flushLedger() {
     q = loadQ(); const i = q.findIndex(p => JSON.stringify(p) === sent); if (i >= 0) q.splice(i, 1); saveQ(q);
   }
   sending = false; syncState();
+  clearTimeout(flushLedger.v); flushLedger.v = setTimeout(verifyLedger, 4000);
 }
+// 帳簿のデータを読んで、会計した伝票が本当に入っているか確かめる。見つからない分は送り直す
+let verifyState = null; // null=未確認, {ok, miss, err}
+async function verifyLedger() {
+  if (!lpass() || sending) return;
+  const recent = st.done.filter(b => b.ledgerId).slice(-120);
+  if (!recent.length) return;
+  try {
+    const d = await (await fetch(LEDGER_GAS + "?pass=" + encodeURIComponent(lpass()))).json();
+    if (d && d.status === "error") { verifyState = { err: /合言葉/.test(d.message || "") ? "pass" : "other" }; if (verifyState.err === "pass") { try { localStorage.removeItem(LPASS_KEY); } catch (e) {} } syncState(); renderListIfShown(); return; }
+    const ids = new Set((d.ledger || []).map(r => String(r.id)));
+    const queued = new Set(loadQ().filter(p => p.type === "ledger_save").map(p => String(p.record.id)));
+    let ok = 0, miss = 0;
+    recent.forEach(b => {
+      if (ids.has(String(b.ledgerId))) { b.ledgerOk = true; ok++; }
+      else { b.ledgerOk = false; miss++; b.retry = (b.retry || 0) + 1; if (!queued.has(String(b.ledgerId)) && b.retry <= 3) toLedgerQueue(b); }
+    });
+    save(); verifyState = { ok, miss };
+  } catch (e) { verifyState = { err: "net" }; }
+  syncState(); renderListIfShown();
+  if (verifyState.miss && loadQ().length) flushLedger();
+}
+function renderListIfShown() { if (!cur) { const t = $("doneList"); if (t) renderListDone(); } }
 function syncState() {
   const el = $("sync"); if (!el) return;
   const mine = loadQ().filter(p => (p.type === "ledger_save" && /^🧾/.test(p.record.note || "")) || p.type === "ledger_delete").length;
   if (!lpass()) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿にまだ送れていません（" + (mine ? mine + "件・" : "") + "ここを押して合言葉を入れる）"; }
   else if (mine) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿に未送信 " + mine + "件（タップで再送）"; }
-  else { el.className = "sync"; el.textContent = st.done.length ? "✓ 会計は帳簿の売上に入っています" : ""; }
+  else if (verifyState && verifyState.err === "pass") { el.className = "sync wait"; el.textContent = "⚠️ 合言葉が変わったようです（ここを押して入れ直す）"; }
+  else if (verifyState && verifyState.miss) { el.className = "sync wait"; el.textContent = "⚠️ 帳簿で見つからない伝票が " + verifyState.miss + "件（送り直しています・タップで再送）"; }
+  else if (verifyState && verifyState.ok) { el.className = "sync"; el.textContent = "✓ 帳簿で確認できました（" + verifyState.ok + "件）"; }
+  else { el.className = "sync"; el.textContent = st.done.length ? "送信済み（帳簿で確認中…）" : ""; }
 }
+function toLedgerQueue(b) { toLedger.noFlush = true; try { toLedger(b); } finally { toLedger.noFlush = false; } }
 function toLedger(b) {
   const r = b.res, id = b.ledgerId || Date.now();
   b.ledgerId = id;
@@ -311,16 +338,16 @@ function toLedger(b) {
   const note = "🧾伝票 " + (b.name ? b.name + " " : "") + b.in + "-" + r.outS;
   const record = { id, type: "sales", date: b.day, category: "店舗", amount: r.tot, note, items, shipping: 0, discount: 0 };
   const q = loadQ().filter(p => !(p.type === "ledger_save" && p.record.id === id)); q.push({ type: "ledger_save", record }); saveQ(q);
-  flushLedger();
+  if (!toLedger.noFlush) flushLedger();
 }
 function unLedger(b) {
   if (!b.ledgerId) return;
   const id = b.ledgerId, q = loadQ(), had = q.some(p => p.type === "ledger_save" && p.record.id === id);
   const nq = q.filter(p => !(p.type === "ledger_save" && p.record.id === id));
   if (!had) nq.push({ type: "ledger_delete", id });
-  saveQ(nq); delete b.ledgerId; flushLedger();
+  saveQ(nq); delete b.ledgerId; delete b.ledgerOk; delete b.retry; flushLedger();
 }
-$("sync").onclick = () => { if (!lpass()) { $("lpbox").hidden = false; $("lpIn").focus(); } else flushLedger(); };
+$("sync").onclick = () => { if (!lpass() || (verifyState && verifyState.err === "pass")) { $("lpbox").hidden = false; $("lpIn").focus(); } else flushLedger(); };
 // 合言葉を確かめてから、このアプリに保存して送る（合言葉は画面に出さない）
 $("lpGo").onclick = async () => {
   const v = $("lpIn").value.trim(); if (!v) return;
@@ -341,7 +368,7 @@ setInterval(() => { if (loadQ().length) flushLedger(); }, 60000);
 function card(b, done) {
   const c = done ? b.res : calc(b);
   return '<button class="bcard" data-id="' + b.id + '"><div class="top"><span>' + esc(b.name || "（名前なし）") + "</span><span>" + yen(c.tot) + '</span></div><div class="meta">' + (!done && b.day && b.day !== bizDay() ? '<span class="dt">' + dLabel(b.day) + "</span>" : "") +
-    b.in + "〜" + (done || b.outFixed ? c.outS : "いま") + "・" + c.ppl + "名" + (b.items.length ? "・注文" + b.items.reduce((s, i) => s + i.qty, 0) + "品" : "") + (done ? "・" + b.paidAt + "会計" : "") + "</div></button>";
+    b.in + "〜" + (done || b.outFixed ? c.outS : "いま") + "・" + c.ppl + "名" + (b.items.length ? "・注文" + b.items.reduce((s, i) => s + i.qty, 0) + "品" : "") + (done ? "・" + b.paidAt + "会計" + (b.ledgerOk === true ? '　<span style="color:#2f7d6d">✓帳簿</span>' : b.ledgerOk === false ? '　<span style="color:#b9770e">⚠️帳簿に未反映</span>' : "") : "") + "</div></button>";
 }
 let viewDay = bizDay();
 const dLabel = d => { const t = bizDay(); if (d === t) return "今日"; const x = new Date(d + "T12:00"); return (x.getMonth() + 1) + "/" + x.getDate() + "（" + "日月火水木金土"[x.getDay()] + "）"; };
@@ -359,6 +386,10 @@ function renderList() {
   $("openSum").textContent = st.open.length ? st.open.length + "組" : "";
   $("doneSum").textContent = td.length ? td.length + "組・" + yen(td.reduce((s, b) => s + b.res.tot, 0)) : "";
   syncState();
+  renderListDone(td);
+}
+function renderListDone(td) {
+  td = td || st.done.filter(b => b.day === viewDay);
   $("doneList").innerHTML = td.length ? td.slice().reverse().map(b => card(b, true)).join("") : '<div class="empty">まだありません</div>';
 }
 $("openList").onclick = e => { const c = e.target.closest(".bcard"); if (c) location.hash = c.dataset.id; };
@@ -462,7 +493,7 @@ $("payBtn").onclick = () => {
 $("delBill").onclick = () => { if (!cur || !confirm("この伝票を消しますか？")) return; st.open = st.open.filter(b => b !== cur); save(); location.hash = ""; };
 setInterval(() => { if (cur && !cur.outFixed) draw(); else if (!cur) renderList(); }, 30000);
 
-renderSet(); route(); flushLedger();
+renderSet(); route(); flushLedger(); setTimeout(verifyLedger, 1500);
 (() => {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   let off = false; try { off = localStorage.getItem("bill_a2h_off") === "1"; } catch (e) {}
