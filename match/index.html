@@ -104,6 +104,8 @@
   .shop small + b { margin-top:2px; } .m .lt { display:block; font-size:.72em; opacity:.75; margin-bottom:2px; }
   .btn:disabled { opacity:.4; }
   #chat.ended .bar, #chat.ended .hints { display:none; }
+  #ask { position:fixed; inset:0; z-index:95; display:none; place-items:center; background:rgba(20,26,40,.5); padding:20px; }
+  #ask .askBox { background:#fff; border-radius:18px; padding:18px 16px; max-width:420px; width:100%; } #ask p { margin:0; white-space:pre-wrap; font-size:.95em; }
   .safety { background:#eef4f1; border:1px solid #cfe2da; color:#2f6b5b; border-radius:14px; padding:10px 12px; font-size:.82em; }
 </style>
 </head>
@@ -130,6 +132,7 @@
 <div class="sheetBg" id="sheetBg"></div>
 <div class="sheet" id="sheet"></div>
 <div id="matchFx"><div class="snow" id="snow"></div><div style="position:relative"><div class="moon"></div><h3>マッチしました</h3><p id="mfTxt"></p><button class="btn lamp" id="mfGo" style="margin-top:16px">話してみる</button><br><button class="mini" id="mfLater" style="margin-top:10px;background:none;color:#c9d1e3;border-color:#56678c">あとで</button></div></div>
+<div id="ask"></div>
 <div id="toast"></div>
 
 <script>
@@ -148,6 +151,15 @@ const MAX_PEN = 2;     // 同時に文通できる相手（確定）
 const DAILY = 3;       // 1日に送れる手紙（仮）
 const WAIT_DAYS = 14;  // 手紙の待ちの期限（仮）
 const LETTER_MAX = 140; // 手紙の文字数（仮）
+// 確認（ブラウザの確認ダイアログのかわりに、画面の中で聞く）
+function ask(msg, yes) {
+  return new Promise(res => {
+    const el = $("ask"); el.innerHTML = `<div class="askBox"><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" id="askNo">やめる</button><button class="btn" id="askYes">${esc(yes || "はい")}</button></div></div>`;
+    el.style.display = "grid";
+    const done = v => { el.style.display = "none"; el.innerHTML = ""; res(v); };
+    $("askNo").onclick = () => done(false); $("askYes").onclick = () => done(true);
+  });
+}
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
 
 const AREAS = ["秋田市", "潟上・男鹿", "能代・山本", "大館・鹿角・北秋田", "由利本荘・にかほ", "大仙・仙北", "横手・湯沢"];
@@ -337,9 +349,9 @@ function letterSheet(p) {
     <div class="acts"><button class="btn ghost" id="lc">やめる</button><button class="btn lamp" id="ls">送る</button></div>`);
   $("lq").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; k = b.dataset.k; document.querySelectorAll("#lq .shop").forEach(x => x.classList.toggle("on", x === b)); };
   $("lc").onclick = closeSheet;
-  $("ls").onclick = () => {
+  $("ls").onclick = async () => {
     const t = $("lt").value.trim(); if (t.length < 4) return toast("4文字以上書いてください");
-    if (CONTACT.test(t) && !confirm("連絡先を送ろうとしていませんか？\nはなしからでは、見守りのお店で会ってからの交換をおすすめしています。\nこのまま送りますか？")) return;
+    if (CONTACT.test(t) && !(await ask("連絡先を送ろうとしていませんか？\nはなしからでは、見守りのお店で会ってからの交換をおすすめしています。\nこのまま送りますか？", "このまま送る"))) return;
     S.out.push({ who: p.id, k, t, at: Date.now(), st: "wait" });
     S.sent[today()] = sentToday() + 1; save(); closeSheet(); render(); toast(p.name + "さんに手紙を送りました");
     // 架空の相手から返事（試作）
@@ -445,10 +457,10 @@ $("hints").onclick = e => { const b = e.target.closest("button"); if (b) { $("ms
 $("chatBack").onclick = () => { $("chat").style.display = "none"; chatId = null; render(); };
 // 会う前に連絡先を交換しようとしたら、ひとこと注意
 const CONTACT = /(\d{2,4}[-ー－\s]?\d{2,4}[-ー－\s]?\d{3,4})|(line\s*(id|ＩＤ)?\s*[:：]?)|(ＬＩＮＥ)|([\w.+-]+@[\w-]+\.[\w.]+)|(インスタ|instagram|@[a-z0-9_.]{3,})/i;
-function sendMsg() {
+async function sendMsg() {
   const t = $("msgIn").value.trim(); if (!t || !chatId) return;
   const m = S.matches[chatId]; if (m.ended) return;
-  if (CONTACT.test(t) && !confirm("連絡先（電話・LINE・SNSなど）を送ろうとしていませんか？\nはなしからでは、見守りのお店で一度会ってからの交換をおすすめしています。\nこのまま送りますか？")) return;
+  if (CONTACT.test(t) && !(await ask("連絡先（電話・LINE・SNSなど）を送ろうとしていませんか？\nはなしからでは、見守りのお店で一度会ってからの交換をおすすめしています。\nこのまま送りますか？", "このまま送る"))) return;
   m.msgs.push({ from: "me", t, at: Date.now() }); m.lastAt = Date.now(); $("msgIn").value = "";
   checkUnlock(m); save(); drawChat(); $("msgs").scrollTop = 1e6;
   autoReply(chatId);
@@ -485,12 +497,12 @@ $("chatMenu").onclick = () => {
   $("shProf").onclick = () => openSheet(personCard(p, "view"));
   $("shRep").onclick = () => reportSheet(chatId);
   const em = S.matches[chatId]; if (em.ended) $("shEnd").hidden = true;
-  $("shEnd").onclick = () => {
-    if (!confirm(p.name + "さんとの文通を終えますか？\n相手には、文通が終わったことだけが伝わります。")) return;
+  $("shEnd").onclick = async () => {
+    if (!(await ask(p.name + "さんとの文通を終えますか？\n相手には、文通が終わったことだけが伝わります。", "文通を終える"))) return;
     em.ended = true; em.msgs.push({ from: "sys", t: "文通を終えました。待合室の手紙から、次の人をえらべます" });
     save(); closeSheet(); $("chat").style.display = "none"; chatId = null; tab = "liked"; render(); toast("文通を終えました");
   };
-  $("shBlk").onclick = () => { if (!confirm(p.name + "さんをブロックしますか？\nおたがいに見えなくなり、文通もできなくなります。")) return; S.blocked[chatId] = Date.now(); save(); closeSheet(); $("chat").style.display = "none"; chatId = null; render(); toast("ブロックしました"); };
+  $("shBlk").onclick = async () => { if (!(await ask(p.name + "さんをブロックしますか？\nおたがいに見えなくなり、文通もできなくなります。", "ブロックする"))) return; S.blocked[chatId] = Date.now(); save(); closeSheet(); $("chat").style.display = "none"; chatId = null; render(); toast("ブロックしました"); };
 };
 function reportSheet(id) {
   const p = P(id), why = ["しつこい・こわい", "お金やほかのサービスに誘われた", "プロフィールがうそっぽい", "18歳未満かもしれない", "そのほか"];
@@ -569,7 +581,7 @@ function renderMe() {
     <p class="lead" style="margin-top:16px">試作品です。入れた内容はこのスマホの中だけに保存され、どこにも送られません。</p>`;
   $("undoPass").onclick = () => { S.passes = {}; save(); toast("戻しました"); };
   $("unblock").onclick = () => { S.blocked = {}; save(); render(); toast("戻しました"); };
-  $("reset").onclick = () => { if (!confirm("登録・手紙・文通をすべて消して、はじめからにしますか？")) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false }; tab = "find"; render(); };
+  $("reset").onclick = async () => { if (!(await ask("登録・手紙・文通をすべて消して、はじめからにしますか？", "消してはじめから"))) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); draft = { step: 0, name: "", age: "", sex: "", seek: "", area: "", tags: [], hamari: "", holiday: "", akita: "", agree: false, adult: false }; tab = "find"; render(); };
 }
 
 render();
