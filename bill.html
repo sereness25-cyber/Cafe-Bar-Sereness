@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#333333">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>伝票 | Café & Bar Sereness</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,7 +148,7 @@
     <summary>料金の設定</summary>
     <div class="g" id="setG"></div>
     <p>ここを変えると、これから計算する伝票に使われます（このスマホの中だけに保存）。</p><p>会計済みにした伝票は、帳簿の「売上」に1組ずつ自動で入ります（区分：店舗、メモに🧾伝票）。その日の売上を帳簿に手でまとめて入れると二重になるので、伝票を使った日は手入力しないでください。</p>
-    <button class="mini" id="setReset">もとの料金に戻す</button>
+    <button class="mini" id="setReset">もとの料金に戻す</button> <small style="color:#aaa">料金表 12/9版</small>
   </details>
 </div>
 
@@ -208,8 +209,14 @@ function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "
 /* ---------- 料金 ---------- */
 const DEF = { mBar: 2650, mCafe: 1100, mOne: 330, fBar: 1100, fCafe: 550, ext: 550, oneExt: 550, grace: 0 };
 const SETL = [["mBar","男性 Bar Plan（90分）"],["mCafe","男性 Cafe 飲み放題（90分）"],["mOne","男性 ワンドリンク（30分）"],["ext","男性 飲み放題の延長（30分ごと）"],["oneExt","男性 ワンドリンクの延長（30分ごと）"],["fBar","女性 Bar Plan（時間無制限）"],["fCafe","女性 Cafe Plan（時間無制限）"],["grace","延長までのおまけ（分）"]];
-let P = { ...DEF }; try { Object.assign(P, JSON.parse(localStorage.getItem(SKEY) || "{}")); } catch (e) {}
-if (P.oneExt === 330) P.oneExt = 550; // ワンドリンクの延長は550円（以前の仮の330円を直す）
+// 保存した料金を読む（数字にそろえる）。料金表の版が古いときは、ワンドリンクの延長を550円に直す
+const PVER = 2;
+let P = { ...DEF };
+try {
+  const sv = JSON.parse(localStorage.getItem(SKEY) || "{}");
+  Object.keys(DEF).forEach(k => { const n = parseInt(sv[k], 10); if (!isNaN(n) && n >= 0) P[k] = n; });
+  if ((sv._v || 1) < PVER) { P.oneExt = DEF.oneExt; localStorage.setItem(SKEY, JSON.stringify({ ...P, _v: PVER })); }
+} catch (e) {}
 const PLANS = [
   { k: "mBar",  sex: "m", nm: "Bar Plan",       sub: "90分・お酒も飲み放題", base: 90, ext: "ext" },
   { k: "mCafe", sex: "m", nm: "Cafe 飲み放題",  sub: "90分・ソフト飲み放題", base: 90, ext: "ext" },
@@ -220,7 +227,7 @@ const PLANS = [
 function renderSet() {
   $("setG").innerHTML = SETL.map(([k, l]) => '<span>' + l + '</span><input data-set="' + k + '" inputmode="numeric" value="' + P[k] + '">').join("");
 }
-$("setG").addEventListener("change", e => { const k = e.target.dataset.set; if (!k) return; P[k] = Math.max(0, parseInt(e.target.value, 10) || 0); e.target.value = P[k]; try { localStorage.setItem(SKEY, JSON.stringify(P)); } catch (er) {} toast("料金を変えました"); renderList(); });
+$("setG").addEventListener("change", e => { const k = e.target.dataset.set; if (!k) return; P[k] = Math.max(0, parseInt(e.target.value, 10) || 0); e.target.value = P[k]; try { localStorage.setItem(SKEY, JSON.stringify({ ...P, _v: PVER })); } catch (er) {} toast("料金を変えました"); renderList(); });
 $("setReset").onclick = () => { P = { ...DEF }; try { localStorage.removeItem(SKEY); } catch (e) {} renderSet(); renderList(); toast("もとの料金に戻しました"); };
 
 /* ---------- 時間 ---------- */
