@@ -210,7 +210,7 @@ $("setG").addEventListener("change", e => { const k = e.target.dataset.set; if (
 $("setReset").onclick = () => { P = { ...DEF }; try { localStorage.removeItem(SKEY); } catch (e) {} renderSet(); renderList(); toast("もとの料金に戻しました"); };
 
 /* ---------- 時間 ---------- */
-const HOURS = [17,18,19,20,21,22,23,0,1,2,3,4,5,6];
+const HOURS = [12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5,6,7,8,9,10,11]; // 昼12時〜翌11時（toMin と同じ区切り）
 const MINS = Array.from({ length: 60 }, (_, i) => i);
 const pad = n => String(n).padStart(2, "0");
 const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
@@ -220,16 +220,17 @@ const bizDay = () => { const d = new Date(Date.now() - 6 * 3600e3); return d.get
 /* ---------- リール ---------- */
 function makeReel(host, onChange) {
   const box = document.createElement("div"); box.className = "reel"; host.appendChild(box);
-  let n = 0, cur = 0, t;
+  let n = 0, cur = 0, t, busy = false;
   const mark = () => box.querySelectorAll(".ri").forEach((d, i) => d.classList.toggle("on", i === cur));
   const r = {
     items(labels, idx) { box.innerHTML = '<div class="pad"></div>' + labels.map((l, i) => '<div class="ri" data-i="' + i + '">' + l + "</div>").join("") + '<div class="pad"></div>'; n = labels.length; r.set(idx || 0); },
     set(i) { cur = Math.max(0, Math.min(n - 1, i)); box.scrollTop = cur * H; mark(); },
-    get: () => cur
+    get: () => cur,
+    busy: () => busy
   };
   box.addEventListener("scroll", () => {
     const i = Math.max(0, Math.min(n - 1, Math.round(box.scrollTop / H)));
-    if (i !== cur) { cur = i; mark(); clearTimeout(t); t = setTimeout(() => onChange && onChange(cur), 140); }
+    if (i !== cur) { cur = i; mark(); busy = true; clearTimeout(t); t = setTimeout(() => { busy = false; onChange && onChange(cur); }, 180); }
   }, { passive: true });
   box.addEventListener("click", e => { const d = e.target.closest(".ri"); if (d) box.scrollTo({ top: +d.dataset.i * H, behavior: "smooth" }); });
   return r;
@@ -240,7 +241,7 @@ function timeReels(host, onChange) {
   const fire = () => onChange(pad(HOURS[h.get()]) + ":" + pad(MINS[m.get()]));
   const h = makeReel(wh, fire), m = makeReel(wm, fire);
   h.items(HOURS.map(pad)); m.items(MINS.map(pad));
-  return { set(s) { const [hh, mm] = s.split(":").map(Number); const hi = HOURS.indexOf(hh); h.set(hi < 0 ? 0 : hi); m.set(mm); } };
+  return { set(s) { const [hh, mm] = s.split(":").map(Number); const hi = HOURS.indexOf(hh); h.set(hi < 0 ? 0 : hi); m.set(mm); }, busy: () => h.busy() || m.busy() };
 }
 
 /* ---------- データ ---------- */
@@ -250,8 +251,12 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 let cur = null; // 開いている伝票
 
 function calc(b) {
-  const outS = b.outFixed ? b.out : nowHM();
-  let stay = toMin(outS) - toMin(b.in); if (stay < 0) stay += 1440;
+  // 退店を決めていない伝票は「いま」で計算。ただし前の日の伝票は、いまの時刻を使わない
+  const past = !b.outFixed && b.day && b.day < bizDay();
+  const outS = b.outFixed ? b.out : past ? b.in : nowHM();
+  let stay = toMin(outS) - toMin(b.in), warn = "";
+  if (past) warn = "退店の時間をえらんでください";
+  else if (stay < 0) { stay = 0; warn = "退店が入店より前になっています"; }
   const rows = [], disc = [];
   PLANS.forEach(p => {
     const n = +b.ppl[p.k] || 0; if (!n) return;
@@ -265,7 +270,7 @@ function calc(b) {
   b.disc.filter(d => d.pct).forEach(d => { const v = Math.floor(sub * d.pct / 100); disc.push({ l: d.name || d.pct + "%引き", y: v }); tot -= v; });
   b.disc.filter(d => !d.pct).forEach(d => { disc.push({ l: d.name || "値引き", y: d.yen }); tot -= d.yen; });
   const ppl = PLANS.reduce((s, p) => s + (+b.ppl[p.k] || 0), 0);
-  return { outS, stay, rows, disc, sub, tot: Math.max(0, tot), ppl, maxExt: Math.max(0, ...rows.filter(r => r.k === "mBar" || r.k === "mCafe").map(r => r.ext || 0)) };
+  return { outS, stay, warn, rows, disc, sub, tot: Math.max(0, tot), ppl, maxExt: Math.max(0, ...rows.filter(r => r.k === "mBar" || r.k === "mCafe").map(r => r.ext || 0)) };
 }
 
 /* ---------- 帳簿への送信 ----------
@@ -465,10 +470,10 @@ function draw() {
   if (!cur) return;
   const c = calc(cur);
   PLANS.forEach(p => { $("n_" + p.k).textContent = +cur.ppl[p.k] || 0; $("pc_" + p.k).classList.toggle("has", !!+cur.ppl[p.k]); });
-  if (!cur.outFixed) outR.set(c.outS);
+  if (!cur.outFixed && !outR.busy()) outR.set(c.outS);
   $("outLive").textContent = cur.outFixed ? "" : "（いま）";
   const h = Math.floor(c.stay / 60), m = c.stay % 60;
-  $("stay").innerHTML = "滞在 <b>" + (h ? h + "時間" : "") + m + "分</b>" + (c.maxExt ? "・男性の延長 <b>" + c.maxExt + "回</b>" : "");
+  $("stay").innerHTML = (c.warn ? '<span style="color:#c0392b">⚠️ ' + c.warn + "</span><br>" : "") + "滞在 <b>" + (h ? h + "時間" : "") + m + "分</b>" + (c.maxExt ? "・男性の延長 <b>" + c.maxExt + "回</b>" : "");
   $("olist").innerHTML = cur.items.map((it, i) => '<div class="oi"><span class="n">' + esc(it.name) + "<small>" + it.price + '円</small></span><div class="step"><button data-o="' + i + ':-1">−</button><span>' + it.qty + '</span><button data-o="' + i + ':1">＋</button></div><span class="y">' + yen(it.price * it.qty) + "</span></div>").join("");
   $("dlist").innerHTML = cur.disc.map((d, i) => '<div class="oi"><span class="n">' + esc(d.name || (d.pct ? d.pct + "%引き" : "値引き")) + '</span><span class="y" style="color:#c0392b">' + (d.pct ? d.pct + "%" : "−" + yen(d.yen)) + '</span><button class="mini" data-x="' + i + '">×</button></div>').join("");
   $("tbl").innerHTML = (c.rows.length ? c.rows.map(r => "<tr><td>" + esc(r.l) + "<br><small>" + esc(r.s) + "</small></td><td>" + yen(r.y) + "</td></tr>").join("") : '<tr><td colspan="2" style="color:#999">人数か注文を入れてください</td></tr>') +
