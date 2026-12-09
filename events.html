@@ -109,7 +109,7 @@
     </div>
 
     <script src="events-config.js"></script>
-    <script src="events-common.js"></script>
+    <script src="events-common.js?v=20261209"></script>
     <script>
         let events = [];
         let tab = "upcoming";
@@ -143,7 +143,7 @@
                     (ev.price ? '<div class="ev-price">' + esc(ev.price) + "</div>" : "") +
                     (ev.description ? '<p class="ev-desc">' + esc(ev.description) + "</p>" : "") +
                     "</div>" +
-                    (ev.image ? '<img class="ev-thumb" src="' + esc(thumbUrl(ev.image, 480)) + '" alt="" loading="lazy" decoding="async">' : "") +
+                    (ev.image ? evImgTag(ev.image, 480, 'class="ev-thumb" alt="" loading="lazy" decoding="async"') : "") +
                     "</article>";
             });
             box.innerHTML = html;
@@ -162,7 +162,7 @@
             const p = parseDate(ev.date);
             const isUpcoming = ev.date >= todayStr();
             document.getElementById("modalInner").innerHTML =
-                (ev.image ? '<img class="modal-img" src="' + esc(ev.image) + '" alt="">' : "") +
+                (ev.image ? evImgTag(ev.image, 1200, 'class="modal-img" alt=""') : "") +
                 '<div class="modal-body">' +
                 '<div class="ev-meta">' + (ev.category ? '<span class="ev-cat">' + esc(ev.category) + "</span>" : "") +
                 p.y + "." + pad2(p.m) + "." + pad2(p.d) + "（" + p.w + "）" + (ev.time ? " " + esc(ev.time) : "") + "</div>" +

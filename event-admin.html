@@ -144,7 +144,7 @@
     <div id="toast" role="status"></div>
 
     <script src="events-config.js"></script>
-    <script src="events-common.js"></script>
+    <script src="events-common.js?v=20261209"></script>
     <script>
         let pw = sessionStorage.getItem("sereness_admin_pw") || "";
         let list = [];
@@ -221,7 +221,7 @@
                 const p = parseDate(ev.date);
                 const pend = !!ev._pending;
                 return '<div class="item" data-item="' + esc(ev.id) + '">' +
-                    (ev.image ? '<img src="' + esc(thumbUrl(ev.image, 160)) + '" alt="" decoding="async">' : '<div class="noimg"></div>') +
+                    (ev.image ? evImgTag(ev.image, 160, 'alt="" decoding="async"') : '<div class="noimg"></div>') +
                     "<div><div class=\"t\">" + esc(ev.title) +
                     (pend ? '<span class="tag draft">保存中...</span>' : "") +
                     (ev.published === false ? '<span class="tag draft">非公開</span>' : "") +
@@ -245,7 +245,9 @@
         function setImage(v) {
             imageValue = v || "";
             const img = $("imgPreview");
-            if (imageValue) { img.src = imageValue; img.classList.add("has"); }
+            img.referrerPolicy = "no-referrer"; img.removeAttribute("data-try"); img.setAttribute("data-src", imageValue);
+            img.onerror = function () { evImgErr(img); };
+            if (imageValue) { img.src = imageValue.indexOf("data:") === 0 ? imageValue : thumbUrl(imageValue, 800); img.classList.add("has"); }
             else { img.removeAttribute("src"); img.classList.remove("has"); }
             $("imgRemove").style.display = imageValue ? "block" : "none";
         }

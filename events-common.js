@@ -27,7 +27,29 @@ function autoLink(text) {
 }
 
 // Driveの画像は ?sz=w1200 の数字を変えると小さい版が取れる（一覧では小さい版で高速に表示）
-function thumbUrl(url, w) { return String(url || "").replace(/sz=w\d+/, "sz=w" + w); }
+// Driveの画像は、URLの形（uc?export=view／file/d/…／open?id=…）によって表示されないことがあるので、
+// いつも表示できる lh3 の形に直す。読めなかったときは evImgErr で別の形をためす。
+function driveId(url) {
+    const u = String(url || "");
+    if (!/drive\.google\.com|googleusercontent\.com\/d\//.test(u)) return "";
+    const m = u.match(/[?&]id=([-\w]{20,})/) || u.match(/\/d\/([-\w]{20,})/);
+    return m ? m[1] : "";
+}
+function thumbUrl(url, w) {
+    const id = driveId(url);
+    if (id) return "https://lh3.googleusercontent.com/d/" + id + "=w" + (w || 1200);
+    return String(url || "").replace(/sz=w\d+/, "sz=w" + w);
+}
+function evImgErr(img) {
+    const id = driveId(img.getAttribute("data-src") || img.src), step = Number(img.getAttribute("data-try") || 0);
+    if (!id || step >= 2) { img.onerror = null; return; }
+    img.setAttribute("data-try", step + 1);
+    img.src = step === 0 ? "https://drive.google.com/thumbnail?id=" + id + "&sz=w1200" : "https://drive.google.com/uc?export=view&id=" + id;
+}
+// <img> のタグを作る（Driveの画像も表示できるように）
+function evImgTag(url, w, attrs) {
+    return '<img src="' + esc(thumbUrl(url, w)) + '" data-src="' + esc(url) + '" referrerpolicy="no-referrer" onerror="evImgErr(this)" ' + (attrs || "") + '>';
+}
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function todayStr() {
