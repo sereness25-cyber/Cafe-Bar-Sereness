@@ -59,6 +59,13 @@
   .tcol { flex:1; }
   .tcol .lb { display:flex; justify-content:space-between; align-items:center; font-size:.8em; color:#777; margin-bottom:2px; }
   .tgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tbtn { font:inherit; display:flex; flex-direction:column; align-items:center; gap:0; padding:6px 4px; border:1px solid #e3d5bf; border-radius:10px; background:#fffbf3; cursor:pointer; color:#333; }
+  .tbtn small { font-size:.75em; color:#888; } .tbtn b { font-size:1.6em; line-height:1.2; letter-spacing:.02em; }
+  #pkBg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:70; }
+  #pk { position:fixed; left:0; right:0; bottom:0; background:#fff; border-radius:16px 16px 0 0; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); display:none; z-index:71; max-width:640px; margin:0 auto; }
+  #pk .pkh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  #pk .reels { max-width:260px; margin:0 auto; font-size:1.25em; }
+  #pk .pkb { display:flex; gap:8px; margin-top:12px; } #pk .pkb .btn { flex:1; }
   .stay { text-align:center; font-size:.85em; color:#555; margin-top:6px; background:#faf7f2; border-radius:6px; padding:4px; }
   .live { color:#2f7d6d; font-size:.75em; }
   /* 注文 */
@@ -154,8 +161,8 @@
 
   <section class="panel">
     <div class="tgrid">
-      <div class="tcol"><div class="lb">入店<button class="mini" data-now="in">今</button></div><div class="reels" id="inReel"></div></div>
-      <div class="tcol"><div class="lb"><span>退店 <span class="live" id="outLive"></span></span><button class="mini" data-now="out">今</button></div><div class="reels" id="outReel"></div></div>
+      <button class="tbtn" id="inBtn"><small>入店</small><b id="inTxt">--:--</b></button>
+      <button class="tbtn" id="outBtn"><small>退店 <span class="live" id="outLive"></span></small><b id="outTxt">--:--</b></button>
     </div>
     <div class="stay" id="stay"></div>
   </section>
@@ -182,6 +189,12 @@
   <div class="dels"><button class="del" id="resetBill" style="color:#8a6d3b">入力をリセット</button><button class="del" id="delBill">この伝票を消す</button></div>
 </div>
 <div class="foot" id="foot" hidden><div class="in"><div class="yen" id="fYen"></div><button class="btn" id="payBtn">会計済みにする</button></div></div>
+<div id="pkBg"></div>
+<div id="pk">
+  <div class="pkh"><b id="pkTitle">入店の時間</b><button class="mini" id="pkNow">今にする</button></div>
+  <div class="reels" id="pkReel"></div>
+  <div class="pkb"><button class="btn sub" id="pkCancel">やめる</button><button class="btn" id="pkOk">決定</button></div>
+</div>
 <div id="toast"></div>
 
 <script src="site-data.js?v=6"></script>
@@ -258,6 +271,7 @@ function calc(b) {
   let stay = toMin(outS) - toMin(b.in), warn = "";
   if (past) warn = "退店の時間をえらんでください";
   else if (stay < 0) { stay = 0; warn = "退店が入店より前になっています"; }
+  else if (stay > 8 * 60) warn = "滞在が8時間をこえています。入店・退店の時間を確かめてください";
   const rows = [], disc = [];
   PLANS.forEach(p => {
     const n = +b.ppl[p.k] || 0; if (!n) return;
@@ -414,13 +428,32 @@ $("newBtn").onclick = () => {
 };
 
 /* ---------- 伝票の画面 ---------- */
-const inR = timeReels($("inReel"), v => { if (!cur) return; cur.in = v; save(); draw(); });
-const outR = timeReels($("outReel"), v => { if (!cur) return; cur.out = v; cur.outFixed = true; save(); draw(); });
-document.querySelectorAll("[data-now]").forEach(b => b.onclick = () => {
+// 時間は、ボタンを押して出てくるリールで選び「決定」で入れる（画面をスクロールしたときに、うっかり時間が変わらないように）
+let pkWhich = null, pkVal = null;
+const pkR = timeReels($("pkReel"), v => { pkVal = v; });
+function openPicker(which) {
+  if (!cur) return; pkWhich = which;
+  const v = which === "in" ? cur.in : (cur.outFixed ? cur.out : nowHM());
+  pkVal = v;
+  $("pkTitle").textContent = which === "in" ? "入店の時間" : "退店の時間";
+  $("pkNow").textContent = which === "in" ? "今にする" : "いまの時間で自動計算";
+  $("pkBg").style.display = $("pk").style.display = "block";
+  pkR.set(v);
+}
+function closePicker() { $("pkBg").style.display = $("pk").style.display = "none"; pkWhich = null; }
+$("inBtn").onclick = () => openPicker("in");
+$("outBtn").onclick = () => openPicker("out");
+$("pkBg").onclick = closePicker; $("pkCancel").onclick = closePicker;
+$("pkNow").onclick = () => {
   if (!cur) return; const v = nowHM();
-  if (b.dataset.now === "in") { cur.in = v; inR.set(v); } else { cur.out = v; cur.outFixed = false; outR.set(v); }
-  save(); draw();
-});
+  if (pkWhich === "in") cur.in = v; else { cur.out = v; cur.outFixed = false; }
+  save(); draw(); closePicker();
+};
+$("pkOk").onclick = () => {
+  if (!cur || !pkVal) return closePicker();
+  if (pkWhich === "in") cur.in = pkVal; else { cur.out = pkVal; cur.outFixed = true; }
+  save(); draw(); closePicker();
+};
 
 const SHORT = { mBar: ["Bar", "90分"], mCafe: ["Cafe", "ソフト90分"], mOne: ["1杯", "1ドリンク30分"], fBar: ["Bar", "時間無制限"], fCafe: ["Cafe", "時間無制限"] };
 $("ppl").innerHTML = PLANS.map(p => '<div class="pc" id="pc_' + p.k + '" title="' + p.sub + '"><span class="w"><b class="' + p.sex + '">' + (p.sex === "m" ? "男" : "女") + "</b> " + SHORT[p.k][0] + "<small>" + SHORT[p.k][1] + '</small></span><div class="step"><button data-p="' + p.k + ':-1">−</button><span id="n_' + p.k + '">0</span><button data-p="' + p.k + ':1">＋</button></div></div>').join("");
@@ -471,7 +504,7 @@ function draw() {
   if (!cur) return;
   const c = calc(cur);
   PLANS.forEach(p => { $("n_" + p.k).textContent = +cur.ppl[p.k] || 0; $("pc_" + p.k).classList.toggle("has", !!+cur.ppl[p.k]); });
-  if (!cur.outFixed && !outR.busy()) outR.set(c.outS);
+  $("inTxt").textContent = cur.in; $("outTxt").textContent = c.outS;
   $("outLive").textContent = cur.outFixed ? "" : "（いま）";
   const h = Math.floor(c.stay / 60), m = c.stay % 60;
   $("stay").innerHTML = (c.warn ? '<span style="color:#c0392b">⚠️ ' + c.warn + "</span><br>" : "") + "滞在 <b>" + (h ? h + "時間" : "") + m + "分</b>" + (c.maxExt ? "・男性の延長 <b>" + c.maxExt + "回</b>" : "");
@@ -488,7 +521,7 @@ function route() {
   $("listView").hidden = !!cur; $("billView").hidden = $("foot").hidden = !cur;
   if (!cur) { if (id) history.replaceState(null, "", location.pathname); renderList(); return; }
   window.scrollTo(0, 0);
-  $("bName").value = cur.name || ""; $("bDay").value = cur.day || bizDay(); inR.set(cur.in); outR.set(cur.outFixed ? cur.out : nowHM()); catR.set(catR.get()); itemR.set(itemR.get());
+  $("bName").value = cur.name || ""; $("bDay").value = cur.day || bizDay(); closePicker(); catR.set(catR.get()); itemR.set(itemR.get());
   draw();
 }
 addEventListener("hashchange", route);
@@ -506,7 +539,7 @@ $("resetBill").onclick = () => {
   cur.ppl = {}; cur.items = []; cur.disc = []; cur.in = v; cur.out = v; cur.outFixed = false;
   qty = 1; $("qty").textContent = 1;
   ["frName", "frYen", "dName", "dVal"].forEach(id => $(id).value = "");
-  inR.set(v); outR.set(v); save(); draw(); toast("リセットしました");
+  save(); draw(); toast("リセットしました");
 };
 $("delBill").onclick = () => { if (!cur || !confirm("この伝票を消しますか？")) return; st.open = st.open.filter(b => b !== cur); save(); location.hash = ""; };
 setInterval(() => { if (cur && !cur.outFixed) draw(); else if (!cur) renderList(); }, 30000);
