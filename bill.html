@@ -81,6 +81,7 @@
   .top2 { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
   .top2 input { padding:7px 10px; }
   details.panel > summary { cursor:pointer; color:var(--accent); font-size:.88em; }
+  .dels { display:flex; justify-content:center; gap:22px; margin-top:14px; } .dels .del { margin:0; }
   .del { display:block; margin:14px auto 0; font:inherit; font-size:.8em; color:#c0392b; background:none; border:0; text-decoration:underline; cursor:pointer; }
   /* 合計 */
   table { width:100%; border-collapse:collapse; font-size:.86em; }
@@ -178,7 +179,7 @@
   </section>
 
   <details class="panel" id="tblBox"><summary>お会計の内訳を見る</summary><table id="tbl"></table></details>
-  <button class="del" id="delBill">この伝票を消す</button>
+  <div class="dels"><button class="del" id="resetBill" style="color:#8a6d3b">入力をリセット</button><button class="del" id="delBill">この伝票を消す</button></div>
 </div>
 <div class="foot" id="foot" hidden><div class="in"><div class="yen" id="fYen"></div><button class="btn" id="payBtn">会計済みにする</button></div></div>
 <div id="toast"></div>
@@ -497,6 +498,15 @@ $("payBtn").onclick = () => {
   if (!confirm(yen(c.tot) + " で会計済みにしますか？")) return;
   cur.out = c.outS; cur.outFixed = true; cur.res = { tot: c.tot, outS: c.outS, ppl: c.ppl }; cur.paidAt = nowHM(); cur.day = cur.day || bizDay();
   st.open = st.open.filter(b => b !== cur); st.done.push(cur); toLedger(cur); save(); toast("会計済み・帳簿の売上に入れました"); location.hash = "";
+};
+// 人数・注文・割引・時間を入れる前に戻す（席・お名前と日付はそのまま）
+$("resetBill").onclick = () => {
+  if (!cur || !confirm("人数・注文・割引・時間を、入れる前に戻しますか？\n（席・お名前と日付はそのまま）")) return;
+  const v = nowHM();
+  cur.ppl = {}; cur.items = []; cur.disc = []; cur.in = v; cur.out = v; cur.outFixed = false;
+  qty = 1; $("qty").textContent = 1;
+  ["frName", "frYen", "dName", "dVal"].forEach(id => $(id).value = "");
+  inR.set(v); outR.set(v); save(); draw(); toast("リセットしました");
 };
 $("delBill").onclick = () => { if (!cur || !confirm("この伝票を消しますか？")) return; st.open = st.open.filter(b => b !== cur); save(); location.hash = ""; };
 setInterval(() => { if (cur && !cur.outFixed) draw(); else if (!cur) renderList(); }, 30000);
