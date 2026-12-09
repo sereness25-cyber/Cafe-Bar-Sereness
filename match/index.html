@@ -219,7 +219,7 @@ const sentToday = () => S.sent[today()] || 0;
 function fit(p) {
   if (!S.me) return { n: 0, same: [] };
   const same = p.tags.filter(t => S.me.tags.includes(t));
-  let n = same.length * 2 + (p.area === S.me.area ? 2 : 0) + (Math.abs(p.age - S.me.age) <= 5 ? 1 : 0);
+  let n = same.length * 2 + (p.area === S.me.area ? 2 : 0) + (Math.abs(p.age - S.me.age) <= 5 ? 1 : 0) + (p.goal === S.me.goal ? 2 : 0);
   return { n: Math.min(5, Math.max(1, Math.round(n / 2))), same };
 }
 const moons = n => "●".repeat(n) + "○".repeat(5 - n);
@@ -553,7 +553,7 @@ function renderMeet() {
   $("main").innerHTML = `<h2>会う</h2><p class="lead">はじめて会うのは「見守りのお店」で。</p>
     ${pls.length ? pls.map(x => { const p = P(x.who), s = SHOPS.find(y => y.id === x.shop); return `<div class="card"><div class="who">${ava(p, isUnlocked(p.id))}<div><div class="nm">${esc(p.name)}さん</div><div class="meta">${esc(x.lbl)}・<b style="color:${x.st === "決まり" ? "var(--green)" : "var(--lamp)"}">${x.st}</b></div></div></div>
       <p style="margin:10px 0 0">🏮 <b>${esc(s.name)}</b><br><small style="color:var(--sub)">${esc(s.area)}　${esc(s.note)}</small></p>
-      <div class="acts"><button class="btn ghost" data-chat="${p.id}">文通を見る</button></div></div>`; }).join("")
+      <div class="acts"><button class="btn ghost" data-cx="${x.id}">取り消す</button><button class="btn ghost" data-chat="${p.id}">文通を見る</button></div></div>`; }).join("")
     : '<div class="empty">まだ予定はありません。<br>文通で写真が見えるようになったら、「⋯」から見守りのお店をえらべます。</div>'}
     <h2 style="margin-top:20px">${esc(evName())}</h2><p class="lead">毎月第3土曜、見守りのお店で6人の会。文通とは別に申し込めます。</p>
     <div id="ev">${nights().map(n => `<div class="card"><b>🍶 ${esc(evName())} ${n.lbl} 19:00〜21:00</b><br><small style="color:var(--sub)">Café & Bar Sereness・定員6人（男性3人・女性3人）・参加費は当日お店で（金額は未定）</small>
@@ -563,6 +563,11 @@ function renderMeet() {
     <div class="safety">見守りのお店は、はじめて会う2人のために「明るくて、ほかのお客さんもいる席」を用意し、困ったときに声をかけられるお店です。</div>`;
   $("main").onclick = e => {
     const n = e.target.closest("[data-n]"); if (n) { const k = n.dataset.n; if (S.ev[k]) delete S.ev[k]; else S.ev[k] = 1; save(); render(); toast(S.ev[k] ? "申し込みました（試作）" : "取り消しました"); return; }
+    const cx = e.target.closest("[data-cx]"); if (cx) { const pl = S.plans.find(x => x.id === cx.dataset.cx); if (!pl) return;
+      ask(P(pl.who).name + "さんとの会う予定を取り消しますか？\n相手には「都合が悪くなりました」と届き、お店にも知らせます。", "取り消す").then(ok => { if (!ok) return;
+        S.plans = S.plans.filter(x => x !== pl); const m = S.matches[pl.who];
+        if (m) { m.msgs.push({ from: "sys", plan: true, t: "🏮 " + pl.lbl + " の予定を取り消しました。相手には「都合が悪くなりました」と届き、見守りのお店にも知らせました" }); m.lastAt = Date.now(); }
+        save(); render(); toast("取り消しました"); }); return; }
     const b = e.target.closest("[data-chat]"); if (b) openChat(b.dataset.chat);
   };
 }
