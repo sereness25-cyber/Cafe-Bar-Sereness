@@ -192,9 +192,10 @@ const H = 34, KEY = "billNote_v1", SKEY = "billNote_price";
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2000); }
 
 /* ---------- 料金 ---------- */
-const DEF = { mBar: 2650, mCafe: 1100, mOne: 330, fBar: 1100, fCafe: 550, ext: 550, oneExt: 330, grace: 0 };
+const DEF = { mBar: 2650, mCafe: 1100, mOne: 330, fBar: 1100, fCafe: 550, ext: 550, oneExt: 550, grace: 0 };
 const SETL = [["mBar","男性 Bar Plan（90分）"],["mCafe","男性 Cafe 飲み放題（90分）"],["mOne","男性 ワンドリンク（30分）"],["ext","男性 飲み放題の延長（30分ごと）"],["oneExt","男性 ワンドリンクの延長（30分ごと）"],["fBar","女性 Bar Plan（時間無制限）"],["fCafe","女性 Cafe Plan（時間無制限）"],["grace","延長までのおまけ（分）"]];
 let P = { ...DEF }; try { Object.assign(P, JSON.parse(localStorage.getItem(SKEY) || "{}")); } catch (e) {}
+if (P.oneExt === 330) P.oneExt = 550; // ワンドリンクの延長は550円（以前の仮の330円を直す）
 const PLANS = [
   { k: "mBar",  sex: "m", nm: "Bar Plan",       sub: "90分・お酒も飲み放題", base: 90, ext: "ext" },
   { k: "mCafe", sex: "m", nm: "Cafe 飲み放題",  sub: "90分・ソフト飲み放題", base: 90, ext: "ext" },
