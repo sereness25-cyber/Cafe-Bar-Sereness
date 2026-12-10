@@ -35,11 +35,7 @@ header a{color:#f6efe6;text-decoration:none;border:1px solid var(--gold);border-
 .modes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .msg{font-size:14px;color:var(--sub)}
 .msg.warn{color:var(--red);font-weight:700}
-.msg[hidden],.today[hidden],.inst[hidden],.locbtn[hidden]{display:none}
-.today{font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.today .tg{font-weight:700;border-radius:6px;padding:1px 8px;font-size:12px;background:var(--sec);color:var(--ink)}
-.today .tg.off{background:var(--red);color:#fff}
-.today .tg.on{background:var(--gold);color:#fff}
+.msg[hidden],.inst[hidden],.locbtn[hidden]{display:none}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btns a{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border-radius:12px;padding:10px 6px;font:700 14px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
 .btns .main{background:var(--gold);border-color:var(--gold);color:#fff}
@@ -67,7 +63,6 @@ header a{color:#f6efe6;text-decoration:none;border:1px solid var(--gold);border-
     <button data-mode="r" aria-pressed="false">🚃 電車・バス</button>
   </div>
   <div class="msg" id="msg">現在地を調べています…</div>
-  <div class="today" id="today" hidden></div>
   <div class="inst" id="inst" hidden><span>📲 アプリにするには：下の <b>共有ボタン</b> →「<b>ホーム画面に追加</b>」</span><button id="instX" aria-label="閉じる">×</button></div>
   <button class="locbtn" id="loc" hidden>📍 現在地から道順を出す</button>
   <div class="btns">
@@ -82,8 +77,7 @@ const SHOP = {
   name:'Café & Bar Sereness',
   addr:'秋田県秋田市大町5-2-7 SCビル2F',
   lat:39.714806, lng:140.116167,
-  query:'Café & Bar Sereness 秋田市大町5-2-7',
-  cal:['https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec', '../data.json']
+  query:'Café & Bar Sereness 秋田市大町5-2-7'
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -162,28 +156,6 @@ function locate(){
 }
 $('loc').onclick = locate;
 
-// 今日の営業（お店のカレンダーから）
-async function today(){
-  const biz = new Date(Date.now() - 5 * 3600000), k = `${biz.getFullYear()}-${String(biz.getMonth() + 1).padStart(2, '0')}-${String(biz.getDate()).padStart(2, '0')}`;
-  for (const u of SHOP.cal){
-    try {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000);
-      const j = await fetch(u, { cache:'no-store', signal:ac.signal }).then(r => r.json()).finally(() => clearTimeout(tm));
-      if (!j || !Array.isArray(j.calendar)) continue;
-      const list = j.calendar.filter(c => c && c.date === k), off = list.find(c => /休/.test(c.type || ''));
-      const hours = list.map(c => String(c.note || '').replace(/：/g, ':').match(/(\d{1,2}:\d{2})\s*[〜~～\-－]\s*(\d{1,2}:\d{2})/)).find(Boolean);
-      const kas = list.find(c => /貸切/.test(c.type || '')), evs = list.filter(c => c.type && !/休|貸切|短縮|通常営業/.test(c.type)).map(c => c.note || c.type);
-      let h = '';
-      if (off) h = `<span class="tg off">本日休業</span><span>${esc(off.note && !/^定休日?$/.test(off.note.trim()) ? off.note : '定休日')}</span>`;
-      else if (hours) h = `<span class="tg on">本日営業</span><span>${esc(hours[1])}〜${esc(hours[2])}</span>`;
-      if (h && kas) h += `<span>（${esc(kas.note || '')} 貸切）</span>`;
-      if (h && evs.length) h += `<span>★ ${esc(evs.join('・'))}</span>`;
-      if (h){ $('today').innerHTML = h; $('today').hidden = false; }
-      return;
-    } catch {}
-  }
-}
-
 // アプリとして使えるように
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 { const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -198,7 +170,6 @@ setMode(mode);
   try { if (navigator.permissions && navigator.permissions.query) st = (await navigator.permissions.query({ name:'geolocation' })).state; } catch {}
   if (st === 'denied') onErr({ code:1 }); else locate();
 })();
-today();
 </script>
 </body>
 </html>

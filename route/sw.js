@@ -1,5 +1,5 @@
 // セレネスへの道順：オフラインでも画面とお店の場所は出るように、本体と地図の部品を保存しておく
-const CACHE = 'sereness-route-v3';
+const CACHE = 'sereness-route-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
