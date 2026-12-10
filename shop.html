@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>オンラインショップ｜Café &amp; Bar Sereness</title>
+<link rel="canonical" href="https://sereness25-cyber.github.io/Cafe-Bar-Sereness/shop.html">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Café & Bar Sereness（秋田市川反）のオンラインショップ。ギフト券・回数券、オリジナルグッズ、イベント・飲み放題の前売り券。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Shippori+Mincho:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAF4EE;--sec:#F5EDE3;--ink:#3E2A20;--gold:#A68B5B;--sub:#7a6658;--line:#e6d9ca;--card:#fffdf9;--dark:#1a1a1a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.8;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+/* ヒーロー */
+.hero{background:var(--dark);color:#f6efe6;text-align:center;padding:64px 16px 56px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(166,139,91,.35),transparent 65%)}
+.hero>*{position:relative}
+.hero .en{font-family:"Playfair Display",serif;font-style:italic;letter-spacing:.12em;color:var(--gold);font-size:15px;margin:0}
+.hero h1{font-family:"Shippori Mincho",serif;font-weight:600;font-size:clamp(28px,6vw,44px);margin:6px 0 10px;letter-spacing:.08em}
+.hero p{margin:0 auto;max-width:34em;font-size:15px;color:#d9cfc3}
+.herobtn{display:inline-block;margin-top:18px;text-decoration:none;border:1px solid var(--gold);color:#f6efe6;border-radius:999px;padding:8px 20px;font-size:14px;font-weight:700}.herobtn:hover{background:rgba(166,139,91,.25)}
+.tabs{position:sticky;top:0;z-index:5;background:rgba(250,244,238,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.tabs a:hover{border-color:var(--gold)}
+/* セクション */
+section.cat{padding:44px 0 8px;scroll-margin-top:56px}
+.cat h2{font-family:"Shippori Mincho",serif;font-weight:600;font-size:24px;margin:0;display:flex;align-items:baseline;gap:12px}
+.cat h2 small{font-family:"Playfair Display",serif;font-style:italic;font-weight:500;font-size:14px;color:var(--gold);letter-spacing:.08em}
+.cat .lead{margin:4px 0 18px;color:var(--sub);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:4/3;display:grid;place-items:center;font-size:54px;background:linear-gradient(135deg,#efe3d3,#e2cfb7);position:relative}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:10px;top:10px;font-size:11px;font-weight:700;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px}
+.tag.gold{background:var(--gold)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.item h3{font-family:"Shippori Mincho",serif;font-weight:600;font-size:18px;margin:0;line-height:1.5}
+.desc{margin:0;font-size:13.5px;color:var(--sub);flex:1}
+.note{margin:0;font-size:12px;color:var(--sub);background:var(--sec);border-radius:8px;padding:4px 8px}
+.price{font-family:"Playfair Display",serif;font-size:22px;font-weight:600;margin:4px 0 2px}
+.price small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;color:var(--sub);font-weight:500;margin-left:4px}
+.buy{display:block;text-align:center;text-decoration:none;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:11px;font-size:15px;transition:background .2s}
+.buy:hover{background:#2a1c15}
+.buy.off{background:#cbbcab;pointer-events:none}
+/* ご案内 */
+.guide{background:var(--sec);margin-top:48px;padding:40px 0}
+.guide h2{font-family:"Shippori Mincho",serif;font-weight:600;font-size:22px;margin:0 0 14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 24px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border-radius:14px;padding:14px 16px;font-size:14px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;font-weight:700;margin-right:8px;font-family:"Playfair Display",serif}
+details{background:var(--card);border-radius:12px;padding:10px 16px;margin:0 0 8px;font-size:14px}
+summary{font-weight:700;cursor:pointer}
+details p{margin:8px 0 2px;color:var(--sub)}
+footer{background:var(--dark);color:#bfb3a6;text-align:center;font-size:13px;padding:28px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+footer a{color:#e6d9ca}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ph{font-size:40px}.body{padding:10px 10px 12px;gap:4px}.item h3{font-size:15px}.desc{font-size:12px;line-height:1.6}.note{font-size:11px}.price{font-size:18px}.buy{padding:9px;font-size:14px}.tag{font-size:10px;left:6px;top:6px;padding:1px 8px}}
+.soon{grid-column:1/-1;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px 16px;text-align:center;color:var(--sub);font-size:14px}.soon b{display:block;font-family:"Shippori Mincho",serif;font-size:18px;color:var(--ink);margin-bottom:4px}.soon a{display:inline-block;margin-top:10px;text-decoration:none;border:1px solid var(--gold);border-radius:999px;padding:6px 16px;font-weight:700;color:var(--ink)}
+.draft{background:#fff3cd;color:#6b5200;text-align:center;font-size:13px;padding:6px 12px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="en">Online Shop</p>
+  <h1>Café &amp; Bar Sereness</h1>
+  <p>大切な人への贈りものに。いつもの一杯を、もっとお得に。<br>セレネスのギフト券・グッズ・前売り券をオンラインでどうぞ。</p>
+  <p><a class="herobtn" href="https://sereness.base.shop" target="_blank" rel="noopener">BASEのショップを見る ↗</a></p>
+</header>
+<nav class="tabs" aria-label="カテゴリ"><div class="wrap" id="tabs"></div></nav>
+<main class="wrap" id="cats"></main>
+<div class="guide">
+  <div class="wrap">
+    <h2>ご購入の流れ</h2>
+    <ol class="steps">
+      <li>ほしい商品の「購入する」を押します</li>
+      <li>ネットショップ（BASE）のページでお支払いします</li>
+      <li>ご注文の確認メールが届きます</li>
+      <li>ギフト券・前売り券はご来店時に、グッズはご自宅へお届けします</li>
+    </ol>
+    <h2>よくある質問</h2>
+    <details><summary>支払い方法は？</summary><p>クレジットカード・コンビニ払いなど、BASEで使える方法がご利用いただけます。</p></details>
+    <details><summary>ギフト券・回数券の有効期限は？</summary><p>各商品のページに記載しています。期限内に、お店でご利用ください。</p></details>
+    <details><summary>前売り券はどう使うの？</summary><p>ご来店時に、注文確認メールの画面をスタッフにお見せください。</p></details>
+    <details><summary>お問い合わせ</summary><p>お電話 <a href="tel:07011479049">070-1147-9049</a>（営業時間内）、または店頭でお気軽にどうぞ。</p></details>
+  </div>
+</div>
+<footer>
+  <p>Café &amp; Bar Sereness ／ 秋田県秋田市大町5-2-7 SCビル2F</p>
+  <p><a href="./">ホームページへ戻る</a></p>
+</footer>
+<script>
+// ===== 商品の一覧（ここを書きかえると、ページに反映されます） =====
+// url に BASE の商品ページの URL を入れると「購入する」が押せるようになります（空なら「準備中」）
+// img に写真の URL を入れると、絵文字のかわりに写真が出ます
+const SHOP = {
+  base: 'https://sereness.base.shop',  // BASE のショップのトップ URL
+  cats: [
+    // 商品の書き方（例）：
+    // { name:'ギフト券 3,000円分', price:3000, emoji:'💝', tag:'人気', desc:'説明', note:'有効期限：購入から6か月', url:'https://sereness.base.shop/items/xxxxxxxx', img:'' },
+    { id:'gift', name:'ギフト券・回数券', en:'Gift & Tickets', lead:'お誕生日やお礼の贈りものに。', items:[] },
+    { id:'goods', name:'グッズ', en:'Goods', lead:'お店の雰囲気を、おうちでも。', items:[] },
+    { id:'pre', name:'イベント・飲み放題の前売り', en:'Advance Tickets', lead:'前売りなら当日の受付もスムーズ。', items:[] },
+  ],
+};
+// ===== ここから下は表示のしくみ =====
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const yen = n => n.toLocaleString('ja-JP');
+document.getElementById('tabs').innerHTML = SHOP.cats.map(c => `<a href="#${c.id}">${esc(c.name)}</a>`).join('') + (SHOP.base ? `<a href="${esc(SHOP.base)}" target="_blank" rel="noopener">BASEのショップ ↗</a>` : '');
+document.getElementById('cats').innerHTML = SHOP.cats.map(c => `
+  <section class="cat" id="${c.id}">
+    <h2>${esc(c.name)}<small>${esc(c.en)}</small></h2>
+    <p class="lead">${esc(c.lead)}</p>
+    <div class="grid">${c.items.length ? '' : `<div class="soon"><b>ただいま準備中です</b>商品は順次ご用意します。もうしばらくお待ちください。${SHOP.base ? `<br><a href="${esc(SHOP.base)}" target="_blank" rel="noopener">BASEのショップを見る ↗</a>` : ''}</div>`}${c.items.map(it => `
+      <article class="item">
+        <div class="ph">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy">` : esc(it.emoji || '🛍️')}${it.tag ? `<span class="tag${it.tag.includes('おトク') ? ' gold' : ''}">${esc(it.tag)}</span>` : ''}</div>
+        <div class="body">
+          <h3>${esc(it.name)}</h3>
+          <p class="desc">${esc(it.desc)}</p>
+          ${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}
+          <p class="price">¥${yen(it.price)}<small>（税込）</small></p>
+          ${it.url ? `<a class="buy" href="${esc(it.url)}" target="_blank" rel="noopener">購入する</a>` : '<span class="buy off">準備中</span>'}
+        </div>
+      </article>`).join('')}
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>
