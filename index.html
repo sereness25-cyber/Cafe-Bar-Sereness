@@ -191,7 +191,14 @@
 
         .access { background-color: var(--text-main); color: white; padding: 50px 20px; text-align: center; }
         .access-info { max-width: 600px; margin: 0 auto 30px; font-size: 0.95em; line-height: 1.8; }
-        .map-container { max-width: 800px; margin: 0 auto; height: 350px; background-color: #eee; }
+        .map-container { max-width: 800px; margin: 0 auto; height: 350px; background-color: #eee; position: relative; }
+        .map-card { position:absolute; left:0; top:0; z-index:2; width:min(310px, 100%); min-height:112px; box-sizing:border-box; background:#fff; color:#3E2A20; text-align:left; padding:10px 12px 10px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 1px 4px rgba(0,0,0,.3); border-bottom-right-radius:4px; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; letter-spacing:0; line-height:1.45; }
+        .map-card .mc-tx { flex:1; min-width:0; }
+        .map-card b { display:block; font-size:14px; font-weight:700; }
+        .map-card small { display:block; font-size:12px; color:#6b5a4e; }
+        .map-card .mc-open { display:inline-block; margin-top:4px; font-size:13px; font-weight:700; color:#1a73e8; text-decoration:none; }
+        .map-card .mc-go { flex:none; width:44px; height:44px; border-radius:50%; background:#A68B5B; color:#fff; display:grid; place-items:center; text-decoration:none; font-size:11px; font-weight:700; line-height:1.1; text-align:center; }
+        .map-card .mc-go svg { width:20px; height:20px; }
         .map-container iframe { width: 100%; height: 100%; border: 0; }
         
         footer { text-align: center; padding: 25px; font-size: 12px; background-color: #2E1F18; color: #B8A493; line-height: 1.5; }
@@ -509,6 +516,10 @@
             <span class="kb-ar" aria-hidden="true">›</span>
         </a>
         <div class="map-container">
+            <div class="map-card">
+                <div class="mc-tx"><b>Café &amp; Bar Sereness</b><small>秋田市大町5-2-7 SCビル2F</small><a class="mc-open" href="route/">ルートを開く</a></div>
+                <a class="mc-go" href="route/" aria-label="今いる場所から道順を見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></a>
+            </div>
             <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3166.3508111617766!2d140.11386434680165!3d39.71467402408248!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x5f8fc3f059987ce1%3A0xde0b0aac7e93622c!2sCaf%C3%A9%20%26%20Bar%20Sereness!5e0!3m2!1sja!2sjp!4v1774617400490!5m2!1sja!2sjp" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
     </div>
