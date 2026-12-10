@@ -5,6 +5,8 @@
      usualFn(曜日0-6) → いつもの営業時間 {open:"19:00", close:"25:00"} または null（定休日） */
 (function () {
   var URL = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/data.json";
+  // 管理画面で入れた内容がすぐ出るように、まず Apps Script（いちばん新しい内容）から読む。だめなら data.json（10分ごとの写し）
+  var LIVE = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
   var cache = null;
   function two(n) { return (n < 10 ? "0" : "") + n; }
   function key(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
@@ -17,12 +19,22 @@
     if (ch * 60 + cm <= oh * 60 + om) ch += 24;
     return { open: two(oh) + ":" + two(om), close: two(ch) + ":" + two(cm) };
   }
-  function load() {
-    if (cache) return Promise.resolve(cache);
-    return fetch(URL + "?t=" + Math.floor(Date.now() / 300000), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { cache = (j && j.calendar) || []; return cache; })
+  function getJson(u, ms) {
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(u, ctl ? { cache: "no-store", signal: ctl.signal } : { cache: "no-store" })
+      .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw e; });
+  }
+  function snapshot() {
+    return getJson(URL + "?t=" + Math.floor(Date.now() / 60000), 8000)
+      .then(function (j) { return (j && Array.isArray(j.calendar)) ? j.calendar : []; })
       .catch(function () { return []; });
+  }
+  function load(force) {   // force：前に読んだ内容を使わず、読み直す
+    if (cache && !force) return Promise.resolve(cache);
+    return getJson(LIVE + "?t=" + Date.now(), 10000)
+      .then(function (j) { if (!j || !Array.isArray(j.calendar)) throw new Error("no calendar"); return j.calendar; })
+      .catch(snapshot)
+      .then(function (c) { cache = c; return c; });
   }
   // 日付 → その日だけの変更 {date, closed, open, close, note}、いつも通りなら null
   function exceptions(cal, usualFn, fromKey) {
