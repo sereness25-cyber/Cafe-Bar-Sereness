@@ -95,27 +95,78 @@
     function tabs() {
       return [].slice.call(document.querySelectorAll(".tt-nav a")).filter(function (a) { return a.style.display !== "none"; });
     }
+    // 指に合わせて中身が横に動き、はなすと となりのタブへすべって切りかわる
+    var parts = [], lock = 0, dx = 0, lastX = 0, lastT = 0, vx = 0, going = false;
+    function content() {
+      return [].slice.call(document.body.children).filter(function (el) {
+        if (/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) || el.classList.contains("tt-head") || el.classList.contains("tt-nav") || el.classList.contains("tt-zoom")) return false;
+        var p = getComputedStyle(el).position; return p !== "fixed";
+      });
+    }
+    function setX(x, anim) {
+      parts.forEach(function (el) {
+        el.style.transition = anim ? "transform " + anim + "ms cubic-bezier(.2,.7,.3,1), opacity " + anim + "ms" : "none";
+        el.style.transform = x ? "translate3d(" + x + "px,0,0)" : "";
+        el.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / (innerWidth * 1.2))) : "";
+      });
+    }
+    function neighbor(dir) { var list = tabs(), i = list.indexOf(document.querySelector(".tt-nav a.on")); return i < 0 ? null : list[i + dir] || null; }
+    // となりのページを先に読みこんでおく（切りかえが速くなる）
+    function prefetch() {
+      [neighbor(-1), neighbor(1)].forEach(function (a) {
+        if (!a || document.querySelector('link[rel=prefetch][href="' + a.getAttribute("href") + '"]')) return;
+        var l = document.createElement("link"); l.rel = "prefetch"; l.href = a.getAttribute("href"); document.head.appendChild(l);
+      });
+    }
+    setTimeout(prefetch, 800);
     document.addEventListener("touchstart", function (e) {
+      if (going) return;
       ok = e.touches.length === 1 && !document.querySelector(".tt-zoom") && !blocked(e.target);
       if (!ok) return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+      sx = lastX = e.touches[0].clientX; sy = e.touches[0].clientY; st = lastT = Date.now(); lock = 0; dx = 0; vx = 0;
     }, { passive: true });
-    document.addEventListener("touchend", function (e) {
+    document.addEventListener("touchmove", function (e) {
+      if (!ok || going) return;
+      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!lock) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        lock = Math.abs(mx) > Math.abs(my) * 1.2 ? 1 : -1;   // 1：横に動かす　-1：たてのスクロール
+        if (lock === 1) parts = content();
+      }
+      if (lock !== 1) return;
+      var now = Date.now(); if (now > lastT) { vx = (t.clientX - lastX) / (now - lastT); lastX = t.clientX; lastT = now; }
+      dx = mx;
+      if (!neighbor(dx < 0 ? 1 : -1)) dx = mx * 0.25;   // はしのタブでは、少しだけ動いてもどる
+      setX(dx);
+    }, { passive: true });
+    function end() {
       if (!ok) return; ok = false;
-      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-      var list = tabs(), i = list.indexOf(document.querySelector(".tt-nav a.on"));
-      if (i < 0) return;
-      var next = list[i + (dx < 0 ? 1 : -1)];
-      if (!next) return;
-      // 少しだけ横にすべらせてから移る
-      document.body.style.transition = "transform .18s ease, opacity .18s ease";
-      document.body.style.transform = "translateX(" + (dx < 0 ? -40 : 40) + "px)";
-      document.body.style.opacity = ".4";
-      setTimeout(function () { location.href = next.href; }, 120);
-    }, { passive: true });
+      if (lock !== 1) return;
+      var dir = dx < 0 ? 1 : -1, next = neighbor(dir);
+      var far = Math.abs(dx) > Math.min(90, innerWidth * 0.22), flick = Math.abs(vx) > 0.4 && Math.abs(dx) > 40 && (vx < 0) === (dx < 0);
+      if (!next || !(far || flick)) { setX(0, 220); return; }
+      going = true;
+      try { sessionStorage.setItem("ttIn", dir > 0 ? "r" : "l"); } catch (err) {}
+      [].forEach.call(document.querySelectorAll(".tt-nav a.on"), function (x) { x.classList.remove("on"); }); next.classList.add("on");
+      setX(-dir * innerWidth, 200);
+      setTimeout(function () { location.href = next.href; }, 150);
+    }
+    document.addEventListener("touchend", end, { passive: true });
+    document.addEventListener("touchcancel", function () { if (ok && lock === 1) setX(0, 220); ok = false; }, { passive: true });
+    // 新しいページ：入ってきた向きから、すっとすべりこむ
+    try {
+      var come = sessionStorage.getItem("ttIn"); sessionStorage.removeItem("ttIn");
+      if (come) {
+        parts = content(); setX(come === "r" ? innerWidth * 0.35 : -innerWidth * 0.35);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 260); }); });
+      }
+    } catch (e) {}
     // 戻るボタンで戻ったとき、すべらせた見た目を元にもどす
-    addEventListener("pageshow", function () { document.body.style.transform = ""; document.body.style.opacity = ""; });
+    var origOn = document.querySelector(".tt-nav a.on");
+    addEventListener("pageshow", function () {
+      going = false; parts = content(); setX(0);
+      if (origOn) { [].forEach.call(document.querySelectorAll(".tt-nav a.on"), function (x) { x.classList.remove("on"); }); origOn.classList.add("on"); }
+    });
     // はじめての人に、1回だけ教える
     try {
       if (!localStorage.getItem("srSwipeHint")) {
