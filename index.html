@@ -174,9 +174,13 @@
         .concept-text { text-align: left; max-width: 600px; margin: 0 auto; font-size: 0.95em; color: #444; }
 
         .faq-list { text-align: left; }
-        .faq-item { margin-bottom: 25px; }
-        .faq-item:last-child { margin-bottom: 0; }
-        .faq-q { font-weight: bold; display: flex; gap: 10px; margin-bottom: 5px; }
+        .faq-item { border-bottom: 1px solid #EEE7DD; }
+        .faq-item:last-child { border-bottom: 0; }
+        .faq-q { font-weight: bold; display: flex; gap: 10px; align-items: baseline; padding: 14px 30px 14px 0; cursor: pointer; list-style: none; position: relative; -webkit-tap-highlight-color: transparent; }
+        .faq-q::-webkit-details-marker { display: none; }
+        .faq-q::after { content: ""; position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--accent-color); border-bottom: 2px solid var(--accent-color); transform: translateY(-70%) rotate(45deg); transition: transform .2s; }
+        .faq-item[open] > .faq-q::after { transform: translateY(-30%) rotate(-135deg); }
+        .faq-item > .faq-a { margin-bottom: 14px; }
         .faq-q::before { content: "Q."; color: var(--accent-color); }
         .faq-a { color: #555; font-size: 0.95em; padding-left: 28px; position: relative; line-height: 1.7; }
         .faq-a::before { content: "A."; color: #999; font-weight: bold; position: absolute; left: 5px; }
@@ -443,26 +447,26 @@
         <section id="faq" class="faq-section section-wrapper">
             <h2 class="elegant-font">FAQ<small class="ja">よくある質問</small></h2>
             <div class="faq-list">
-                <div class="faq-item">
-                    <div class="faq-q">一人で行っても大丈夫ですか？</div>
+                <details class="faq-item">
+                    <summary class="faq-q">一人で行っても大丈夫ですか？</summary>
                     <div class="faq-a">もちろんです。おひとり様でのご来店を大歓迎しております。コーヒーや本でゆっくり過ごすのも、マスターやスタッフと気軽にお話しするのも、お好きなようにどうぞ。</div>
-                </div>
-                <div class="faq-item">
-                    <div class="faq-q">お酒が飲めなくても平気ですか？</div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-q">お酒が飲めなくても平気ですか？</summary>
                     <div class="faq-a">はい、大歓迎です。ノンアルコールメニューやソフトドリンクも豊富にご用意しておりますので、カフェ感覚でお気軽にお楽しみいただけます。</div>
-                </div>
-                <div class="faq-item">
-                    <div class="faq-q">どのような服装で行けば良いですか？</div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-q">どのような服装で行けば良いですか？</summary>
                     <div class="faq-a">ドレスコードはございません。お仕事帰りのスーツや、休日のカジュアルな服装など、普段通りのリラックスしたスタイルでお越しください。</div>
-                </div>
-                <div class="faq-item">
-                    <div class="faq-q">予約は必要ですか？</div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-q">予約は必要ですか？</summary>
                     <div class="faq-a">ご予約なしでふらっとお立ち寄りいただけます。週末など混雑が気になる場合や、確実にお席を確保したい場合は、WEB予約またはLINE・お電話での事前予約も承っております。</div>
-                </div>
-                <div class="faq-item">
-                    <div class="faq-q">クレジットカードや電子決済は使えますか？</div>
+                </details>
+                <details class="faq-item">
+                    <summary class="faq-q">クレジットカードや電子決済は使えますか？</summary>
                     <div class="faq-a">はい。各種クレジットカードのほか、PayPayなどの主要なQRコード決済、電子マネーにも対応しております。</div>
-                </div>
+                </details>
             </div>
         </section>
 
