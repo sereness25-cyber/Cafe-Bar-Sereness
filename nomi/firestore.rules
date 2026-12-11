@@ -12,8 +12,10 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
       allow create, update: if signedIn() && me() == uid
+        // 性別は登録後に変えられない（前の値が男女以外のときだけ選び直せる）
+        && (resource == null || !(resource.data.sex in ['m', 'f']) || request.resource.data.sex == resource.data.sex)
         && request.resource.data.age is int && request.resource.data.age >= 20 && request.resource.data.age < 100
-        && request.resource.data.sex in ['m', 'f', 'x']
+        && request.resource.data.sex in ['m', 'f']
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 10
         && request.resource.data.word is string && request.resource.data.word.size() <= 40;
       allow delete: if signedIn() && me() == uid;
@@ -31,11 +33,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 飲める日の印：本人だけがつけ外しできる。中身は日付・IDだけ（名前やプロフィールは入れない）
+    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別だけ（名前やプロフィールは入れない）
     match /marks/{id} {
       allow read: if registered();
       allow create: if registered()
-        && request.resource.data.keys().hasOnly(['date', 'uid', 'at'])
+        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'at'])
+        && request.resource.data.sex == get(/databases/$(database)/documents/users/$(me())).data.sex
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
       allow delete: if signedIn() && resource.data.uid == me();
@@ -53,7 +56,7 @@ service cloud.firestore {
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if registered() && me() in request.resource.data.uids
-        && request.resource.data.uids.size() >= 2
+        && request.resource.data.uids.size() >= 4
         && request.resource.data.st == 'ok';
       allow update: if isAdmin()
         // メンバーが状態を変える（参加者は変えない）

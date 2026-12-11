@@ -69,6 +69,7 @@
   .legend { display:flex; flex-wrap:wrap; gap:10px; font-size:.75em; color:var(--sub); margin:10px 0 0; }
   .legend b { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
   .meter { display:flex; gap:14px; justify-content:center; margin:14px 0; }
+  .day.live .s { font-weight:700; color:var(--lamp); }
   .meter div { text-align:center; } .meter .lbl { font-size:.75em; color:var(--sub); }
   .seat { display:inline-block; width:22px; height:22px; border-radius:50%; border:2px dashed var(--line); margin:2px; }
   .seat.m { background:#4a77c9; border:2px solid #4a77c9; } .seat.f { background:var(--pink); border:2px solid var(--pink); } .seat.me { box-shadow:0 0 0 3px var(--lamp2); }
@@ -205,8 +206,8 @@ async function loadCards(t, readOnly) {
 const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
 
 /* ---------- 日ごとの状態 ---------- */
-// 人数や男女の決まりはなし。同じ日に2人以上そろったら成立し、あとから印をつけた人も加わる
-const MIN = 2;
+// 男女それぞれ2人以上そろったら成立。人数の上限はなく、あとから印をつけた人も加わる
+const NEED = 2;
 const isOpen = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
 const myTable = k => tables.find(t => t.date === k && t.st !== "cancelled");
 const myMark = k => marks.some(m => m.date === k && m.uid === user.uid);
@@ -214,7 +215,13 @@ const isDone = t => t.st === "done" || daysUntil(t.date) < 0;
 const dayTable = k => (days[k] && days[k].open && days[k].table) || null;
 const dayUids = k => (dayTable(k) && days[k].uids) || [];
 const waitingMarks = k => { const u = dayUids(k); return marks.filter(m => m.date === k && !u.includes(m.uid)); };
-const people = k => dayUids(k).length + waitingMarks(k).length;
+const cnt = ms_ => ({ m: ms_.filter(x => x.sex === "m").length, f: ms_.filter(x => x.sex === "f").length });
+// その日の男女の人数（成立していれば参加者＋まだ入っていない印、なければ印だけ）
+const counts = k => { const w = cnt(waitingMarks(k)); if (!dayTable(k)) return w; const d = days[k]; return { m: (d.nm || 0) + w.m, f: (d.nf || 0) + w.f }; };
+const people = k => { const c = counts(k); return c.m + c.f; };
+const enough = c => c.m >= NEED && c.f >= NEED;
+const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "人" : "", c.f < NEED ? "女性" + (NEED - c.f) + "人" : ""].filter(Boolean).join(sep);
+const mfText = c => `男性${c.m}・女性${c.f}`;
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
 const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
@@ -232,16 +239,17 @@ async function tryForm(k) {
       const uids = [...cur, uid];
       tx.set(doc(db, "tables", d.table), { uids }, { merge: true });
       tx.set(doc(db, "tables", d.table, "cards", uid), myCard());
-      tx.set(dref, { date: k, uids }, { merge: true });
+      tx.set(dref, { date: k, uids, nm: (d.nm || 0) + (me.sex === "m" ? 1 : 0), nf: (d.nf || 0) + (me.sex === "f" ? 1 : 0) }, { merge: true });
       return d.table;
     }
     const others = all.filter(m => m.uid !== uid).sort((a, b) => ms(a.at) - ms(b.at));
-    if (others.length + 1 < MIN) return null;
+    const c = cnt([...others, { sex: me.sex }]);
+    if (!enough(c)) return null;
     const uids = [uid, ...others.map(m => m.uid)];
     const no = (d.n || 0) + 1, id = k + "_" + no;
     tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, st: "ok", createdAt: serverTimestamp() });
     tx.set(doc(db, "tables", id, "cards", uid), myCard());
-    tx.set(dref, { date: k, n: no, open: true, table: id, uids }, { merge: true });
+    tx.set(dref, { date: k, n: no, open: true, table: id, uids, nm: c.m, nf: c.f }, { merge: true });
     return id;
   });
 }
@@ -249,7 +257,7 @@ async function tryForm(k) {
 /* ---------- ログイン ---------- */
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>「この日なら飲める」に印をつけるだけ。<br>同じ日に2人以上そろったら、お店で一緒に飲みます。</p></div>
+  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>「この日なら飲める」に印をつけるだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
     <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に印をつける</li><li>2人以上そろったら「成立」。あとから印をつけた人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
     <div class="card" style="margin-top:14px">
@@ -281,11 +289,12 @@ function renderLogin() {
 function renderReg(edit) {
   $("tabs").hidden = !edit;
   const d = draft;
+  const sexLocked = edit && me && ["m", "f"].includes(me.sex);
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
     <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
-    <label>性別</label>${pick("sx", [["m", "男性"], ["f", "女性"], ["x", "答えない"]], d.sex)}
+    <label>性別</label>${sexLocked ? `<div class="lead" style="margin:4px 0 8px">${sexName(d.sex)}（登録後は変えられません）</div>` : pick("sx", [["m", "男性"], ["f", "女性"]], d.sex)}
     <label>どんな人と飲みたい？</label>${pick("gl", GOALS, d.goal)}
     <label>好きなお酒（いくつでも）</label><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
     <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
@@ -293,7 +302,7 @@ function renderReg(edit) {
     <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
-  seg("sx", "sex"); seg("gl", "goal");
+  if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
   $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
   if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
   $("done").onclick = () => busy($("done"), async () => {
@@ -301,7 +310,7 @@ function renderReg(edit) {
     const age = parseInt($("ag").value, 10);
     if (!d.name) return toast("ニックネームを入れてください");
     if (!(age >= 20 && age < 100)) return toast("20歳以上の方だけ使えます");
-    if (!d.sex || !d.goal) return toast("えらんでいないところがあります");
+    if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
     if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
     const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, updatedAt: serverTimestamp() };
@@ -322,17 +331,17 @@ function renderCal() {
     let cls = "day", s = "";
     if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
     else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : "成立"; }
-    else if (myMark(k)) { cls += " mark"; s = "あと1人"; }
-    else { const n = people(k); s = n ? (dayTable(k) ? "🍶" : "🙋") + n : ""; }
+    else if (myMark(k)) { cls += " mark"; s = "あと" + shortText(counts(k), "").replace(/性|人/g, ""); }
+    else { const c = counts(k); s = c.m + c.f ? `男${c.m}女${c.f}` : ""; if (dayTable(k)) cls += " live"; }
     if (k === todayKey()) cls += " today";
     const off = !isOpen(k) && !t;
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。同じ日に2人以上そろうと成立し、あとから印をつけた人も加わります。</p>
+  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。同じ日に男女2人ずつ以上そろうと成立し、あとから印をつけた人も加わります。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>🙋 印の人数　🍶 成立した会の人数</span></div>
+      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝印や参加の人数（太字は成立した日）</span></div>
     </div>
     <p class="lead" style="margin-top:8px">いま印をつけて待っている日：${waiting}日　<button class="again" id="reload" style="margin:0">↻ 最新にする</button></p>`;
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
@@ -340,29 +349,31 @@ function renderCal() {
 }
 function daySheet(k) {
   if (myTable(k)) return planSheet(myTable(k).id);
-  const on = myMark(k), past = daysUntil(k) < 0, n = people(k), open = !!dayTable(k);
-  const msg = open ? `この日は${dayUids(k).length}人で飲むことが決まっています。印をつけると、すぐに加わります。`
-    : on ? "あと1人、この日に印をつける人がいれば成立します。成立したら、ここと「予定」タブに出ます。"
-    : n ? `この日は${n}人が印をつけています。印をつけると成立します。` : "印をつけると、この日の人数に入ります。2人以上で成立します。";
+  const on = myMark(k), past = daysUntil(k) < 0, c = counts(k), open = !!dayTable(k);
+  const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。印をつけると、すぐに加わります。`
+    : on ? `あと${shortText(c)}、この日に印をつける人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
+    : c.m + c.f ? `この日は${mfText(c)}が印をつけています。成立まであと${shortText(c)}です。` : "印をつけると、この日の人数に入ります。男女2人ずつ以上で成立します。";
   openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
-    <div class="meter"><div><div style="font-size:2em">${open ? "🍶" : "🙋"}</div><div class="lbl">${open ? "参加" : "印"} ${n}人</div></div></div>
+    <div class="meter"><div><div style="font-size:2em">🙋‍♂️</div><div class="lbl">男性 ${c.m}人</div></div><div><div style="font-size:2em">🙋‍♀️</div><div class="lbl">女性 ${c.f}人</div></div></div>
+    <p style="text-align:center;font-size:.8em;color:var(--sub);margin:-6px 0 8px">${open ? "成立済み" : "男女2人ずつで成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "印を外す" : "🍶 この日は飲める"}</button></div>`);
   $("shC").onclick = closeSheet;
   $("shT").onclick = () => busy($("shT"), async () => {
     const ref = doc(db, "marks", k + "_" + user.uid);
     if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("印を外しました"); return; }
-    await setDoc(ref, { date: k, uid: user.uid, at: serverTimestamp() });
+    await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, at: serverTimestamp() });
     let id = null; try { id = await tryForm(k); } catch (e) { console.error(e); }
     await loadAll(); render();
     if (id) formedSheet(id); else { daySheet(k); toast("印をつけました"); }
   });
 }
+const tSex = t => { const d = days[t.date]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
-  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${t.uids.length === 2 ? "（1対1）" : ""}です。あとから人が加わることもあります。</p></div>
+  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで${t.uids.length === 2 ? "<br>・1対1の席は、お店の人から見える席です。困ったら声をかけてください" : ""}<br>・抜けるのは${CANCEL_DAYS}日前まで</div>
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで</div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
@@ -381,7 +392,7 @@ function memberList(t, canAgain) {
 function planSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
-  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人</p>
+  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
     ${memberList(t, canAgain)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
@@ -389,17 +400,19 @@ function planSheet(id) {
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
   if ($("shX")) $("shX").onclick = async () => {
-    if (!(await ask(lbl(t.date) + "の会から抜けますか？\nほかの人には「1人都合が悪くなりました」と伝わります。残りが1人になったら、その会は取り消しになります。", "抜ける"))) return;
+    if (!(await ask(lbl(t.date) + "の会から抜けますか？\nほかの人には「1人都合が悪くなりました」と伝わります。男女どちらかが2人より少なくなったら、その会はいったん取り消しになります。", "抜ける"))) return;
     await busy(null, async () => {
+      const ms_ = (await getDocs(query(collection(db, "marks"), where("date", "==", t.date)))).docs.map(x => x.data());
       await runTransaction(db, async tx => {
         const dref = doc(db, "days", t.date), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
         const left = (d.uids || t.uids).filter(u => u !== user.uid);
-        if (left.length >= MIN) {
+        const c = cnt(ms_.filter(m => left.includes(m.uid)));
+        if (enough(c)) {
           tx.set(doc(db, "tables", t.id), { uids: left, leftBy: user.uid, leftAt: serverTimestamp() }, { merge: true });
-          tx.set(dref, { date: t.date, uids: left }, { merge: true });
+          tx.set(dref, { date: t.date, uids: left, nm: c.m, nf: c.f }, { merge: true });
         } else {
           tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: user.uid, cancelledAt: serverTimestamp() }, { merge: true });
-          tx.set(dref, { date: t.date, open: false, table: null, uids: [] }, { merge: true });
+          tx.set(dref, { date: t.date, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
         }
       });
       await deleteDoc(doc(db, "marks", t.date + "_" + user.uid));
@@ -429,7 +442,7 @@ function renderPlan() {
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
   $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
-    <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", "あと1人で成立")).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
+    <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", "あと" + shortText(counts(k)) + "で成立（いま" + mfText(counts(k)) + "）")).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
@@ -477,6 +490,7 @@ function render() {
   $("main").onclick = null;
   if (!user) return renderLogin();
   if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
+  if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
