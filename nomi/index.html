@@ -183,14 +183,26 @@ async function loadAll() {
   marks = ms.docs.map(d => d.data());
   days = {}; ds.docs.forEach(d => days[d.id] = d.data());
   tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
+  await Promise.all(tables.filter(t => t.st !== "cancelled").map(loadCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
   if (isAdmin) {
     const a = await getDocs(query(collection(db, "tables"), where("date", ">=", from)));
     adminTables = a.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => x.date.localeCompare(y.date));
+    await Promise.all(adminTables.filter(t => t.st !== "cancelled").map(t => loadCards(t, true)));
   }
 }
+
+// 卓のメンバーのプロフィールは、卓の中（cards）に各自が書き込む
+async function loadCards(t, readOnly) {
+  const cs = await getDocs(collection(db, "tables", t.id, "cards"));
+  t.cards = {}; cs.docs.forEach(d => t.cards[d.id] = d.data());
+  if (!readOnly && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard())) {
+    await setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard()); t.cards[user.uid] = myCard();
+  }
+}
+const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
 
 /* ---------- 日ごとの状態 ---------- */
 const need = () => cfg.size / 2;
@@ -203,9 +215,9 @@ function freeMarks(k) { const tk = taken(k); return marks.filter(m => m.date ===
 function counts(k) { const f = freeMarks(k); return { m: f.filter(x => x.sex === "m").length, f: f.filter(x => x.sex === "f").length }; }
 function shortBy(k) { const c = counts(k), n = need(); return { m: Math.max(0, n - c.m), f: Math.max(0, n - c.f) }; }
 function shortText(b) { return "あと" + (b.m ? "男性" + b.m + "人" : "") + (b.m && b.f ? "・" : "") + (b.f ? "女性" + b.f + "人" : ""); }
-function fit(c) {
-  return (c.drinks || []).filter(d => me.drinks.includes(d)).length * 2 + (c.goal === me.goal ? 2 : 0) + (c.area === me.area ? 1 : 0) + (mutual[c.uid] ? 5 : 0);
-}
+const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
+// 卓に入る順：おたがい「また飲みたい」の人を先に、あとは先に印をつけた順
+const order = (a, b) => ((mutual[b.uid] ? 1 : 0) - (mutual[a.uid] ? 1 : 0)) || (ms(a.at) - ms(b.at));
 const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
 
 // 印をつけた本人が入る卓を、そろっていれば作る
@@ -218,13 +230,14 @@ async function tryForm(k) {
     const d = ds.exists() ? ds.data() : { date: k, taken: [], n: 0 };
     const tk = d.taken || [];
     if (tk.includes(uid) || (d.open || 0) >= (cfg.maxTables || 3)) return null;
-    const free = all.filter(m => m.uid !== uid && !tk.includes(m.uid)).sort((a, b) => fit(b.card) - fit(a.card));
+    const free = all.filter(m => m.uid !== uid && !tk.includes(m.uid)).sort(order);
     const same = free.filter(m => m.sex === me.sex).slice(0, n - 1), opp = free.filter(m => m.sex !== me.sex).slice(0, n);
     if (same.length < n - 1 || opp.length < n) return null;
-    const members = [myCard(), ...same.map(m => m.card), ...opp.map(m => m.card)];
-    const uids = members.map(m => m.uid);
+    const picked = [{ uid, sex: me.sex }, ...same, ...opp];
+    const uids = picked.map(m => m.uid), sexes = {}; picked.forEach(m => sexes[m.uid] = m.sex);
     const no = (d.n || 0) + 1, id = k + "_" + no;
-    tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, members, st: "ok", createdAt: serverTimestamp() });
+    tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, sexes, st: "ok", createdAt: serverTimestamp() });
+    tx.set(doc(db, "tables", id, "cards", uid), myCard());
     tx.set(dref, { date: k, taken: [...tk, ...uids], n: no, open: (d.open || 0) + 1 }, { merge: true });
     return id;
   });
@@ -340,7 +353,7 @@ function daySheet(k) {
   $("shT").onclick = () => busy($("shT"), async () => {
     const ref = doc(db, "marks", k + "_" + user.uid);
     if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("印を外しました"); return; }
-    await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, card: myCard(), at: serverTimestamp() });
+    await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, at: serverTimestamp() });
     let id = null; try { id = await tryForm(k); } catch (e) { console.error(e); }
     await loadAll(); render();
     if (id) formedSheet(id); else { daySheet(k); toast("印をつけました"); }
@@ -348,14 +361,16 @@ function daySheet(k) {
 }
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
-  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.members.length}人です。</p></div>
+  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人です。</p></div>
     ${memberList(t, false)}
     <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・取り消しは${CANCEL_DAYS}日前まで</div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
 function memberList(t, canAgain) {
-  return `<div>${t.members.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
+  const list = t.uids.map(u => cardOf(t, u) || { uid: u, sex: (t.sexes || {})[u], pending: true });
+  return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
+    if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">${c.sex === "m" ? "男性" : "女性"}の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div></div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
     return `<div class="member">${self ? `<div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(c.name[0])}</div>` : avaOf(c.name, c.uid)}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${c.sex === "m" ? "男性" : "女性"}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
@@ -367,7 +382,7 @@ function memberList(t, canAgain) {
 function planSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
-  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.members.length}人</p>
+  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人</p>
     ${memberList(t, canAgain)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">取り消しは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
@@ -394,7 +409,7 @@ function planSheet(id) {
       else {
         await setDoc(ref, { from: user.uid, to, at: serverTimestamp() }); again[to] = true;
         try { const s = await getDoc(doc(db, "again", to + "_" + user.uid)); if (s.exists()) mutual[to] = true; } catch (e) {}
-        const c = t.members.find(m => m.uid === to);
+        const c = cardOf(t, to) || { name: "相手の方" };
         toast(mutual[to] ? "💗 " + c.name + "さんも、また飲みたいそうです" : "伝えました。相手も選んだら、おたがいにわかります");
       }
       planSheet(id);
@@ -407,7 +422,7 @@ function renderPlan() {
   const wait = upcoming().filter(k => myMark(k) && !myTable(k));
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : cfg.time)}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
-  const names = t => t.members.filter(m => m.uid !== user.uid).map(m => esc(m.name)).join("・") + " と";
+  const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
   $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
     <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", shortText(shortBy(k)))).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
@@ -419,7 +434,7 @@ function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけたあとにプロフィールを直したときは、その印を一度外してつけ直すと反映されます。</p>
+      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
     ${isAdmin ? adminHtml() : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
@@ -433,7 +448,7 @@ function adminHtml() {
   return `<h2 style="margin-top:18px">運営用</h2>
     <div class="card">
       <b style="font-size:.9em">これからの成立した卓（お店用）</b>
-      ${list.length ? list.map(t => `<div class="setrow"><span>${lbl(t.date)} ${esc(t.time)}　${t.members.length}人</span><span style="font-size:.85em">${t.members.map(m => esc(m.name)).join("・")}</span></div>`).join("") : '<p class="lead" style="margin:8px 0 0">まだありません</p>'}
+      ${list.length ? list.map(t => `<div class="setrow"><span>${lbl(t.date)} ${esc(t.time)}　${t.uids.length}人</span><span style="font-size:.85em">${t.uids.map(u => esc((cardOf(t, u) || { name: "（未）" }).name)).join("・")}</span></div>`).join("") : '<p class="lead" style="margin:8px 0 0">まだありません</p>'}
     </div>
     <div class="card">
       <div class="setrow" style="border-top:0">1卓の人数<select id="cSize"><option value="4" ${cfg.size === 4 ? "selected" : ""}>4人（男女2人ずつ）</option><option value="6" ${cfg.size === 6 ? "selected" : ""}>6人（男女3人ずつ）</option></select></div>

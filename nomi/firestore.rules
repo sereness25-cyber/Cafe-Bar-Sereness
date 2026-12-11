@@ -31,13 +31,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 飲める日の印：本人だけがつけ外しできる
+    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別だけ（名前やプロフィールは入れない）
     match /marks/{id} {
       allow read: if registered();
       allow create: if registered()
+        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'at'])
         && request.resource.data.uid == me()
-        && id == request.resource.data.date + '_' + me()
-        && request.resource.data.card.uid == me();
+        && id == request.resource.data.date + '_' + me();
       allow delete: if signedIn() && resource.data.uid == me();
       allow update: if false;
     }
@@ -53,12 +53,20 @@ service cloud.firestore {
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if registered() && me() in request.resource.data.uids
-        && request.resource.data.uids.size() == request.resource.data.members.size()
+        && request.resource.data.uids.size() <= 6
         && request.resource.data.st == 'ok';
       allow update: if signedIn() && (me() in resource.data.uids || isAdmin())
-        && request.resource.data.uids == resource.data.uids
-        && request.resource.data.members == resource.data.members;
+        && request.resource.data.uids == resource.data.uids;
       allow delete: if isAdmin();
+
+      // 卓のメンバーのプロフィール：各自が自分の分だけ書き込み、同じ卓のメンバーと運営だけが読める
+      match /cards/{uid} {
+        allow read: if signedIn() && (me() in get(/databases/$(database)/documents/tables/$(id)).data.uids || isAdmin());
+        allow create, update: if registered() && me() == uid
+          && request.resource.data.uid == uid
+          && me() in getAfter(/databases/$(database)/documents/tables/$(id)).data.uids;
+        allow delete: if isAdmin();
+      }
     }
 
     // また飲みたい：相手に届くのは、おたがいに選んだときだけ
