@@ -13,7 +13,7 @@ service cloud.firestore {
       allow read: if signedIn() && (me() == uid || isAdmin());
       allow create, update: if signedIn() && me() == uid
         && request.resource.data.age is int && request.resource.data.age >= 20 && request.resource.data.age < 100
-        && request.resource.data.sex in ['m', 'f']
+        && request.resource.data.sex in ['m', 'f', 'x']
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 10
         && request.resource.data.word is string && request.resource.data.word.size() <= 40;
       allow delete: if signedIn() && me() == uid;
@@ -31,36 +31,45 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別・飲み方だけ（名前やプロフィールは入れない）
+    // 飲める日の印：本人だけがつけ外しできる。中身は日付・IDだけ（名前やプロフィールは入れない）
     match /marks/{id} {
       allow read: if registered();
       allow create: if registered()
-        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'kind', 'at'])
-        && request.resource.data.kind in ['group', 'pair', 'any']
+        && request.resource.data.keys().hasOnly(['date', 'uid', 'at'])
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
       allow delete: if signedIn() && resource.data.uid == me();
       allow update: if false;
     }
 
-    // 日ごとの「卓に入った人」の記録
+    // 日ごとの「成立した会と参加者」の記録
     match /days/{date} {
       allow read: if registered();
       allow create, update: if registered() && request.resource.data.date == date;
       allow delete: if isAdmin();
     }
 
-    // 成立した卓：メンバーと運営だけが読める
+    // 成立した会：メンバーと運営だけが読める
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if registered() && me() in request.resource.data.uids
-        && request.resource.data.uids.size() >= 2 && request.resource.data.uids.size() <= 6
+        && request.resource.data.uids.size() >= 2
         && request.resource.data.st == 'ok';
-      allow update: if signedIn() && (me() in resource.data.uids || isAdmin())
-        && request.resource.data.uids == resource.data.uids;
+      allow update: if isAdmin()
+        // メンバーが状態を変える（参加者は変えない）
+        || (signedIn() && me() in resource.data.uids && request.resource.data.uids == resource.data.uids)
+        // メンバーが自分だけ抜ける
+        || (signedIn() && me() in resource.data.uids && !(me() in request.resource.data.uids)
+            && resource.data.uids.hasAll(request.resource.data.uids)
+            && request.resource.data.uids.size() == resource.data.uids.size() - 1)
+        // 印をつけた人が自分だけ加わる
+        || (registered() && !(me() in resource.data.uids) && me() in request.resource.data.uids
+            && resource.data.st == 'ok'
+            && request.resource.data.uids.hasAll(resource.data.uids)
+            && request.resource.data.uids.size() == resource.data.uids.size() + 1);
       allow delete: if isAdmin();
 
-      // 卓のメンバーのプロフィール：各自が自分の分だけ書き込み、同じ卓のメンバーと運営だけが読める
+      // 会のメンバーのプロフィール：各自が自分の分だけ書き込み、同じ卓のメンバーと運営だけが読める
       match /cards/{uid} {
         allow read: if signedIn() && (me() in get(/databases/$(database)/documents/tables/$(id)).data.uids || isAdmin());
         allow create, update: if registered() && me() == uid
