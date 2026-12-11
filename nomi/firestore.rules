@@ -31,11 +31,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別だけ（名前やプロフィールは入れない）
+    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別・飲み方だけ（名前やプロフィールは入れない）
     match /marks/{id} {
       allow read: if registered();
       allow create: if registered()
-        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'at'])
+        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'kind', 'at'])
+        && request.resource.data.kind in ['group', 'pair', 'any']
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
       allow delete: if signedIn() && resource.data.uid == me();
@@ -53,7 +54,7 @@ service cloud.firestore {
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if registered() && me() in request.resource.data.uids
-        && request.resource.data.uids.size() <= 6
+        && request.resource.data.uids.size() >= 2 && request.resource.data.uids.size() <= 6
         && request.resource.data.st == 'ok';
       allow update: if signedIn() && (me() in resource.data.uids || isAdmin())
         && request.resource.data.uids == resource.data.uids;
