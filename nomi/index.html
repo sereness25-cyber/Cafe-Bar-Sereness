@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>のめる日</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d2a44">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1d2a44; --navy2:#2b3b5e; --snow:#f6f4ef; --lamp:#e8a15a; --lamp2:#f3c58d; --ink:#2c2c34; --sub:#7d7d8a; --line:#e7e2d8; --pink:#d9667a; --green:#3f8f7a; --card:#fff; --soft:#f0eee8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; } }
+  :root[data-theme="dark"] { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { overflow-x:hidden; }
+  body { margin:0; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:var(--snow); line-height:1.65; -webkit-tap-highlight-color:transparent; }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; color:inherit; }
+  input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
+  label { display:block; font-size:.8em; color:var(--sub); margin:12px 0 4px; }
+  .demo { background:#fff4e3; color:#8a5a1f; font-size:.75em; text-align:center; padding:4px 10px; }
+  header { background:var(--navy); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
+  header .logo { font-weight:700; font-size:1.15em; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
+  header .logo i { font-style:normal; font-size:1.1em; }
+  header small { color:#b9c3d8; font-size:.72em; }
+  main { max-width:560px; margin:0 auto; padding:16px 16px 100px; }
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; }
+  nav.tabs button { flex:1; border:0; background:none; color:var(--sub); font-size:.72em; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 0; position:relative; }
+  nav.tabs button span { font-size:1.6em; line-height:1.1; filter:grayscale(1); opacity:.6; }
+  nav.tabs button.on { color:var(--lamp); font-weight:700; } nav.tabs button.on span { filter:none; opacity:1; }
+  nav.tabs .badge { position:absolute; top:0; right:calc(50% - 22px); background:var(--pink); color:#fff; border-radius:999px; font-size:.85em; min-width:17px; height:17px; line-height:17px; padding:0 4px; font-weight:700; }
+  h2 { font-size:1.05em; margin:4px 0 10px; color:var(--navy2); }
+  :root:not([data-theme="dark"]) h2 { color:var(--navy); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h2 { color:var(--navy2); } }
+  .lead { font-size:.85em; color:var(--sub); margin:-4px 0 12px; }
+  .btn { border:0; border-radius:999px; padding:12px 18px; font-weight:700; background:var(--navy); color:#fff; }
+  .btn.lamp { background:var(--lamp); color:#fff; } .btn.ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  .btn:disabled { opacity:.45; }
+  .btn.wide { width:100%; }
+  .acts { display:flex; gap:8px; margin-top:14px; } .acts .btn { flex:1; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
+  .chip { display:inline-block; font-size:.78em; padding:3px 10px; border-radius:999px; background:var(--soft); margin:0 4px 4px 0; }
+  .chip.same { background:#fde9d4; color:#a55a17; font-weight:700; }
+  .pick { display:flex; flex-wrap:wrap; gap:6px; } .pick button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font-size:.85em; }
+  .pick button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; font-weight:700; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .chk { display:flex; gap:8px; align-items:flex-start; font-size:.88em; margin:10px 0; color:var(--ink); } .chk input { width:auto; margin-top:5px; }
+  .hero { text-align:center; padding:28px 8px 8px; }
+  .hero .big { font-size:3em; }
+  .hero h1 { font-size:1.4em; margin:6px 0; }
+  .hero p { color:var(--sub); font-size:.92em; }
+  .steps { text-align:left; counter-reset:s; padding:0; list-style:none; margin:20px 0; }
+  .steps li { counter-increment:s; padding:10px 0 10px 40px; position:relative; border-bottom:1px dashed var(--line); font-size:.92em; }
+  .steps li::before { content:counter(s); position:absolute; left:0; top:10px; width:28px; height:28px; border-radius:50%; background:var(--lamp); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+  .cal .wd { text-align:center; font-size:.72em; color:var(--sub); padding:2px 0; }
+  .cal .wd.sat { color:#4a77c9; } .cal .wd.sun { color:var(--pink); }
+  .day { min-width:0; overflow:hidden; aspect-ratio:1/1.15; border:1px solid var(--line); border-radius:12px; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:4px 0; font-size:.85em; position:relative; }
+  .day .d { font-weight:700; }
+  .day .s { font-size:.62em; color:var(--sub); line-height:1.2; margin-top:2px; text-align:center; }
+  .day.off { background:transparent; border-style:dashed; color:var(--sub); opacity:.55; }
+  .day.empty { border:0; background:transparent; }
+  .day.mark { border:2px solid var(--lamp); background:#fff6ea; color:#2c2c34; } .day.mark .s { color:#a55a17; font-weight:700; }
+  .day.ok { background:var(--lamp); border-color:var(--lamp); color:#fff; } .day.ok .s { color:#fff; font-weight:700; }
+  .day.done { background:var(--soft); }
+  .day.today::after { content:""; position:absolute; bottom:4px; width:5px; height:5px; border-radius:50%; background:var(--pink); }
+  .legend { display:flex; flex-wrap:wrap; gap:10px; font-size:.75em; color:var(--sub); margin:10px 0 0; }
+  .legend b { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
+  .meter { display:flex; gap:14px; justify-content:center; margin:14px 0; }
+  .meter div { text-align:center; } .meter .lbl { font-size:.75em; color:var(--sub); }
+  .seat { display:inline-block; width:22px; height:22px; border-radius:50%; border:2px dashed var(--line); margin:2px; }
+  .seat.m { background:#4a77c9; border:2px solid #4a77c9; } .seat.f { background:var(--pink); border:2px solid var(--pink); } .seat.me { box-shadow:0 0 0 3px var(--lamp2); }
+  .member { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+  .member:first-child { border-top:0; }
+  .ava { width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center; color:#fff; font-weight:700; }
+  .member .nm { font-weight:700; } .member .meta { font-size:.78em; color:var(--sub); }
+  .member .word { font-size:.88em; margin-top:2px; }
+  .again { margin-left:auto; flex:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 10px; font-size:.75em; }
+  .again.on { background:var(--pink); border-color:var(--pink); color:#fff; font-weight:700; }
+  .note { background:var(--soft); border-radius:12px; padding:10px 12px; font-size:.82em; color:var(--sub); margin-top:12px; }
+  .mutual { background:#fdecef; color:#a33a4e; border-radius:12px; padding:8px 12px; font-size:.82em; margin-top:8px; }
+  .st { font-size:.75em; font-weight:700; padding:2px 10px; border-radius:999px; }
+  .st.ok { background:var(--lamp); color:#fff; } .st.wait { background:var(--soft); color:var(--sub); } .st.done { background:#e2efe9; color:var(--green); }
+  .sheetBg, #ask { position:fixed; inset:0; background:rgba(15,20,32,.5); z-index:50; display:none; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:88vh; overflow:auto; background:var(--card); border-radius:22px 22px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); z-index:51; transform:translateY(105%); transition:transform .25s; max-width:560px; margin:0 auto; }
+  .sheet.open { transform:none; }
+  .sheet h3 { margin:0 0 6px; }
+  #ask { display:none; place-items:center; padding:16px; z-index:60; }
+  .askBox { background:var(--card); border-radius:18px; padding:18px; max-width:360px; width:100%; white-space:pre-wrap; }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:999px; font-size:.85em; z-index:70; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.on { opacity:1; }
+  .fx { text-align:center; padding:10px 0; } .fx .big { font-size:3em; animation:pop .6s; } @keyframes pop { 0% { transform:scale(.3); } 70% { transform:scale(1.15); } 100% { transform:scale(1); } }
+  .empty { text-align:center; color:var(--sub); padding:30px 10px; font-size:.9em; }
+  .setrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:.9em; }
+  .setrow select { width:auto; }
+</style>
+</head>
+<body>
+<div class="demo" id="trial">知り合い限定のテスト版です。</div>
+<header><div class="logo"><i>🍶</i>のめる日</div><small>Café &amp; Bar Sereness</small></header>
+<main id="main"><div class="empty">読み込み中…</div></main>
+<nav class="tabs" id="tabs" hidden>
+  <button data-t="cal"><span>📅</span>飲める日</button>
+  <button data-t="plan"><span>🍶</span>予定<i class="badge" id="bdg" hidden></i></button>
+  <button data-t="me"><span>🙂</span>わたし</button>
+</nav>
+<div class="sheetBg" id="bg"></div>
+<div class="sheet" id="sheet"></div>
+<div id="ask"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDfgdBUZke42NkIcWZAGNWfll4VytwWKEM",
+  authDomain: "nomu-fc7a9.firebaseapp.com",
+  projectId: "nomu-fc7a9",
+  storageBucket: "nomu-fc7a9.firebasestorage.app",
+  messagingSenderId: "388840368554",
+  appId: "1:388840368554:web:4d879823ba6f3c9318a3d3"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+auth.languageCode = "ja";
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const WD = "日月火水木金土";
+const AREAS = ["秋田市", "男鹿・潟上", "由利本荘・にかほ", "大仙・仙北", "横手・湯沢", "能代・山本", "大館・鹿角・北秋田"];
+const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カクテル", "焼酎", "お酒弱め", "ノンアルで参加"];
+const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
+const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
+const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
+const DEFAULT_CFG = { size: 4, closed: [1], time: "19:00", maxTables: 3 };
+
+const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const lbl = k => { const d = kdate(k); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; };
+const todayKey = () => dkey(new Date());
+const daysUntil = k => Math.round((kdate(k) - kdate(todayKey())) / 864e5);
+const ageBand = a => Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : a % 10 < 7 ? "半ば" : "後半");
+const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+/* ---------- 状態 ---------- */
+let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
+let marks = [], days = {}, tables = [], again = {}, mutual = {}, adminTables = [];
+let tab = "cal", draft = null;
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
+function closeSheet() { $("sheet").classList.remove("open"); $("bg").style.display = "none"; }
+$("bg").onclick = closeSheet;
+function ask(msg, yes) {
+  return new Promise(res => {
+    const el = $("ask"); el.innerHTML = `<div class="askBox"><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" id="askNo">やめる</button><button class="btn" id="askYes">${esc(yes || "はい")}</button></div></div>`;
+    el.style.display = "grid";
+    const done = v => { el.style.display = "none"; el.innerHTML = ""; res(v); };
+    $("askNo").onclick = () => done(false); $("askYes").onclick = () => done(true);
+  });
+}
+function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
+const avaOf = (name, uid) => `<div class="ava" style="background:hsl(${hueOf(uid)},45%,58%)">${esc((name || "?")[0])}</div>`;
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { await fn(); } catch (e) { fail(e); } finally { if (btn && document.body.contains(btn)) btn.disabled = false; } }
+
+/* ---------- 読み込み ---------- */
+const range = () => { const t = new Date(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
+async function loadAll() {
+  const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
+  const [cs, ms, ds, ts, as] = await Promise.all([
+    getDoc(doc(db, "config", "app")),
+    getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
+    getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
+    getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid))),
+    getDocs(query(collection(db, "again"), where("from", "==", uid)))
+  ]);
+  cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
+  marks = ms.docs.map(d => d.data());
+  days = {}; ds.docs.forEach(d => days[d.id] = d.data());
+  tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
+  again = {}; as.docs.forEach(d => again[d.data().to] = true);
+  mutual = {};
+  await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
+  if (isAdmin) {
+    const a = await getDocs(query(collection(db, "tables"), where("date", ">=", from)));
+    adminTables = a.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => x.date.localeCompare(y.date));
+  }
+}
+
+/* ---------- 日ごとの状態 ---------- */
+const need = () => cfg.size / 2;
+const isOpen = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
+const taken = k => (days[k] && days[k].taken) || [];
+const myTable = k => tables.find(t => t.date === k && t.st !== "cancelled");
+const myMark = k => marks.some(m => m.date === k && m.uid === user.uid);
+const isDone = t => t.st === "done" || daysUntil(t.date) < 0;
+function freeMarks(k) { const tk = taken(k); return marks.filter(m => m.date === k && !tk.includes(m.uid)); }
+function counts(k) { const f = freeMarks(k); return { m: f.filter(x => x.sex === "m").length, f: f.filter(x => x.sex === "f").length }; }
+function shortBy(k) { const c = counts(k), n = need(); return { m: Math.max(0, n - c.m), f: Math.max(0, n - c.f) }; }
+function shortText(b) { return "あと" + (b.m ? "男性" + b.m + "人" : "") + (b.m && b.f ? "・" : "") + (b.f ? "女性" + b.f + "人" : ""); }
+function fit(c) {
+  return (c.drinks || []).filter(d => me.drinks.includes(d)).length * 2 + (c.goal === me.goal ? 2 : 0) + (c.area === me.area ? 1 : 0) + (mutual[c.uid] ? 5 : 0);
+}
+const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
+
+// 印をつけた本人が入る卓を、そろっていれば作る
+async function tryForm(k) {
+  const ms = await getDocs(query(collection(db, "marks"), where("date", "==", k)));
+  const all = ms.docs.map(d => d.data());
+  const n = need(), uid = user.uid;
+  return await runTransaction(db, async tx => {
+    const dref = doc(db, "days", k), ds = await tx.get(dref);
+    const d = ds.exists() ? ds.data() : { date: k, taken: [], n: 0 };
+    const tk = d.taken || [];
+    if (tk.includes(uid) || (d.open || 0) >= (cfg.maxTables || 3)) return null;
+    const free = all.filter(m => m.uid !== uid && !tk.includes(m.uid)).sort((a, b) => fit(b.card) - fit(a.card));
+    const same = free.filter(m => m.sex === me.sex).slice(0, n - 1), opp = free.filter(m => m.sex !== me.sex).slice(0, n);
+    if (same.length < n - 1 || opp.length < n) return null;
+    const members = [myCard(), ...same.map(m => m.card), ...opp.map(m => m.card)];
+    const uids = members.map(m => m.uid);
+    const no = (d.n || 0) + 1, id = k + "_" + no;
+    tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, members, st: "ok", createdAt: serverTimestamp() });
+    tx.set(dref, { date: k, taken: [...tk, ...uids], n: no, open: (d.open || 0) + 1 }, { merge: true });
+    return id;
+  });
+}
+
+/* ---------- ログイン ---------- */
+function renderLogin() {
+  $("tabs").hidden = true;
+  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>「この日なら飲める」に印をつけるだけ。<br>男女の人数がそろった日に、お店で少人数で飲みます。</p></div>
+    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に印をつける</li><li>男女の人数がそろったら「成立」。お店で飲みます</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+    <button class="btn lamp wide" id="gLogin">Google でログイン</button>
+    <div class="card" style="margin-top:14px">
+      <b style="font-size:.9em">メールアドレスで</b>
+      <label>メールアドレス</label><input id="em" type="email" autocomplete="email">
+      <label>パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
+      <div class="acts"><button class="btn ghost" id="eNew">はじめて登録</button><button class="btn" id="eLogin">ログイン</button></div>
+      <p style="text-align:center;margin:10px 0 0"><button class="again" id="eReset" style="margin:0">パスワードを忘れたとき</button></p>
+    </div>
+    <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>`;
+  const authErr = e => {
+    const c = e && e.code || "";
+    toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
+      : c.includes("email-already-in-use") ? "そのメールアドレスはもう登録されています。ログインしてください"
+      : c.includes("weak-password") ? "パスワードは6文字以上にしてください"
+      : c.includes("invalid-email") ? "メールアドレスの形がちがいます"
+      : c.includes("popup") || c.includes("cancelled") ? "ログインの画面が閉じられました"
+      : c.includes("unauthorized-domain") ? "このページの場所が、Firebase に登録されていません（承認済みドメイン）"
+      : "ログインできませんでした（" + c + "）");
+  };
+  $("gLogin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(authErr);
+  const ep = () => [$("em").value.trim(), $("pw").value];
+  $("eLogin").onclick = () => { const [e, p] = ep(); if (!e || !p) return toast("メールアドレスとパスワードを入れてください"); signInWithEmailAndPassword(auth, e, p).catch(authErr); };
+  $("eNew").onclick = () => { const [e, p] = ep(); if (!e || !p) return toast("メールアドレスとパスワードを入れてください"); createUserWithEmailAndPassword(auth, e, p).catch(authErr); };
+  $("eReset").onclick = () => { const e = $("em").value.trim(); if (!e) return toast("メールアドレスを入れてから押してください"); sendPasswordResetEmail(auth, e).then(() => toast("パスワードを決め直すメールを送りました")).catch(authErr); };
+}
+
+/* ---------- プロフィール ---------- */
+function renderReg(edit) {
+  $("tabs").hidden = !edit;
+  const d = draft;
+  const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
+    <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
+    <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
+    <label>性別</label>${pick("sx", [["m", "男性"], ["f", "女性"]], d.sex)}
+    <label>どんな人と飲みたい？</label>${pick("gl", GOALS, d.goal)}
+    <label>好きなお酒（いくつでも）</label><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
+    <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
+    ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult"> 20歳以上で、独身です</label>
+    <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>`}
+    <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
+  const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  seg("sx", "sex"); seg("gl", "goal");
+  $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
+  if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
+  $("done").onclick = () => busy($("done"), async () => {
+    d.name = $("nm").value.trim(); d.area = $("ar").value; d.word = $("wd").value.trim();
+    const age = parseInt($("ag").value, 10);
+    if (!d.name) return toast("ニックネームを入れてください");
+    if (!(age >= 20 && age < 100)) return toast("20歳以上の方だけ使えます");
+    if (!d.sex || !d.goal) return toast("えらんでいないところがあります");
+    if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
+    if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
+    if (edit && d.sex !== me.sex && (tables.some(t => !isDone(t) && t.st !== "cancelled") || marks.some(m => m.uid === user.uid))) return toast("印や予定があるあいだは、性別を変えられません");
+    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, updatedAt: serverTimestamp() };
+    if (!edit) p.createdAt = serverTimestamp();
+    await setDoc(doc(db, "users", user.uid), p, { merge: true });
+    me = { ...me, ...p };
+    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲める日に印をつけてみましょう");
+  });
+}
+
+/* ---------- カレンダー ---------- */
+function upcoming() { const a = [], t = new Date(); for (let i = 0; i < DAYS; i++) a.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return a; }
+function renderCal() {
+  const ks = upcoming(), first = kdate(ks[0]).getDay(), cells = [];
+  for (let i = 0; i < first; i++) cells.push(`<div class="day empty"></div>`);
+  for (const k of ks) {
+    const d = kdate(k), t = myTable(k);
+    let cls = "day", s = "";
+    if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
+    else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : "成立"; }
+    else if (myMark(k)) { const bb = shortBy(k); cls += " mark"; s = (bb.m + bb.f) ? "あと" + (bb.m + bb.f) + "人" : "満席"; }
+    else { const c = counts(k); s = (c.m + c.f) ? "🙋" + (c.m + c.f) : ""; }
+    if (k === todayKey()) cls += " today";
+    const off = !isOpen(k) && !t;
+    cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
+  }
+  const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
+  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。男女${need()}人ずつそろうと成立します。</p>
+    <div class="card" style="padding:12px">
+      <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
+      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>🙋 印をつけている人</span></div>
+    </div>
+    <p class="lead" style="margin-top:8px">いま印をつけて待っている日：${waiting}日　<button class="again" id="reload" style="margin:0">↻ 最新にする</button></p>`;
+  $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
+  $("reload").onclick = () => busy($("reload"), async () => { await loadAll(); render(); toast("最新にしました"); });
+}
+function seats(k) {
+  const c = counts(k), n = need();
+  const row = sx => { let h = ""; for (let i = 0; i < n; i++) h += `<span class="seat ${i < c[sx] ? sx : ""}"></span>`; return h; };
+  return `<div class="meter"><div><div>${row("m")}</div><div class="lbl">男性 ${Math.min(c.m, n)}/${n}</div></div><div><div>${row("f")}</div><div class="lbl">女性 ${Math.min(c.f, n)}/${n}</div></div></div>`;
+}
+function daySheet(k) {
+  if (myTable(k)) return planSheet(myTable(k).id);
+  const on = myMark(k), b = shortBy(k), past = daysUntil(k) < 0;
+  const full = (days[k] && (days[k].open || 0) >= (cfg.maxTables || 3));
+  const msg = full ? "この日は席がいっぱいです。" : on ? shortText(b) + "で成立します。そろったら、ここと「予定」タブに出ます。" : "印をつけると、この日の人数に入ります。名前はまだ誰にも見えません。";
+  openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${cfg.size}人の卓</p>
+    ${seats(k)}<p style="font-size:.88em">${msg}</p>
+    <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past || (full && !on) ? "disabled" : ""}>${on ? "印を外す" : "🍶 この日は飲める"}</button></div>`);
+  $("shC").onclick = closeSheet;
+  $("shT").onclick = () => busy($("shT"), async () => {
+    const ref = doc(db, "marks", k + "_" + user.uid);
+    if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("印を外しました"); return; }
+    await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, card: myCard(), at: serverTimestamp() });
+    let id = null; try { id = await tryForm(k); } catch (e) { console.error(e); }
+    await loadAll(); render();
+    if (id) formedSheet(id); else { daySheet(k); toast("印をつけました"); }
+  });
+}
+function formedSheet(id) {
+  const t = tables.find(x => x.id === id); if (!t) return;
+  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.members.length}人です。</p></div>
+    ${memberList(t, false)}
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・取り消しは${CANCEL_DAYS}日前まで</div>
+    <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
+  $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
+}
+function memberList(t, canAgain) {
+  return `<div>${t.members.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
+    return `<div class="member">${self ? `<div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(c.name[0])}</div>` : avaOf(c.name, c.uid)}
+      <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${c.sex === "m" ? "男性" : "女性"}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
+      ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
+      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に印をつけると、同じ卓になりやすくなります。</div>` : ""}</div>
+      ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
+}
+
+/* ---------- 予定 ---------- */
+function planSheet(id) {
+  const t = tables.find(x => x.id === id); if (!t) return;
+  const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
+  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.members.length}人</p>
+    ${memberList(t, canAgain)}
+    ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
+      : `<div class="note">取り消しは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
+         <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>取り消す</button></div>`}
+    <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
+  $("shC").onclick = closeSheet;
+  if ($("shX")) $("shX").onclick = async () => {
+    if (!(await ask(lbl(t.date) + "の会を取り消しますか？\nこの卓はなくなり、ほかのメンバーは、また人数を待つ状態に戻ります。", "取り消す"))) return;
+    await busy(null, async () => {
+      await runTransaction(db, async tx => {
+        const dref = doc(db, "days", t.date), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
+        tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: user.uid, cancelledAt: serverTimestamp() }, { merge: true });
+        tx.set(dref, { date: t.date, taken: (d.taken || []).filter(u => !t.uids.includes(u)), open: Math.max(0, (d.open || 1) - 1) }, { merge: true });
+      });
+      await deleteDoc(doc(db, "marks", t.date + "_" + user.uid));
+      await loadAll(); closeSheet(); render(); toast("取り消しました");
+    });
+  };
+  $("sheet").onclick = e => {
+    const b = e.target.closest("[data-ag]"); if (!b) return;
+    const to = b.dataset.ag, ref = doc(db, "again", user.uid + "_" + to);
+    busy(b, async () => {
+      if (again[to]) { await deleteDoc(ref); delete again[to]; delete mutual[to]; }
+      else {
+        await setDoc(ref, { from: user.uid, to, at: serverTimestamp() }); again[to] = true;
+        try { const s = await getDoc(doc(db, "again", to + "_" + user.uid)); if (s.exists()) mutual[to] = true; } catch (e) {}
+        const c = t.members.find(m => m.uid === to);
+        toast(mutual[to] ? "💗 " + c.name + "さんも、また飲みたいそうです" : "伝えました。相手も選んだら、おたがいにわかります");
+      }
+      planSheet(id);
+    });
+  };
+}
+function renderPlan() {
+  const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => a.date.localeCompare(b.date));
+  const ok = live.filter(t => !isDone(t)), done = live.filter(isDone).reverse();
+  const wait = upcoming().filter(k => myMark(k) && !myTable(k));
+  const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : cfg.time)}〜</b><span class="st ${st}">${txt}</span></div>
+    <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
+  const names = t => t.members.filter(m => m.uid !== user.uid).map(m => esc(m.name)).join("・") + " と";
+  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
+    <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", shortText(shortBy(k)))).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
+    ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
+  $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
+}
+
+/* ---------- わたし ---------- */
+function renderMe() {
+  $("main").innerHTML = `<h2>わたし</h2>
+    <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
+      <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
+      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけたあとにプロフィールを直したときは、その印を一度外してつけ直すと反映されます。</p>
+      <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
+    ${isAdmin ? adminHtml() : ""}
+    <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
+    <button class="btn ghost wide" id="out">ログアウト</button>`;
+  $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
+  $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
+  if (isAdmin) bindAdmin();
+}
+function adminHtml() {
+  const list = adminTables.filter(t => t.st !== "cancelled");
+  return `<h2 style="margin-top:18px">運営用</h2>
+    <div class="card">
+      <b style="font-size:.9em">これからの成立した卓（お店用）</b>
+      ${list.length ? list.map(t => `<div class="setrow"><span>${lbl(t.date)} ${esc(t.time)}　${t.members.length}人</span><span style="font-size:.85em">${t.members.map(m => esc(m.name)).join("・")}</span></div>`).join("") : '<p class="lead" style="margin:8px 0 0">まだありません</p>'}
+    </div>
+    <div class="card">
+      <div class="setrow" style="border-top:0">1卓の人数<select id="cSize"><option value="4" ${cfg.size === 4 ? "selected" : ""}>4人（男女2人ずつ）</option><option value="6" ${cfg.size === 6 ? "selected" : ""}>6人（男女3人ずつ）</option></select></div>
+      <div class="setrow">はじまる時間<select id="cTime">${["18:00", "18:30", "19:00", "19:30", "20:00"].map(t => `<option ${t === cfg.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="setrow">1日の卓の上限<select id="cMax">${[1, 2, 3, 4, 5].map(n => `<option ${n === (cfg.maxTables || 3) ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="setrow" style="display:block">定休日<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${(cfg.closed || []).includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
+      <div class="setrow" style="display:block">臨時の休み（日付を入れて追加）<div class="row" style="margin-top:6px"><input type="date" id="cHol"><button class="btn ghost" id="cHolAdd" style="flex:none">追加</button></div>
+        <div style="margin-top:6px">${(cfg.holidays || []).filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="again" data-hol="${h}" style="padding:0 6px;margin-left:4px">×</button></span>`).join("") || '<span class="lead">なし</span>'}</div></div>
+      <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
+    </div>`;
+}
+function bindAdmin() {
+  const c = { ...cfg, closed: [...(cfg.closed || [])], holidays: [...(cfg.holidays || [])] };
+  $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); };
+  const save = async msg => { c.size = +$("cSize").value; c.time = $("cTime").value; c.maxTables = +$("cMax").value; await setDoc(doc(db, "config", "app"), c); cfg = { ...DEFAULT_CFG, ...c }; render(); toast(msg); };
+  $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); busy($("cHolAdd"), () => save("臨時の休みを追加しました")); };
+  $("main").querySelectorAll("[data-hol]").forEach(b => b.onclick = () => { c.holidays = c.holidays.filter(h => h !== b.dataset.hol); busy(b, () => save("臨時の休みを外しました")); });
+  $("cSave").onclick = () => busy($("cSave"), () => save("設定を保存しました（成立済みの卓はそのまま）"));
+}
+
+/* ---------- 画面切り替え ---------- */
+function render() {
+  $("main").onclick = null;
+  if (!user) return renderLogin();
+  if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
+  $("tabs").hidden = false;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
+  $("bdg").hidden = !n; $("bdg").textContent = n;
+  ({ cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
+  window.scrollTo(0, 0);
+}
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); };
+
+// 前に見たときから新しく成立した卓があれば知らせる
+function noticeNew() {
+  const KEY = "nomeruhi_seen_" + user.uid; let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  const live = tables.filter(t => t.st === "ok" && !isDone(t));
+  const fresh = live.filter(t => !seen.includes(t.id));
+  try { localStorage.setItem(KEY, JSON.stringify(live.map(t => t.id))); } catch (e) {}
+  if (fresh.length) setTimeout(() => formedSheet(fresh[0].id), 300);
+  const cancelled = tables.filter(t => t.st === "cancelled" && seen.includes(t.id) && t.cancelledBy !== user.uid && !isDone(t));
+  if (cancelled.length) toast(lbl(cancelled[0].date) + "の会は、1人都合が悪くなり取り消しになりました");
+}
+
+onAuthStateChanged(auth, async u => {
+  user = u; me = null; isAdmin = false;
+  if (!u) { render(); return; }
+  $("main").innerHTML = '<div class="empty">読み込み中…</div>';
+  try {
+    const [ps, as] = await Promise.all([getDoc(doc(db, "users", u.uid)), getDoc(doc(db, "admins", u.uid)).catch(() => null)]);
+    isAdmin = !!(as && as.exists());
+    if (ps.exists()) { me = ps.data(); await loadAll(); }
+    render();
+    if (me) noticeNew();
+  } catch (e) { fail(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、ページを開き直してください。</div>'; }
+});
+</script>
+</body>
+</html>
