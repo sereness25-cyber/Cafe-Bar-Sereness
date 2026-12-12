@@ -150,7 +150,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
-let marks = [], days = {}, tables = [], again = {}, mutual = {}, adminTables = [];
+let marks = [], days = {}, tables = [], again = {}, mutual = {};
 let tab = "cal", draft = null;
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
@@ -188,11 +188,6 @@ async function loadAll() {
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
-  if (isAdmin) {
-    const a = await getDocs(query(collection(db, "tables"), where("date", ">=", from)));
-    adminTables = a.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => x.date.localeCompare(y.date));
-    await Promise.all(adminTables.filter(t => t.st !== "cancelled").map(t => loadCards(t, true)));
-  }
 }
 
 // 卓のメンバーのプロフィールは、卓の中（cards）に各自が書き込む
@@ -454,41 +449,21 @@ function renderMe() {
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
-    ${isAdmin ? adminHtml() : ""}
+    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの印、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <button class="btn ghost wide" id="out">ログアウト</button>`;
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
-  if (isAdmin) bindAdmin();
 }
-function adminHtml() {
-  const list = adminTables.filter(t => t.st !== "cancelled");
-  return `<h2 style="margin-top:18px">運営用</h2>
-    <div class="card">
-      <b style="font-size:.9em">これからの成立した卓（お店用）</b>
-      ${list.length ? list.map(t => `<div class="setrow"><span>${lbl(t.date)} ${esc(t.time)}　${t.uids.length}人</span><span style="font-size:.85em">${t.uids.map(u => esc((cardOf(t, u) || { name: "（未）" }).name)).join("・")}</span></div>`).join("") : '<p class="lead" style="margin:8px 0 0">まだありません</p>'}
-    </div>
-    <div class="card">
-      <div class="setrow" style="border-top:0">はじまる時間<select id="cTime">${["18:00", "18:30", "19:00", "19:30", "20:00"].map(t => `<option ${t === cfg.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-      <div class="setrow" style="display:block">定休日<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${(cfg.closed || []).includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
-      <div class="setrow" style="display:block">臨時の休み（日付を入れて追加）<div class="row" style="margin-top:6px"><input type="date" id="cHol"><button class="btn ghost" id="cHolAdd" style="flex:none">追加</button></div>
-        <div style="margin-top:6px">${(cfg.holidays || []).filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="again" data-hol="${h}" style="padding:0 6px;margin-left:4px">×</button></span>`).join("") || '<span class="lead">なし</span>'}</div></div>
-      <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
-    </div>`;
-}
-function bindAdmin() {
-  const c = { ...cfg, closed: [...(cfg.closed || [])], holidays: [...(cfg.holidays || [])] };
-  $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); };
-  const save = async msg => { c.time = $("cTime").value; await setDoc(doc(db, "config", "app"), c); cfg = { ...DEFAULT_CFG, ...c }; render(); toast(msg); };
-  $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); busy($("cHolAdd"), () => save("臨時の休みを追加しました")); };
-  $("main").querySelectorAll("[data-hol]").forEach(b => b.onclick = () => { c.holidays = c.holidays.filter(h => h !== b.dataset.hol); busy(b, () => save("臨時の休みを外しました")); });
-  $("cSave").onclick = () => busy($("cSave"), () => save("設定を保存しました（成立済みの会はそのまま）"));
-}
-
 /* ---------- 画面切り替え ---------- */
 function render() {
   $("main").onclick = null;
   if (!user) return renderLogin();
+  if (me && me.banned) {
+    $("tabs").hidden = true;
+    $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>ご利用を止めています</h1><p>くわしくは Café &amp; Bar Sereness にお問い合わせください。</p></div><button class="btn ghost wide" id="out">ログアウト</button>`;
+    $("out").onclick = () => signOut(auth); return;
+  }
   if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
   if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
   $("tabs").hidden = false;
@@ -509,7 +484,7 @@ function noticeNew() {
   try { localStorage.setItem(KEY, JSON.stringify(live.map(t => t.id))); } catch (e) {}
   if (fresh.length) setTimeout(() => formedSheet(fresh[0].id), 300);
   const cancelled = tables.filter(t => t.st === "cancelled" && seen.includes(t.id) && t.cancelledBy !== user.uid && !isDone(t));
-  if (cancelled.length) toast(lbl(cancelled[0].date) + "の会は、1人都合が悪くなり取り消しになりました");
+  if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の会は、お店の都合で取り消しになりました" : "の会は、1人都合が悪くなり取り消しになりました"));
 }
 
 onAuthStateChanged(auth, async u => {
@@ -519,9 +494,9 @@ onAuthStateChanged(auth, async u => {
   try {
     const [ps, as] = await Promise.all([getDoc(doc(db, "users", u.uid)), getDoc(doc(db, "admins", u.uid)).catch(() => null)]);
     isAdmin = !!(as && as.exists());
-    if (ps.exists()) { me = ps.data(); await loadAll(); }
+    if (ps.exists()) { me = ps.data(); if (!me.banned) await loadAll(); }
     render();
-    if (me) noticeNew();
+    if (me && !me.banned) noticeNew();
   } catch (e) { fail(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、ページを開き直してください。</div>'; }
 });
 </script>

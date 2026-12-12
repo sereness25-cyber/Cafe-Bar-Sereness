@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>のめる日 管理</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d2a44">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1d2a44; --navy2:#2b3b5e; --snow:#f6f4ef; --lamp:#e8a15a; --ink:#2c2c34; --sub:#7d7d8a; --line:#e7e2d8; --pink:#d9667a; --blue:#4a77c9; --green:#3f8f7a; --red:#c2453b; --card:#fff; --soft:#f0eee8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; } }
+  :root[data-theme="dark"] { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { overflow-x:hidden; }
+  body { margin:0; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:var(--snow); line-height:1.6; -webkit-tap-highlight-color:transparent; }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; color:inherit; }
+  input, select { font:inherit; font-size:16px; width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
+  label { display:block; font-size:.8em; color:var(--sub); margin:10px 0 4px; }
+  header { background:var(--navy); color:#fff; padding:12px 16px; position:sticky; top:0; z-index:20; }
+  header .in { max-width:960px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header b { font-size:1.1em; letter-spacing:.05em; }
+  header small { color:#b9c3d8; font-size:.72em; }
+  nav.tabs { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:50px; z-index:19; }
+  nav.tabs .in { max-width:960px; margin:0 auto; display:flex; overflow-x:auto; }
+  nav.tabs button { flex:1; min-width:max-content; border:0; background:none; padding:10px 12px; font-size:.88em; color:var(--sub); border-bottom:3px solid transparent; }
+  nav.tabs button.on { color:var(--ink); font-weight:700; border-color:var(--lamp); }
+  main { max-width:960px; margin:0 auto; padding:16px 16px 60px; }
+  h2 { font-size:1.05em; margin:6px 0 10px; }
+  .lead { font-size:.84em; color:var(--sub); margin:-4px 0 12px; }
+  .btn { border:0; border-radius:999px; padding:9px 16px; font-weight:700; background:var(--navy); color:#fff; font-size:.88em; }
+  .btn.lamp { background:var(--lamp); } .btn.ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  .btn.red { background:var(--red); } .btn.sm { padding:4px 10px; font-size:.78em; }
+  .btn:disabled { opacity:.45; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; text-align:center; }
+  .stat .n { font-size:1.5em; font-weight:700; line-height:1.2; } .stat .l { font-size:.72em; color:var(--sub); }
+  @media (max-width:560px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .list { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .item { display:flex; align-items:center; gap:10px; padding:10px 14px; border-top:1px solid var(--line); width:100%; background:none; border-left:0; border-right:0; border-bottom:0; text-align:left; }
+  .item:first-child { border-top:0; }
+  button.item:hover { background:var(--soft); }
+  .item .main { flex:1; min-width:0; }
+  .item .t { font-weight:700; font-size:.92em; }
+  .item .s { font-size:.78em; color:var(--sub); overflow-wrap:anywhere; }
+  .item.off { opacity:.5; }
+  .tag { display:inline-block; font-size:.72em; font-weight:700; padding:2px 9px; border-radius:999px; background:var(--soft); color:var(--sub); white-space:nowrap; }
+  .tag.ok { background:var(--lamp); color:#fff; } .tag.done { background:#e2efe9; color:var(--green); } .tag.cx { background:var(--soft); color:var(--sub); text-decoration:line-through; }
+  .tag.ban { background:#f9dcd9; color:var(--red); } .tag.ns { background:#fdecef; color:#a33a4e; }
+  .mf { font-size:.82em; white-space:nowrap; } .mf .m { color:var(--blue); font-weight:700; } .mf .f { color:var(--pink); font-weight:700; }
+  .pick { display:flex; flex-wrap:wrap; gap:6px; } .pick button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:5px 12px; font-size:.85em; }
+  .pick button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; font-weight:700; }
+  .chip { display:inline-block; font-size:.78em; padding:3px 10px; border-radius:999px; background:var(--soft); margin:0 4px 4px 0; }
+  .row { display:flex; gap:8px; align-items:center; } .row > input { flex:1; }
+  .setrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:.9em; }
+  .setrow:first-child { border-top:0; } .setrow select { width:auto; }
+  .seg { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .seg button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 12px; font-size:.82em; }
+  .seg button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .sheetBg, #ask { position:fixed; inset:0; background:rgba(15,20,32,.5); z-index:50; display:none; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:88vh; overflow:auto; background:var(--card); border-radius:22px 22px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); z-index:51; transform:translateY(105%); transition:transform .25s; max-width:640px; margin:0 auto; }
+  .sheet.open { transform:none; }
+  .sheet h3 { margin:0 0 4px; }
+  #ask { place-items:center; padding:16px; z-index:60; }
+  .askBox { background:var(--card); border-radius:18px; padding:18px; max-width:380px; width:100%; white-space:pre-wrap; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:999px; font-size:.85em; z-index:70; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.on { opacity:1; }
+  .empty { text-align:center; color:var(--sub); padding:24px 10px; font-size:.9em; }
+  .note { background:var(--soft); border-radius:12px; padding:10px 12px; font-size:.82em; color:var(--sub); margin-top:10px; }
+  .login { max-width:380px; margin:30px auto; }
+</style>
+</head>
+<body>
+<header><div class="in"><b>🍶 のめる日 管理</b><small id="who"></small></div></header>
+<nav class="tabs" id="tabs" hidden><div class="in">
+  <button data-t="days">日ごと</button><button data-t="tables">会の一覧</button><button data-t="users">会員</button><button data-t="cfg">設定</button>
+</div></nav>
+<main id="main"><div class="empty">読み込み中…</div></main>
+<div class="sheetBg" id="bg"></div>
+<div class="sheet" id="sheet"></div>
+<div id="ask"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDfgdBUZke42NkIcWZAGNWfll4VytwWKEM",
+  authDomain: "nomu-fc7a9.firebaseapp.com",
+  projectId: "nomu-fc7a9",
+  storageBucket: "nomu-fc7a9.firebasestorage.app",
+  messagingSenderId: "388840368554",
+  appId: "1:388840368554:web:4d879823ba6f3c9318a3d3"
+});
+const auth = getAuth(app); auth.languageCode = "ja";
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const WD = "日月火水木金土";
+const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
+const DAYS = 28, PAST = 60, NEED = 2;
+const DEFAULT_CFG = { closed: [1], time: "19:00" };
+const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const lbl = k => { const d = kdate(k); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; };
+const todayKey = () => dkey(new Date());
+const plus = n => { const t = new Date(); return dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); };
+const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "未設定";
+const ageBand = a => a ? Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : a % 10 < 7 ? "半ば" : "後半") : "";
+const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : 0);
+const ymd = v => { const t = ms(v); if (!t) return ""; const d = new Date(t); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); };
+
+let user = null, cfg = { ...DEFAULT_CFG }, users = {}, marks = [], days = {}, tables = [];
+let tab = "days", tFilter = "next", uFilter = "all", uq = "";
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
+function closeSheet() { $("sheet").classList.remove("open"); $("bg").style.display = "none"; }
+$("bg").onclick = closeSheet;
+function ask(msg, yes, danger) {
+  return new Promise(res => {
+    const el = $("ask"); el.innerHTML = `<div class="askBox"><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" id="askNo">やめる</button><button class="btn ${danger ? "red" : ""}" id="askYes">${esc(yes || "はい")}</button></div></div>`;
+    el.style.display = "grid";
+    const done = v => { el.style.display = "none"; el.innerHTML = ""; res(v); };
+    $("askNo").onclick = () => done(false); $("askYes").onclick = () => done(true);
+  });
+}
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast("うまくいきませんでした：" + (e.code || e.message || "")); } finally { if (btn && document.body.contains(btn)) btn.disabled = false; } }
+
+/* ---------- 読み込み ---------- */
+async function loadAll() {
+  const from = todayKey(), to = plus(DAYS - 1), past = plus(-PAST);
+  const [cs, us, mk, ds, ts] = await Promise.all([
+    getDoc(doc(db, "config", "app")),
+    getDocs(collection(db, "users")),
+    getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
+    getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
+    getDocs(query(collection(db, "tables"), where("date", ">=", past)))
+  ]);
+  cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
+  users = {}; us.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() });
+  marks = mk.docs.map(d => d.data());
+  days = {}; ds.docs.forEach(d => days[d.id] = d.data());
+  tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date) || (a.no || 0) - (b.no || 0));
+}
+const U = uid => users[uid] || { uid, name: "（退会または不明）" };
+const nm = uid => esc(U(uid).name || "（名前なし）");
+const sexOf = uid => U(uid).sex;
+const cnt = uids => ({ m: uids.filter(u => sexOf(u) === "m").length, f: uids.filter(u => sexOf(u) === "f").length });
+const mf = c => `<span class="mf"><span class="m">男${c.m}</span> <span class="f">女${c.f}</span></span>`;
+const enough = c => c.m >= NEED && c.f >= NEED;
+const short = c => [c.m < NEED ? "男性" + (NEED - c.m) : "", c.f < NEED ? "女性" + (NEED - c.f) : ""].filter(Boolean).join("・");
+const isOpenDay = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
+const liveTable = k => tables.find(t => t.date === k && t.st === "ok");
+const isPast = t => t.date < todayKey();
+const stTag = t => t.st === "cancelled" ? '<span class="tag cx">取り消し</span>' : (t.st === "done" || isPast(t)) ? '<span class="tag done">済み</span>' : '<span class="tag ok">成立</span>';
+const markUids = k => marks.filter(m => m.date === k).map(m => m.uid);
+const waiting = k => { const t = liveTable(k), inT = t ? t.uids : []; return markUids(k).filter(u => !inT.includes(u)); };
+
+/* ---------- 日ごと ---------- */
+function renderDays() {
+  const ks = Array.from({ length: DAYS }, (_, i) => plus(i));
+  const vals = Object.values(users);
+  const live = tables.filter(t => t.st === "ok" && !isPast(t));
+  const sm = { m: vals.filter(u => u.sex === "m").length, f: vals.filter(u => u.sex === "f").length };
+  $("main").innerHTML = `<div class="stats">
+      <div class="stat"><div class="n">${vals.length}</div><div class="l">会員（男${sm.m}・女${sm.f}）</div></div>
+      <div class="stat"><div class="n">${marks.length}</div><div class="l">これからの印</div></div>
+      <div class="stat"><div class="n">${live.length}</div><div class="l">これからの会</div></div>
+      <div class="stat"><div class="n">${live.reduce((a, t) => a + t.uids.length, 0)}</div><div class="l">来店予定の人数</div></div></div>
+    <h2>これからの4週間</h2><p class="lead">日をタップすると、印をつけた人と会のメンバーが見られます。会員には見えない名前も、ここでは見えます。</p>
+    <div class="list">${ks.map(k => {
+      const t = liveTable(k), open = isOpenDay(k), w = waiting(k), c = cnt([...(t ? t.uids : []), ...w]);
+      const right = t ? `<span class="tag ok">成立 ${t.uids.length}人</span>` : c.m + c.f ? `<span class="tag">あと ${short(c)}</span>` : "";
+      return `<button class="item ${!open && !t ? "off" : ""}" data-k="${k}"><div class="main"><div class="t">${lbl(k)}${k === todayKey() ? "　今日" : ""}</div>
+        <div class="s">${!open ? "休み" + ((cfg.holidays || []).includes(k) ? "（臨時）" : "（定休日）") + "　" : ""}${c.m + c.f ? "印・参加 " + mf(c) : "印なし"}</div></div>${right}</button>`;
+    }).join("")}</div>`;
+  $("main").onclick = e => { const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
+}
+function daySheet(k) {
+  const t = liveTable(k), w = waiting(k), hol = (cfg.holidays || []).includes(k), closed = (cfg.closed || []).includes(kdate(k).getDay());
+  const others = tables.filter(x => x.date === k && x.st !== "ok");
+  openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3>
+    ${t ? `<p class="lead" style="margin:0 0 8px">成立 ${t.uids.length}人　${mf(cnt(t.uids))}</p>
+      <div class="list">${t.uids.map(u => personRow(u)).join("")}</div>
+      <div class="acts"><button class="btn ghost" data-open="${t.id}">この会の操作</button></div>` : '<p class="lead" style="margin:0 0 8px">まだ成立していません</p>'}
+    <h2 style="margin-top:14px">${t ? "会に入っていない印" : "印をつけている人"}（${w.length}人）</h2>
+    ${w.length ? `<div class="list">${w.map(u => personRow(u)).join("")}</div>` : '<p class="lead">いません</p>'}
+    ${!t && w.length ? `<p class="lead" style="margin-top:8px">成立まで あと ${short(cnt(w)) || "0"}</p>` : ""}
+    ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの会：${others.map(x => x.id).join("、")}</p>` : ""}
+    <div class="acts">${closed ? '<span class="lead">定休日です（設定タブで変えられます）</span>' : `<button class="btn ${hol ? "ghost" : "red"}" id="dHol">${hol ? "臨時の休みを外す" : "この日を臨時の休みにする"}</button>`}<button class="btn ghost" id="dC">閉じる</button></div>`);
+  $("dC").onclick = closeSheet;
+  if ($("dHol")) $("dHol").onclick = () => busy($("dHol"), async () => {
+    if (!hol && (t || w.length) && !(await ask(lbl(k) + "を臨時の休みにしますか？\nすでについている印や成立した会は消えません。会を取り消すときは「この会の操作」から行ってください。", "休みにする"))) return;
+    const c = { ...cfg, holidays: hol ? (cfg.holidays || []).filter(h => h !== k) : [...(cfg.holidays || []), k] };
+    await setDoc(doc(db, "config", "app"), c); cfg = c; render(); closeSheet(); toast(hol ? "臨時の休みを外しました" : "臨時の休みにしました");
+  });
+  $("sheet").onclick = e => { const o = e.target.closest("[data-open]"); if (o) tableSheet(o.dataset.open); const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u); };
+}
+function personRow(u, extra = "") {
+  const x = U(u);
+  return `<button class="item" data-u="${esc(u)}"><div class="main"><div class="t">${nm(u)} <span class="mf"><span class="${x.sex}">${sexName(x.sex)}</span></span></div>
+    <div class="s">${esc(ageBand(x.age))}・${esc(x.area || "")}・${GOALS[x.goal] || ""}${x.noShow ? `　<span class="tag ns">来なかった ${x.noShow}回</span>` : ""}${x.banned ? '　<span class="tag ban">停止中</span>' : ""}</div></div>${extra}</button>`;
+}
+
+/* ---------- 会の一覧 ---------- */
+function renderTables() {
+  const f = { next: t => t.st === "ok" && !isPast(t), past: t => t.st !== "cancelled" && (isPast(t) || t.st === "done"), cx: t => t.st === "cancelled" }[tFilter];
+  let list = tables.filter(f); if (tFilter !== "next") list = list.reverse();
+  $("main").innerHTML = `<div class="seg" id="tSeg">${[["next", "これから"], ["past", "終わった会（" + PAST + "日分）"], ["cx", "取り消し"]].map(([v, l]) => `<button data-f="${v}" class="${v === tFilter ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${list.length ? `<div class="list">${list.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(t.time || "")}　${t.uids.length}人 ${mf(cnt(t.uids))}</div>
+      <div class="s">${t.uids.map(nm).join("・")}${(t.noshow || []).length ? `　<span class="tag ns">来なかった ${(t.noshow || []).length}人</span>` : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<div class="empty">ありません</div>'}`;
+  $("main").onclick = e => {
+    const s = e.target.closest("[data-f]"); if (s) { tFilter = s.dataset.f; return render(); }
+    const b = e.target.closest("[data-t]"); if (b) tableSheet(b.dataset.t);
+  };
+}
+function tableSheet(id) {
+  const t = tables.find(x => x.id === id); if (!t) return;
+  const ok = t.st === "ok", past = isPast(t) || t.st === "done", ns = t.noshow || [];
+  openSheet(`<h3>${lbl(t.date)} ${esc(t.time || "")}〜 ${stTag(t)}</h3>
+    <p class="lead" style="margin:0 0 8px">${t.uids.length}人 ${mf(cnt(t.uids))}　成立：${ymd(t.createdAt)}　ID：${esc(t.id)}</p>
+    <div class="list">${t.uids.map(u => personRow(u,
+      t.st === "cancelled" ? "" :
+      past ? `<span class="btn sm ${ns.includes(u) ? "red" : "ghost"}" data-ns="${esc(u)}">${ns.includes(u) ? "来なかった ✓" : "来なかった"}</span>`
+           : `<span class="btn sm ghost" data-rm="${esc(u)}">会から外す</span>`)).join("")}</div>
+    ${past && t.st !== "cancelled" ? '<div class="note">連絡なしで来なかった人は「来なかった」を押してください。会員ごとの回数に数えられます（もう一度押すと取り消し）。</div>' : ""}
+    ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "が抜けたため")}　${ymd(t.cancelledAt)}</div>` : ""}
+    <div class="acts">
+      ${ok && !past ? '<button class="btn red" id="tCx">この会を取り消す</button>' : ""}
+      ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}
+      <button class="btn ghost" id="tC">閉じる</button></div>`);
+  $("tC").onclick = closeSheet;
+  if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
+    if (!(await ask(lbl(t.date) + "の会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の印も外します。", "取り消す", true))) return;
+    await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
+  });
+  if ($("tDone")) $("tDone").onclick = () => busy($("tDone"), async () => {
+    await setDoc(doc(db, "tables", t.id), { st: "done", doneAt: serverTimestamp() }, { merge: true }); await reload(); tableSheet(id); toast("済みにしました");
+  });
+  $("sheet").onclick = e => {
+    const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await reload(); tableSheet(id); }); }
+    const r = e.target.closest("[data-rm]"); if (r) { e.stopPropagation(); return busy(null, async () => {
+      const u = r.dataset.rm, after = cnt(t.uids.filter(x => x !== u));
+      if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが2人より少なくなるので、この会はいったん取り消しになります（ほかの人の印は残ります）。"), "外す", true))) return;
+      await removeFromTable(t, u); await reload(); tableSheet(id); toast("外しました");
+    }); }
+    const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u);
+  };
+}
+
+// 会から1人外す。男女2人ずつを下回ったら会は取り消し（残った人の印は残る）
+async function removeFromTable(t, u) {
+  await runTransaction(db, async tx => {
+    const tref = doc(db, "tables", t.id), dref = doc(db, "days", t.date);
+    const ts = await tx.get(tref), ds = await tx.get(dref);
+    const cur = ts.exists() ? ts.data() : t, d = ds.exists() ? ds.data() : {};
+    const left = (cur.uids || []).filter(x => x !== u), c = cnt(left);
+    if (enough(c)) {
+      tx.set(tref, { uids: left, leftBy: "admin", leftAt: serverTimestamp() }, { merge: true });
+      if (d.table === t.id) tx.set(dref, { date: t.date, uids: left, nm: c.m, nf: c.f }, { merge: true });
+    } else {
+      tx.set(tref, { st: "cancelled", cancelledBy: u, cancelNote: "運営が外したため", cancelledAt: serverTimestamp() }, { merge: true });
+      if (d.table === t.id) tx.set(dref, { date: t.date, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
+    }
+  });
+  await deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {});
+}
+// 会を取り消す（お店の都合）。メンバーの印も外して、すぐに組み直されないようにする
+async function cancelTable(t) {
+  await runTransaction(db, async tx => {
+    const dref = doc(db, "days", t.date), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
+    tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: "admin", cancelledAt: serverTimestamp() }, { merge: true });
+    if (d.table === t.id) tx.set(dref, { date: t.date, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
+  });
+  await Promise.all(t.uids.map(u => deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {})));
+}
+async function toggleNoShow(t, u) {
+  await runTransaction(db, async tx => {
+    const tref = doc(db, "tables", t.id), uref = doc(db, "users", u);
+    const ts = await tx.get(tref), us = await tx.get(uref);
+    const ns = (ts.exists() && ts.data().noshow) || [], on = !ns.includes(u);
+    tx.set(tref, { noshow: on ? [...ns, u] : ns.filter(x => x !== u) }, { merge: true });
+    if (us.exists()) tx.set(uref, { noShow: Math.max(0, (us.data().noShow || 0) + (on ? 1 : -1)) }, { merge: true });
+  });
+}
+
+/* ---------- 会員 ---------- */
+function renderUsers() {
+  const q = uq.trim().toLowerCase();
+  const f = { all: () => true, m: u => u.sex === "m", f: u => u.sex === "f", ns: u => u.noShow > 0, ban: u => u.banned }[uFilter];
+  const list = Object.values(users).filter(f).filter(u => !q || (u.name || "").toLowerCase().includes(q) || u.uid.toLowerCase().includes(q))
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  $("main").innerHTML = `<div class="seg" id="uSeg">${[["all", "すべて"], ["m", "男性"], ["f", "女性"], ["ns", "来なかった人"], ["ban", "停止中"]].map(([v, l]) => `<button data-f="${v}" class="${v === uFilter ? "on" : ""}">${l}</button>`).join("")}</div>
+    <input id="uq" placeholder="ニックネームかIDでさがす" value="${esc(uq)}" style="margin-bottom:10px">
+    <p class="lead">${list.length}人${uFilter === "all" && !q ? "（新しく登録した順）" : ""}</p>
+    ${list.length ? `<div class="list">${list.map(u => personRow(u.uid, `<span class="s" style="font-size:.72em;color:var(--sub)">${ymd(u.createdAt)}</span>`)).join("")}</div>` : '<div class="empty">いません</div>'}`;
+  $("uq").oninput = e => { uq = e.target.value; const pos = e.target.selectionStart; renderUsers(); $("uq").focus(); $("uq").setSelectionRange(pos, pos); };
+  $("main").onclick = e => {
+    const s = e.target.closest("[data-f]"); if (s) { uFilter = s.dataset.f; return render(); }
+    const b = e.target.closest("[data-u]"); if (b) userSheet(b.dataset.u);
+  };
+}
+function userSheet(uid) {
+  const u = U(uid), mine = tables.filter(t => t.uids.includes(uid)).reverse(), myMarks = marks.filter(m => m.uid === uid).map(m => m.date).sort();
+  openSheet(`<h3>${nm(uid)} ${u.banned ? '<span class="tag ban">停止中</span>' : ""}</h3>
+    <p class="lead" style="margin:0 0 8px">${sexName(u.sex)}・${u.age ? u.age + "歳" : ""}・${esc(u.area || "")}・${GOALS[u.goal] || ""}</p>
+    <div>${(u.drinks || []).map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div>
+    ${u.word ? `<p style="margin:4px 0;font-size:.9em">「${esc(u.word)}」</p>` : ""}
+    <div class="card" style="margin-top:10px;font-size:.84em">
+      <div>登録：${ymd(u.createdAt) || "—"}　来なかった回数：<b>${u.noShow || 0}回</b></div>
+      <div>これからの印：${myMarks.length ? myMarks.map(lbl).join("、") : "なし"}</div>
+      <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
+      <div style="color:var(--sub)">メールアドレスは Firebase の「Authentication」で、このIDから確かめられます。</div></div>
+    <h2>参加した会（${PAST}日前から）</h2>
+    ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
+    <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>`);
+  $("uC").onclick = closeSheet;
+  if ($("uBan")) $("uBan").onclick = () => busy($("uBan"), async () => {
+    if (u.banned) {
+      if (!(await ask(u.name + "さんの利用を再開しますか？", "再開する"))) return;
+      await setDoc(doc(db, "users", uid), { banned: false, bannedAt: null }, { merge: true });
+    } else {
+      const fut = tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid));
+      if (!(await ask(u.name + "さんの利用を止めますか？\n・これからの印（" + myMarks.length + "日）を外します\n・成立している会（" + fut.length + "件）から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます", "止める", true))) return;
+      await setDoc(doc(db, "users", uid), { banned: true, bannedAt: serverTimestamp() }, { merge: true });
+      for (const t of fut) await removeFromTable(t, uid);
+      await Promise.all(myMarks.map(k => deleteDoc(doc(db, "marks", k + "_" + uid)).catch(() => {})));
+    }
+    await reload(); userSheet(uid); toast(u.banned ? "再開しました" : "利用を止めました");
+  });
+  $("sheet").onclick = e => { const b = e.target.closest("[data-t]"); if (b) tableSheet(b.dataset.t); };
+}
+
+/* ---------- 設定 ---------- */
+function renderCfg() {
+  const c = { ...cfg, closed: [...(cfg.closed || [])], holidays: [...(cfg.holidays || [])] };
+  const hols = () => c.holidays.filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="btn sm ghost" data-hol="${h}" style="padding:0 7px">×</button></span>`).join("") || '<span class="lead">なし</span>';
+  $("main").innerHTML = `<h2>設定</h2><div class="card">
+      <div class="setrow">はじまる時間<select id="cTime">${["18:00", "18:30", "19:00", "19:30", "20:00"].map(t => `<option ${t === c.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="setrow" style="display:block">定休日（カレンダーで選べなくなる）<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${c.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
+      <div class="setrow" style="display:block">臨時の休み・貸切の日<div class="row" style="margin-top:6px"><input type="date" id="cHol" min="${todayKey()}"><button class="btn ghost" id="cHolAdd">追加</button></div>
+        <div id="hols" style="margin-top:8px">${hols()}</div></div>
+      <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
+      <div class="note">時間を変えても、すでに成立している会の時間は変わりません。成立のきまり（男女2人ずつ以上）はアプリに組み込んであります。</div></div>
+    <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
+    <div class="acts"><a class="btn ghost" href="./" style="text-decoration:none">アプリにもどる</a><button class="btn ghost" id="out">ログアウト</button></div>`;
+  $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); };
+  $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); $("hols").innerHTML = hols(); toast("追加しました。「設定を保存」を押してください"); };
+  $("hols").onclick = e => { const b = e.target.closest("[data-hol]"); if (!b) return; c.holidays = c.holidays.filter(h => h !== b.dataset.hol); $("hols").innerHTML = hols(); };
+  $("cSave").onclick = () => busy($("cSave"), async () => { c.time = $("cTime").value; c.holidays = c.holidays.filter(h => h >= plus(-1)); await setDoc(doc(db, "config", "app"), c); cfg = c; toast("保存しました"); });
+  $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
+}
+
+/* ---------- ログイン・画面切り替え ---------- */
+function renderLogin() {
+  $("tabs").hidden = true; $("who").textContent = "";
+  $("main").innerHTML = `<div class="login card"><h2>運営の人のログイン</h2><p class="lead" style="margin:0 0 10px">アプリと同じアカウントでログインします。</p>
+    <button class="btn wide" id="gIn" style="width:100%">Google でログイン</button>
+    <label>メールアドレス</label><input id="em" type="email" autocomplete="email">
+    <label>パスワード</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="acts"><button class="btn lamp" id="eIn" style="flex:1">メールでログイン</button></div></div>`;
+  $("gIn").onclick = () => busy($("gIn"), () => signInWithPopup(auth, new GoogleAuthProvider()));
+  $("eIn").onclick = () => busy($("eIn"), () => signInWithEmailAndPassword(auth, $("em").value.trim(), $("pw").value));
+}
+function render() {
+  $("main").onclick = null;
+  $("tabs").hidden = false;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  ({ days: renderDays, tables: renderTables, users: renderUsers, cfg: renderCfg })[tab]();
+}
+async function reload() { await loadAll(); render(); }
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); window.scrollTo(0, 0); };
+
+onAuthStateChanged(auth, async u => {
+  user = u; closeSheet();
+  if (!u) return renderLogin();
+  $("who").textContent = u.email || "";
+  $("main").innerHTML = '<div class="empty">読み込み中…</div>';
+  try {
+    const a = await getDoc(doc(db, "admins", u.uid)).catch(() => null);
+    if (!a || !a.exists()) {
+      $("tabs").hidden = true;
+      $("main").innerHTML = `<div class="login card"><h2>運営の人だけが使えるページです</h2><p style="font-size:.9em">このアカウントは、まだ運営として登録されていません。Firebase の Firestore Database で、admins コレクションに次のIDのドキュメントを作ると使えるようになります。</p>
+        <p style="user-select:all;word-break:break-all;font-weight:700">${esc(u.uid)}</p><div class="acts"><button class="btn ghost" id="out">ログアウト</button></div></div>`;
+      $("out").onclick = () => signOut(auth); return;
+    }
+    await loadAll(); render();
+  } catch (e) { console.error(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。Firestore のルールが新しいものになっているか確かめてください。</div>'; }
+});
+</script>
+</body>
+</html>
