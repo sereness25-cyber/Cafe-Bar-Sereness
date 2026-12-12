@@ -7,17 +7,29 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(me())); }
     function registered() { return signedIn() && exists(/databases/$(database)/documents/users/$(me())); }
+    // 利用を止められていない会員
+    function active() { return registered() && get(/databases/$(database)/documents/users/$(me())).data.get('banned', false) != true; }
+    // 運営だけが書きかえる項目
+    function adminKeys() { return ['banned', 'bannedAt', 'noShow']; }
+    function profileOk() {
+      let d = request.resource.data;
+      return d.age is int && d.age >= 20 && d.age < 100
+        && d.sex in ['m', 'f']
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 10
+        && d.word is string && d.word.size() <= 40;
+    }
 
     // プロフィール：本人と運営だけが読める
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
-      allow create, update: if signedIn() && me() == uid
-        // 性別は登録後に変えられない（前の値が男女以外のときだけ選び直せる）
-        && (resource == null || !(resource.data.sex in ['m', 'f']) || request.resource.data.sex == resource.data.sex)
-        && request.resource.data.age is int && request.resource.data.age >= 20 && request.resource.data.age < 100
-        && request.resource.data.sex in ['m', 'f']
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 10
-        && request.resource.data.word is string && request.resource.data.word.size() <= 40;
+      allow create: if signedIn() && me() == uid && profileOk()
+        && !request.resource.data.keys().hasAny(adminKeys());
+      allow update: if (signedIn() && me() == uid && profileOk()
+          // 性別は登録後に変えられない（前の値が男女以外のときだけ選び直せる）
+          && (!(resource.data.sex in ['m', 'f']) || request.resource.data.sex == resource.data.sex)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminKeys()))
+        // 運営は、利用停止と来なかった回数だけを書きかえられる
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys()));
       allow delete: if signedIn() && me() == uid;
     }
 
@@ -27,7 +39,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // 運営の設定（1卓の人数・時間・定休日など）
+    // 運営の設定（はじまる時間・定休日・臨時の休み）
     match /config/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
@@ -35,27 +47,27 @@ service cloud.firestore {
 
     // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別だけ（名前やプロフィールは入れない）
     match /marks/{id} {
-      allow read: if registered();
-      allow create: if registered()
+      allow read: if registered() || isAdmin();
+      allow create: if active()
         && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'at'])
         && request.resource.data.sex == get(/databases/$(database)/documents/users/$(me())).data.sex
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
-      allow delete: if signedIn() && resource.data.uid == me();
+      allow delete: if (signedIn() && resource.data.uid == me()) || isAdmin();
       allow update: if false;
     }
 
     // 日ごとの「成立した会と参加者」の記録
     match /days/{date} {
-      allow read: if registered();
-      allow create, update: if registered() && request.resource.data.date == date;
+      allow read: if registered() || isAdmin();
+      allow create, update: if (registered() || isAdmin()) && request.resource.data.date == date;
       allow delete: if isAdmin();
     }
 
     // 成立した会：メンバーと運営だけが読める
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
-      allow create: if registered() && me() in request.resource.data.uids
+      allow create: if active() && me() in request.resource.data.uids
         && request.resource.data.uids.size() >= 4
         && request.resource.data.st == 'ok';
       allow update: if isAdmin()
@@ -66,7 +78,7 @@ service cloud.firestore {
             && resource.data.uids.hasAll(request.resource.data.uids)
             && request.resource.data.uids.size() == resource.data.uids.size() - 1)
         // 印をつけた人が自分だけ加わる
-        || (registered() && !(me() in resource.data.uids) && me() in request.resource.data.uids
+        || (active() && !(me() in resource.data.uids) && me() in request.resource.data.uids
             && resource.data.st == 'ok'
             && request.resource.data.uids.hasAll(resource.data.uids)
             && request.resource.data.uids.size() == resource.data.uids.size() + 1);
