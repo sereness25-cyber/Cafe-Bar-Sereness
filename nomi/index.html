@@ -24,8 +24,7 @@
   [hidden] { display:none !important; }
   html, body { overflow-x:hidden; }
   html { -webkit-text-size-adjust:100%; }
-  body { overscroll-behavior-y:none; padding-top:env(safe-area-inset-top); }
-  body::before { content:""; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top); background:var(--navy); z-index:40; }
+  body { overscroll-behavior-y:none; }
   nav.tabs, header, .btn, .day, .pick button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   .install { display:flex; gap:10px; align-items:center; background:var(--card); border:1px solid var(--lamp); border-radius:16px; padding:10px 12px; margin-bottom:12px; font-size:.85em; }
   .install img { width:40px; height:40px; border-radius:10px; flex:none; }
@@ -35,7 +34,7 @@
   input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
   label { display:block; font-size:.8em; color:var(--sub); margin:12px 0 4px; }
   .demo { background:#fff4e3; color:#8a5a1f; font-size:.75em; text-align:center; padding:4px 10px; }
-  header { background:var(--navy); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:env(safe-area-inset-top); z-index:20; }
+  header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
   header .logo { font-weight:700; font-size:1.15em; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
   header .logo i { font-style:normal; font-size:1.1em; }
   header small { color:#b9c3d8; font-size:.72em; }
