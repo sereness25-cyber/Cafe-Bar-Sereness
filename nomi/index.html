@@ -112,6 +112,85 @@
   .empty { text-align:center; color:var(--sub); padding:30px 10px; font-size:.9em; }
   .setrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:.9em; }
   .setrow select { width:auto; }
+  /* ---------- 仕上げ ---------- */
+  :root { --shadow:0 1px 2px rgba(29,42,68,.05), 0 6px 18px rgba(29,42,68,.07); --shadow2:0 10px 40px rgba(15,20,32,.22); --mtile:#f1eee7; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --shadow:0 1px 2px rgba(0,0,0,.35); --mtile:#232833; } }
+  :root[data-theme="dark"] { --shadow:0 1px 2px rgba(0,0,0,.35); --mtile:#232833; }
+  body { letter-spacing:.02em; font-feature-settings:"palt"; }
+  header { background:linear-gradient(180deg,#23324f,#1d2a44); box-shadow:0 2px 14px rgba(15,20,32,.18); padding-bottom:13px; }
+  header .logo { font-size:1.22em; }
+  .demo { font-size:.7em; padding:3px 10px; }
+  main { padding-top:20px; }
+  h2 { font-size:1.28em; letter-spacing:.05em; margin:6px 0 4px; }
+  .lead { font-size:.84em; line-height:1.75; margin:0 0 14px; }
+  .card { border:0; box-shadow:var(--shadow); border-radius:22px; padding:18px; margin-bottom:14px; }
+  .btn { padding:14px 20px; transition:transform .12s, box-shadow .2s, opacity .2s; }
+  .btn:not(:disabled):active { transform:scale(.97); }
+  .btn.lamp { background:linear-gradient(180deg,#efac66,#e3964b); box-shadow:0 6px 16px rgba(227,150,75,.32); }
+  .btn:not(.lamp):not(.ghost) { box-shadow:0 6px 16px rgba(29,42,68,.22); }
+  .btn.ghost { background:var(--soft); border-color:transparent; }
+  input, select, textarea { padding:12px 14px; border-radius:14px; background:var(--card); transition:border-color .15s, box-shadow .15s; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--lamp); box-shadow:0 0 0 4px rgba(232,161,90,.2); }
+  label { font-weight:700; letter-spacing:.04em; margin-top:14px; }
+  label.chk { font-weight:400; letter-spacing:.02em; }
+  .pick { gap:8px; } .pick button { padding:8px 15px; transition:transform .12s, background .15s; }
+  .pick button:active { transform:scale(.95); }
+  .pick button.on { box-shadow:0 3px 10px rgba(227,150,75,.3); }
+  .chip { padding:3px 11px; }
+  nav.tabs { background:rgba(255,255,255,.82); -webkit-backdrop-filter:saturate(1.8) blur(18px); backdrop-filter:saturate(1.8) blur(18px); border-top:1px solid rgba(0,0,0,.06); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) nav.tabs { background:rgba(30,34,43,.82); border-top-color:rgba(255,255,255,.06); } }
+  :root[data-theme="dark"] nav.tabs { background:rgba(30,34,43,.82); }
+  nav.tabs button { font-size:.7em; padding:6px 0 2px; }
+  nav.tabs button span { transition:transform .2s; }
+  nav.tabs button.on span { transform:translateY(-1px) scale(1.1); }
+  nav.tabs button.on::before { content:""; position:absolute; top:-7px; width:26px; height:3px; border-radius:0 0 3px 3px; background:var(--lamp); }
+  .sheetBg { -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+  .sheet { padding-top:28px; box-shadow:var(--shadow2); border-radius:26px 26px 0 0; transition:transform .32s cubic-bezier(.2,.8,.2,1); }
+  .sheet::before { content:""; position:absolute; top:9px; left:50%; width:38px; height:5px; border-radius:3px; background:var(--line); transform:translateX(-50%); }
+  .sheet h3 { font-size:1.2em; letter-spacing:.03em; }
+  .askBox { border-radius:22px; padding:22px 20px 18px; box-shadow:var(--shadow2); line-height:1.7; }
+  .toast { box-shadow:0 8px 24px rgba(15,20,32,.3); padding:11px 20px; }
+  .note { border-radius:14px; }
+  .hero { padding:34px 8px 6px; }
+  .hero .appicon { width:88px; height:88px; border-radius:22px; box-shadow:0 10px 28px rgba(29,42,68,.25); }
+  .hero h1 { font-size:1.6em; letter-spacing:.1em; margin:14px 0 6px; }
+  .steps { background:var(--card); border-radius:22px; box-shadow:var(--shadow); padding:6px 16px; }
+  .steps li:last-child { border-bottom:0; }
+  .install { border:0; box-shadow:var(--shadow); border-radius:18px; }
+  /* カレンダー */
+  .cal { gap:5px; }
+  .cal .wd { font-weight:700; padding-bottom:4px; }
+  .day { border:0; background:var(--mtile); border-radius:14px; aspect-ratio:1/1.12; padding:6px 0 0; transition:transform .12s; }
+  .day:not(:disabled):active { transform:scale(.93); }
+  .day .d { font-size:1.02em; }
+  .day.off { background:transparent; border:1px dashed var(--line); }
+  .day.mark { background:var(--card); color:var(--ink); border:2px solid var(--lamp); padding-top:4px; box-shadow:0 3px 10px rgba(227,150,75,.2); }
+  .day.ok { background:linear-gradient(160deg,#efac66,#e08f45); box-shadow:0 4px 12px rgba(227,150,75,.35); }
+  .day.ok .s { font-size:.66em; letter-spacing:.08em; }
+  .day.done { background:var(--soft); color:var(--sub); }
+  .day.today .d { color:var(--pink); }
+  .day.today.ok .d { color:#fff; }
+  .day.today::after { bottom:auto; top:5px; right:6px; width:6px; height:6px; }
+  .day .s { margin-top:auto; margin-bottom:7px; }
+  .pp { display:inline-flex; align-items:center; gap:2px; vertical-align:middle; }
+  .pp i { width:6px; height:6px; border-radius:50%; box-shadow:inset 0 0 0 1.3px currentColor; opacity:.45; }
+  .pp i.m { color:#4a77c9; } .pp i.f { color:var(--pink); }
+  .pp i.on { background:currentColor; opacity:1; }
+  .pp b { width:3px; }
+  .pp em { font-style:normal; font-size:.9em; font-weight:700; color:var(--sub); margin-left:1px; }
+  .legend { gap:6px 14px; align-items:center; margin-top:12px; }
+  .legend b.lg { width:14px; height:14px; border-radius:5px; border:0; }
+  .legend b.lg.mark { background:var(--card); box-shadow:inset 0 0 0 2px var(--lamp); }
+  .legend b.lg.ok { background:var(--lamp); }
+  /* 日のシート */
+  .meter { gap:28px; margin:18px 0 6px; }
+  .mt .seats { display:flex; gap:6px; justify-content:center; min-height:30px; flex-wrap:wrap; max-width:150px; }
+  .mt .seat { width:26px; height:26px; margin:0; }
+  .mt .lbl { margin-top:6px; line-height:1.4; } .mt .lbl b { color:var(--ink); font-size:1.15em; }
+  .mtag { text-align:center; font-size:.8em; color:var(--sub); margin:4px 0 12px; }
+  .member { padding:12px 0; }
+  .ava { box-shadow:0 3px 10px rgba(0,0,0,.12); }
+  .st { padding:3px 11px; }
 </style>
 </head>
 <body>
@@ -318,8 +397,8 @@ async function tryForm(k) {
 /* ---------- ログイン ---------- */
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>飲みたい日に「のめる」を押すだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲みたい日に「のめる」を押す</li><li>2人以上そろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+  $("main").innerHTML = `<div class="hero"><img class="appicon" src="icons/icon-192.png" alt=""><h1>のめる日</h1><p>飲みたい日に「のめる」を押すだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
+    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲みたい日に「のめる」を押す</li><li>同じ日に男女2人ずつそろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
     <div class="card" style="margin-top:14px">
       <b style="font-size:.9em">メールアドレスで</b>
@@ -386,6 +465,11 @@ function renderReg(edit) {
 
 /* ---------- カレンダー ---------- */
 function upcoming() { const a = [], t = new Date(); for (let i = 0; i < DAYS; i++) a.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return a; }
+// 男女の人数を点で見せる（2人ずつで成立）
+function pips(c) {
+  const row = (n, cl) => Array.from({ length: NEED }, (_, i) => `<i class="${cl}${n > i ? " on" : ""}"></i>`).join("") + (n > NEED ? `<em>+${n - NEED}</em>` : "");
+  return `<span class="pp">${row(c.m, "m")}<b></b>${row(c.f, "f")}</span>`;
+}
 function renderCal() {
   const ks = upcoming(), first = kdate(ks[0]).getDay(), cells = [];
   for (let i = 0; i < first; i++) cells.push(`<div class="day empty"></div>`);
@@ -394,19 +478,19 @@ function renderCal() {
     let cls = "day", s = "";
     if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
     else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : "成立"; }
-    else if (myMark(k)) { cls += " mark"; s = "あと" + shortText(counts(k), "").replace(/性|人/g, ""); }
-    else { const c = counts(k); s = c.m + c.f ? `男${c.m}女${c.f}` : ""; if (dayTable(k)) cls += " live"; }
+    else if (myMark(k)) { cls += " mark"; s = pips(counts(k)); }
+    else { const c = counts(k); s = c.m + c.f ? pips(c) : ""; if (dayTable(k)) cls += " live"; }
     if (k === todayKey()) cls += " today";
     const off = !isOpen(k) && !t;
-    cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
+    cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲める日をタップして「のめる」を。同じ日に男女2人ずつ以上そろうと成立し、あとから「のめる」を押した人も加わります。</p>
+  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲みたい日をタップして「のめる」を。男女2人ずつそろうと成立です。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>のめる</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝のめる人・参加する人の数（太字は成立した日）</span></div>
+      <div class="legend"><span><b class="lg mark"></b>のめるを押した日</span><span><b class="lg ok"></b>成立</span><span><span class="pp"><i class="m on"></i><i class="m"></i><b></b><i class="f on"></i><i class="f on"></i></span> 男性1人・女性2人（2人ずつで成立）</span></div>
     </div>
-    <p class="lead" style="margin-top:8px">いま「のめる」を押して待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が「のめる」を押すと、この画面は自動で新しくなります。</span></p>`;
+    <p class="lead" style="margin-top:10px;text-align:center">${waiting ? `いま <b style="color:var(--lamp)">${waiting}日</b> 待っています・` : ""}画面は自動で新しくなります</p>`;
   bindInstall();
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
 }
@@ -418,8 +502,8 @@ function daySheet(k, quiet) {
     : on ? `あと${shortText(c)}、この日に「のめる」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
     : c.m + c.f ? `この日は${mfText(c)}が「のめる」を押しています。成立まであと${shortText(c)}です。` : "「のめる」を押すと、この日の人数に入ります。男女2人ずつ以上で成立します。";
   openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
-    <div class="meter"><div><div style="font-size:2em">🙋‍♂️</div><div class="lbl">男性 ${c.m}人</div></div><div><div style="font-size:2em">🙋‍♀️</div><div class="lbl">女性 ${c.f}人</div></div></div>
-    <p style="text-align:center;font-size:.8em;color:var(--sub);margin:-6px 0 8px">${open ? "成立済み" : "男女2人ずつで成立"}</p>
+    <div class="meter">${[["m", "男性", c.m], ["f", "女性", c.f]].map(([cl, nm, n]) => `<div class="mt ${cl}"><div class="seats">${Array.from({ length: Math.max(NEED, n) }, (_, i) => `<span class="seat ${n > i ? cl : ""}"></span>`).join("")}</div><div class="lbl"><b>${nm} ${n}人</b>${n < NEED && !open ? `<br>あと${NEED - n}人` : ""}</div></div>`).join("")}</div>
+    <p class="mtag">${open ? "🎉 成立しています" : "男女2人ずつで成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "取り消す" : "🍶 のめる！"}</button></div>`);
   $("shC").onclick = closeSheet;
