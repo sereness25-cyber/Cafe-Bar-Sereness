@@ -115,7 +115,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDfgdBUZke42NkIcWZAGNWfll4VytwWKEM",
@@ -151,11 +151,11 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
 let marks = [], days = {}, tables = [], again = {}, mutual = {};
-let tab = "cal", draft = null;
+let tab = "cal", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
-function closeSheet() { $("sheet").classList.remove("open"); $("bg").style.display = "none"; }
+function closeSheet() { sheetCtx = null; $("sheet").classList.remove("open"); $("bg").style.display = "none"; }
 $("bg").onclick = closeSheet;
 function ask(msg, yes) {
   return new Promise(res => {
@@ -167,7 +167,7 @@ function ask(msg, yes) {
 }
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
 const avaOf = (name, uid) => `<div class="ava" style="background:hsl(${hueOf(uid)},45%,58%)">${esc((name || "?")[0])}</div>`;
-async function busy(btn, fn) { if (btn) btn.disabled = true; try { await fn(); } catch (e) { fail(e); } finally { if (btn && document.body.contains(btn)) btn.disabled = false; } }
+async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
 /* ---------- 読み込み ---------- */
 const range = () => { const t = new Date(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
@@ -188,6 +188,53 @@ async function loadAll() {
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
+}
+
+/* ---------- 自動で最新にする ---------- */
+// 印・日ごとの状態・自分の会・設定・自分のプロフィールを見張り、変わったら画面を描き直す
+let cardSubs = {};
+function stopLive() { unsubs.forEach(f => f()); unsubs = []; Object.values(cardSubs).forEach(f => f()); cardSubs = {}; clearTimeout(liveT); }
+// 会のメンバーのプロフィール（cards）も見張る。あとからアプリを開いた人のプロフィールが、すぐに出る
+function watchCards() {
+  const live = tables.filter(t => t.st !== "cancelled" && !isDone(t) && t.uids.includes(user.uid)).map(t => t.id);
+  for (const id of Object.keys(cardSubs)) if (!live.includes(id)) { cardSubs[id](); delete cardSubs[id]; }
+  for (const id of live) if (!cardSubs[id]) cardSubs[id] = onSnapshot(collection(db, "tables", id, "cards"), s => {
+    const t = tables.find(x => x.id === id); if (!t) return;
+    t.cards = {}; s.docs.forEach(d => t.cards[d.id] = d.data()); cardsCache[id] = t.cards; liveLater();
+  }, () => { if (cardSubs[id]) { cardSubs[id](); delete cardSubs[id]; } });
+}
+let cardsCache = {}, liveLater = () => {};
+let liveT = null;
+function startLive() {
+  stopLive();
+  const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
+  const later = liveLater = () => { clearTimeout(liveT); liveT = setTimeout(applyLive, 300); };
+  const err = e => console.error(e);
+  unsubs.push(onSnapshot(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)), s => { marks = s.docs.map(d => d.data()); later(); }, err));
+  unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), s => { days = {}; s.docs.forEach(d => days[d.id] = d.data()); later(); }, err));
+  unsubs.push(onSnapshot(query(collection(db, "tables"), where("uids", "array-contains", uid)), s => {
+    const old = {}; tables.forEach(t => old[t.id] = t.cards);
+    tables = s.docs.map(d => ({ id: d.id, ...d.data(), cards: cardsCache[d.id] || old[d.id] })).filter(t => t.date >= past);
+    watchCards(); later();
+  }, err));
+  unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; later(); }, err));
+  unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err));
+}
+async function applyLive() {
+  if (!user || !me) return;
+  if (acting || $("ask").style.display === "grid") { clearTimeout(liveT); liveT = setTimeout(applyLive, 500); return; }
+  if (me.banned) { closeSheet(); stopLive(); return render(); }
+  // 自分が入った会に、自分のプロフィールがまだなければ書き込む
+  try {
+    await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard()))
+      .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
+  } catch (e) { console.error(e); }
+  if (editing) return;
+  const y = window.scrollY; render(true); window.scrollTo(0, y);
+  if (sheetCtx && sheetCtx.k) daySheet(sheetCtx.k, true);
+  else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
+  else if (sheetCtx && sheetCtx.f) formedSheet(sheetCtx.f);
+  noticeNew();
 }
 
 // 卓のメンバーのプロフィールは、卓の中（cards）に各自が書き込む
@@ -282,6 +329,7 @@ function renderLogin() {
 
 /* ---------- プロフィール ---------- */
 function renderReg(edit) {
+  editing = true;
   $("tabs").hidden = !edit;
   const d = draft;
   const sexLocked = edit && me && ["m", "f"].includes(me.sex);
@@ -338,12 +386,12 @@ function renderCal() {
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
       <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝印や参加の人数（太字は成立した日）</span></div>
     </div>
-    <p class="lead" style="margin-top:8px">いま印をつけて待っている日：${waiting}日　<button class="again" id="reload" style="margin:0">↻ 最新にする</button></p>`;
+    <p class="lead" style="margin-top:8px">いま印をつけて待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が印をつけると、この画面は自動で新しくなります。</span></p>`;
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
-  $("reload").onclick = () => busy($("reload"), async () => { await loadAll(); render(); toast("最新にしました"); });
 }
-function daySheet(k) {
-  if (myTable(k)) return planSheet(myTable(k).id);
+function daySheet(k, quiet) {
+  if (myTable(k)) return planSheet(myTable(k).id, quiet);
+  sheetCtx = { k };
   const on = myMark(k), past = daysUntil(k) < 0, c = counts(k), open = !!dayTable(k);
   const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。印をつけると、すぐに加わります。`
     : on ? `あと${shortText(c)}、この日に印をつける人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
@@ -366,6 +414,7 @@ function daySheet(k) {
 const tSex = t => { const d = days[t.date]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
+  sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
     ${memberList(t, false)}
     <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで</div>
@@ -384,8 +433,9 @@ function memberList(t, canAgain) {
 }
 
 /* ---------- 予定 ---------- */
-function planSheet(id) {
-  const t = tables.find(x => x.id === id); if (!t) return;
+function planSheet(id, quiet) {
+  const t = tables.find(x => x.id === id); if (!t) { if (quiet) closeSheet(); return; }
+  sheetCtx = { id };
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
     ${memberList(t, canAgain)}
@@ -456,8 +506,8 @@ function renderMe() {
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
 }
 /* ---------- 画面切り替え ---------- */
-function render() {
-  $("main").onclick = null;
+function render(keep) {
+  $("main").onclick = null; editing = false;
   if (!user) return renderLogin();
   if (me && me.banned) {
     $("tabs").hidden = true;
@@ -471,13 +521,16 @@ function render() {
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
   ({ cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
-  window.scrollTo(0, 0);
+  if (!keep) window.scrollTo(0, 0);
+  if (!unsubs.length) startLive();
 }
 $("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); };
 
+const seenKey = () => "nomeruhi_seen_" + user.uid;
+function markSeen(id) { try { const a = JSON.parse(localStorage.getItem(seenKey())) || []; if (!a.includes(id)) localStorage.setItem(seenKey(), JSON.stringify([...a, id])); } catch (e) {} }
 // 前に見たときから新しく成立した卓があれば知らせる
 function noticeNew() {
-  const KEY = "nomeruhi_seen_" + user.uid; let seen = [];
+  const KEY = seenKey(); let seen = [];
   try { seen = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
   const live = tables.filter(t => t.st === "ok" && !isDone(t));
   const fresh = live.filter(t => !seen.includes(t.id));
@@ -488,7 +541,7 @@ function noticeNew() {
 }
 
 onAuthStateChanged(auth, async u => {
-  user = u; me = null; isAdmin = false;
+  stopLive(); user = u; me = null; isAdmin = false;
   if (!u) { render(); return; }
   $("main").innerHTML = '<div class="empty">読み込み中…</div>';
   try {
