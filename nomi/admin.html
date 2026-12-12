@@ -320,6 +320,22 @@ async function removeFromTable(t, u) {
   });
   await deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {});
 }
+// 会員を削除する。ログインのアカウント（Authentication）は、ここからは消せない
+async function deleteMember(uid) {
+  // 1. これからの会から外す（男女2人ずつを下回れば、その会は取り消し）
+  for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
+  // 2. 「いける」をすべて消す
+  const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
+  await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
+  // 3. 会に残したプロフィール（cards）を消す
+  const ts = await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)));
+  await Promise.all(ts.docs.map(d => deleteDoc(doc(db, "tables", d.id, "cards", uid)).catch(() => {})));
+  // 4. また飲みたい（本人から・本人へ）を消す
+  const [a1, a2] = await Promise.all([getDocs(query(collection(db, "again"), where("from", "==", uid))), getDocs(query(collection(db, "again"), where("to", "==", uid)))]);
+  await Promise.all([...a1.docs, ...a2.docs].map(d => deleteDoc(doc(db, "again", d.id))));
+  // 5. プロフィールを消す
+  await deleteDoc(doc(db, "users", uid));
+}
 // 会を取り消す（お店の都合）。メンバーの「いける」も取り消して、すぐに組み直されないようにする
 async function cancelTable(t) {
   await runTransaction(db, async tx => {
@@ -371,8 +387,15 @@ function userSheet(uid) {
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
     <h2>参加した会（${PAST}日前から）</h2>
     ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
-    <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>`);
+    <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
+    ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
+  if ($("uDel")) $("uDel").onclick = () => busy($("uDel"), async () => {
+    if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「いける」、「また飲みたい」を消します\n・これからの会から外します（男女が2人ずつを下回る会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
+    if (!(await ask("本当に削除しますか？\n\nまた来てほしくない人は、削除ではなく「利用を止める」を使ってください。削除した人は、同じアカウントでもう一度登録できます。", "削除する", true))) return;
+    await deleteMember(uid);
+    closeSheet(); await reload(); toast(u.name + "さんを削除しました");
+  });
   if ($("uBan")) $("uBan").onclick = () => busy($("uBan"), async () => {
     if (u.banned) {
       if (!(await ask(u.name + "さんの利用を再開しますか？", "再開する"))) return;

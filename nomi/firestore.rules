@@ -32,7 +32,8 @@ service cloud.firestore {
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminKeys()))
         // 運営は、利用停止と来なかった回数だけを書きかえられる
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys()));
-      allow delete: if signedIn() && me() == uid;
+      // 本人と運営が消せる（運営は管理ページの「会員を削除」）
+      allow delete: if (signedIn() && me() == uid) || isAdmin();
     }
 
     // 運営：Firebase の画面で手で作る。アプリからは本人が「自分が運営か」を読むだけ
@@ -119,8 +120,8 @@ service cloud.firestore {
       allow create: if registered()
         && request.resource.data.from == me()
         && id == me() + '_' + request.resource.data.to;
-      allow delete: if signedIn() && resource.data.from == me();
-      allow read: if signedIn() && (
+      allow delete: if (signedIn() && resource.data.from == me()) || isAdmin();
+      allow read: if isAdmin() || signedIn() && (
         resource.data.from == me()
         || (resource.data.to == me() && exists(/databases/$(database)/documents/again/$(me() + '_' + resource.data.from))));
     }
