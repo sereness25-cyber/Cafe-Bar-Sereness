@@ -160,7 +160,7 @@ async function loadAll() {
   const all = await Promise.allSettled([
     L("設定", getDoc(doc(db, "config", "app"))),
     L("会員", getDocs(collection(db, "users"))),
-    L("いける", getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)))),
+    L("のめる", getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)))),
     L("日ごと", getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)))),
     L("会", getDocs(query(collection(db, "tables"), where("date", ">=", past)))),
     L("通報", getDocs(collection(db, "reports")))
@@ -216,16 +216,16 @@ function renderDays() {
   const sm = { m: vals.filter(u => u.sex === "m").length, f: vals.filter(u => u.sex === "f").length };
   $("main").innerHTML = `<div class="stats">
       <div class="stat"><div class="n">${vals.length}</div><div class="l">会員（男${sm.m}・女${sm.f}）</div></div>
-      <div class="stat"><div class="n">${marks.length}</div><div class="l">これからの「いける」</div></div>
+      <div class="stat"><div class="n">${marks.length}</div><div class="l">これからの「のめる」</div></div>
       <div class="stat"><div class="n">${live.length}</div><div class="l">これからの会</div></div>
       <div class="stat"><div class="n">${live.reduce((a, t) => a + t.uids.length, 0)}</div><div class="l">来店予定の人数</div></div></div>
     ${reports.some(r => r.st === "open") ? `<button class="card" id="goRep" style="display:block;width:100%;text-align:left;border-color:var(--red)"><b style="color:var(--red)">未対応の通報が ${reports.filter(r => r.st === "open").length}件あります</b><div class="lead" style="margin:2px 0 0">タップして確かめる</div></button>` : ""}
-    <h2>これからの4週間</h2><p class="lead">日をタップすると、「いける」を押した人と会のメンバーが見られます。会員には見えない名前も、ここでは見えます。この画面は自動で新しくなります。</p>
+    <h2>これからの4週間</h2><p class="lead">日をタップすると、「のめる」を押した人と会のメンバーが見られます。会員には見えない名前も、ここでは見えます。この画面は自動で新しくなります。</p>
     <div class="list">${ks.map(k => {
       const t = liveTable(k), open = isOpenDay(k), w = waiting(k), c = cnt([...(t ? t.uids : []), ...w]);
       const right = t ? `<span class="tag ok">成立 ${t.uids.length}人</span>` : c.m + c.f ? `<span class="tag">あと ${short(c)}</span>` : "";
       return `<button class="item ${!open && !t ? "off" : ""}" data-k="${k}"><div class="main"><div class="t">${lbl(k)}${k === todayKey() ? "　今日" : ""}</div>
-        <div class="s">${!open ? "休み" + ((cfg.holidays || []).includes(k) ? "（臨時）" : "（定休日）") + "　" : ""}${c.m + c.f ? "いける・参加 " + mf(c) : "まだなし"}</div></div>${right}</button>`;
+        <div class="s">${!open ? "休み" + ((cfg.holidays || []).includes(k) ? "（臨時）" : "（定休日）") + "　" : ""}${c.m + c.f ? "のめる・参加 " + mf(c) : "まだなし"}</div></div>${right}</button>`;
     }).join("")}</div>`;
   $("main").onclick = e => { if (e.target.closest("#goRep")) { tab = "reports"; return render(); } const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
 }
@@ -237,14 +237,14 @@ function daySheet(k) {
     ${t ? `<p class="lead" style="margin:0 0 8px">成立 ${t.uids.length}人　${mf(cnt(t.uids))}</p>
       <div class="list">${t.uids.map(u => personRow(u)).join("")}</div>
       <div class="acts"><button class="btn ghost" data-open="${t.id}">この会の操作</button></div>` : '<p class="lead" style="margin:0 0 8px">まだ成立していません</p>'}
-    <h2 style="margin-top:14px">${t ? "会に入っていない「いける」" : "「いける」を押している人"}（${w.length}人）</h2>
+    <h2 style="margin-top:14px">${t ? "会に入っていない「のめる」" : "「のめる」を押している人"}（${w.length}人）</h2>
     ${w.length ? `<div class="list">${w.map(u => personRow(u)).join("")}</div>` : '<p class="lead">いません</p>'}
     ${!t && w.length ? `<p class="lead" style="margin-top:8px">成立まで あと ${short(cnt(w)) || "0"}</p>` : ""}
     ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの会：${others.map(x => x.id).join("、")}</p>` : ""}
     <div class="acts">${closed ? '<span class="lead">定休日です（設定タブで変えられます）</span>' : `<button class="btn ${hol ? "ghost" : "red"}" id="dHol">${hol ? "臨時の休みを外す" : "この日を臨時の休みにする"}</button>`}<button class="btn ghost" id="dC">閉じる</button></div>`);
   $("dC").onclick = closeSheet;
   if ($("dHol")) $("dHol").onclick = () => busy($("dHol"), async () => {
-    if (!hol && (t || w.length) && !(await ask(lbl(k) + "を臨時の休みにしますか？\nすでに押されている「いける」や成立した会は消えません。会を取り消すときは「この会の操作」から行ってください。", "休みにする"))) return;
+    if (!hol && (t || w.length) && !(await ask(lbl(k) + "を臨時の休みにしますか？\nすでに押されている「のめる」や成立した会は消えません。会を取り消すときは「この会の操作」から行ってください。", "休みにする"))) return;
     const c = { ...cfg, holidays: hol ? (cfg.holidays || []).filter(h => h !== k) : [...(cfg.holidays || []), k] };
     await setDoc(doc(db, "config", "app"), c); cfg = c; render(); closeSheet(); toast(hol ? "臨時の休みを外しました" : "臨時の休みにしました");
   });
@@ -286,7 +286,7 @@ function tableSheet(id) {
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
   if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
-    if (!(await ask(lbl(t.date) + "の会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の「いける」も取り消します。", "取り消す", true))) return;
+    if (!(await ask(lbl(t.date) + "の会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の「のめる」も取り消します。", "取り消す", true))) return;
     await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
   });
   if ($("tDone")) $("tDone").onclick = () => busy($("tDone"), async () => {
@@ -296,14 +296,14 @@ function tableSheet(id) {
     const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await reload(); tableSheet(id); }); }
     const r = e.target.closest("[data-rm]"); if (r) { e.stopPropagation(); return busy(null, async () => {
       const u = r.dataset.rm, after = cnt(t.uids.filter(x => x !== u));
-      if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが2人より少なくなるので、この会はいったん取り消しになります（ほかの人の「いける」は残ります）。"), "外す", true))) return;
+      if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが2人より少なくなるので、この会はいったん取り消しになります（ほかの人の「のめる」は残ります）。"), "外す", true))) return;
       await removeFromTable(t, u); await reload(); tableSheet(id); toast("外しました");
     }); }
     const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u);
   };
 }
 
-// 会から1人外す。男女2人ずつを下回ったら会は取り消し（残った人の「いける」は残る）
+// 会から1人外す。男女2人ずつを下回ったら会は取り消し（残った人の「のめる」は残る）
 async function removeFromTable(t, u) {
   await runTransaction(db, async tx => {
     const tref = doc(db, "tables", t.id), dref = doc(db, "days", t.date);
@@ -324,7 +324,7 @@ async function removeFromTable(t, u) {
 async function deleteMember(uid) {
   // 1. これからの会から外す（男女2人ずつを下回れば、その会は取り消し）
   for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
-  // 2. 「いける」をすべて消す
+  // 2. 「のめる」をすべて消す
   const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
   await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
   // 3. 会に残したプロフィール（cards）を消す
@@ -336,7 +336,7 @@ async function deleteMember(uid) {
   // 5. プロフィールを消す
   await deleteDoc(doc(db, "users", uid));
 }
-// 会を取り消す（お店の都合）。メンバーの「いける」も取り消して、すぐに組み直されないようにする
+// 会を取り消す（お店の都合）。メンバーの「のめる」も取り消して、すぐに組み直されないようにする
 async function cancelTable(t) {
   await runTransaction(db, async tx => {
     const dref = doc(db, "days", t.date), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
@@ -381,7 +381,7 @@ function userSheet(uid) {
     <div class="card" style="margin-top:10px;font-size:.84em">
       <div>メールアドレス：${u.email ? `<a href="mailto:${esc(u.email)}" style="user-select:all;word-break:break-all">${esc(u.email)}</a>` : '<span style="color:var(--sub)">まだ入っていません（本人が次にアプリを開くと入ります）</span>'}</div>
       <div>登録：${ymd(u.createdAt) || "—"}　来なかった回数：<b>${u.noShow || 0}回</b>　通報された件数：<b>${repsTo(uid).length}件</b></div>
-      <div>これからの「いける」：${myMarks.length ? myMarks.map(lbl).join("、") : "なし"}</div>
+      <div>これからの「のめる」：${myMarks.length ? myMarks.map(lbl).join("、") : "なし"}</div>
       <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
       </div>
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
@@ -391,7 +391,7 @@ function userSheet(uid) {
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
   if ($("uDel")) $("uDel").onclick = () => busy($("uDel"), async () => {
-    if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「いける」、「また飲みたい」を消します\n・これからの会から外します（男女が2人ずつを下回る会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
+    if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「のめる」、「また飲みたい」を消します\n・これからの会から外します（男女が2人ずつを下回る会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
     if (!(await ask("本当に削除しますか？\n\nまた来てほしくない人は、削除ではなく「利用を止める」を使ってください。削除した人は、同じアカウントでもう一度登録できます。", "削除する", true))) return;
     await deleteMember(uid);
     closeSheet(); await reload(); toast(u.name + "さんを削除しました");
@@ -402,7 +402,7 @@ function userSheet(uid) {
       await setDoc(doc(db, "users", uid), { banned: false, bannedAt: null }, { merge: true });
     } else {
       const fut = tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid));
-      if (!(await ask(u.name + "さんの利用を止めますか？\n・これからの「いける」（" + myMarks.length + "日）を外します\n・成立している会（" + fut.length + "件）から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます", "止める", true))) return;
+      if (!(await ask(u.name + "さんの利用を止めますか？\n・これからの「のめる」（" + myMarks.length + "日）を外します\n・成立している会（" + fut.length + "件）から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます", "止める", true))) return;
       await setDoc(doc(db, "users", uid), { banned: true, bannedAt: serverTimestamp() }, { merge: true });
       for (const t of fut) await removeFromTable(t, uid);
       await Promise.all(myMarks.map(k => deleteDoc(doc(db, "marks", k + "_" + uid)).catch(() => {})));

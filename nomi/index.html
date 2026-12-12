@@ -268,7 +268,7 @@ async function loadCards(t, readOnly) {
 const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
 
 /* ---------- 日ごとの状態 ---------- */
-// 男女それぞれ2人以上そろったら成立。人数の上限はなく、あとから「いける」を押した人も加わる
+// 男女それぞれ2人以上そろったら成立。人数の上限はなく、あとから「のめる」を押した人も加わる
 const NEED = 2;
 const isOpen = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
 const myTable = k => tables.find(t => t.date === k && t.st !== "cancelled");
@@ -288,7 +288,7 @@ const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Da
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
 const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
 
-// 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「いける」を押した人がいれば会を作る
+// 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
 async function tryForm(k) {
   const snap = await getDocs(query(collection(db, "marks"), where("date", "==", k)));
   const all = snap.docs.map(d => d.data()), uid = user.uid;
@@ -319,8 +319,8 @@ async function tryForm(k) {
 /* ---------- ログイン ---------- */
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>飲める日に「いける」を押すだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に「いける」を押す</li><li>2人以上そろったら「成立」。あとから「いける」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>飲みたい日に「のめる」を押すだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
+    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲みたい日に「のめる」を押す</li><li>2人以上そろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
     <div class="card" style="margin-top:14px">
       <b style="font-size:.9em">メールアドレスで</b>
@@ -381,7 +381,7 @@ function renderReg(edit) {
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲める日に「いける」を押してみましょう");
+    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲みたい日に「のめる」を押してみましょう");
   });
 }
 
@@ -402,12 +402,12 @@ function renderCal() {
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲める日をタップして「いける」を。同じ日に男女2人ずつ以上そろうと成立し、あとから「いける」を押した人も加わります。</p>
+  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲める日をタップして「のめる」を。同じ日に男女2人ずつ以上そろうと成立し、あとから「のめる」を押した人も加わります。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>いける</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝いける人・参加する人の数（太字は成立した日）</span></div>
+      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>のめる</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝のめる人・参加する人の数（太字は成立した日）</span></div>
     </div>
-    <p class="lead" style="margin-top:8px">いま「いける」を押して待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が「いける」を押すと、この画面は自動で新しくなります。</span></p>`;
+    <p class="lead" style="margin-top:8px">いま「のめる」を押して待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が「のめる」を押すと、この画面は自動で新しくなります。</span></p>`;
   bindInstall();
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
 }
@@ -415,22 +415,22 @@ function daySheet(k, quiet) {
   if (myTable(k)) return planSheet(myTable(k).id, quiet);
   sheetCtx = { k };
   const on = myMark(k), past = daysUntil(k) < 0, c = counts(k), open = !!dayTable(k);
-  const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。「いける」を押すと、すぐに加わります。`
-    : on ? `あと${shortText(c)}、この日に「いける」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
-    : c.m + c.f ? `この日は${mfText(c)}が「いける」を押しています。成立まであと${shortText(c)}です。` : "「いける」を押すと、この日の人数に入ります。男女2人ずつ以上で成立します。";
+  const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。「のめる」を押すと、すぐに加わります。`
+    : on ? `あと${shortText(c)}、この日に「のめる」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
+    : c.m + c.f ? `この日は${mfText(c)}が「のめる」を押しています。成立まであと${shortText(c)}です。` : "「のめる」を押すと、この日の人数に入ります。男女2人ずつ以上で成立します。";
   openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
     <div class="meter"><div><div style="font-size:2em">🙋‍♂️</div><div class="lbl">男性 ${c.m}人</div></div><div><div style="font-size:2em">🙋‍♀️</div><div class="lbl">女性 ${c.f}人</div></div></div>
     <p style="text-align:center;font-size:.8em;color:var(--sub);margin:-6px 0 8px">${open ? "成立済み" : "男女2人ずつで成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
-    <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "取り消す" : "🍶 いける！"}</button></div>`);
+    <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "取り消す" : "🍶 のめる！"}</button></div>`);
   $("shC").onclick = closeSheet;
   $("shT").onclick = () => busy($("shT"), async () => {
     const ref = doc(db, "marks", k + "_" + user.uid);
-    if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("「いける」を取り消しました"); return; }
+    if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("「のめる」を取り消しました"); return; }
     await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, at: serverTimestamp() });
     let id = null; try { id = await tryForm(k); } catch (e) { console.error(e); }
     await loadAll(); render();
-    if (id) formedSheet(id); else { daySheet(k); toast("「いける」にしました。そろったらお知らせします"); }
+    if (id) formedSheet(id); else { daySheet(k); toast("「のめる」にしました。そろったらお知らせします"); }
   });
 }
 const tSex = t => { const d = days[t.date]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
@@ -452,7 +452,7 @@ function memberList(t, canAgain, canReport) {
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
-      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に「いける」を押せば、また一緒に飲めます。</div>` : ""}</div>
+      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に「のめる」を押せば、また一緒に飲めます。</div>` : ""}</div>
       ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
 }
 
@@ -530,7 +530,7 @@ function renderPlan() {
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : cfg.time)}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に「いける」を押しましょう。</div>'}
+  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲みたい日に「のめる」を押しましょう。</div>'}
     <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", "あと" + shortText(counts(k)) + "で成立（いま" + mfText(counts(k)) + "）")).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
@@ -541,9 +541,9 @@ function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「いける」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
+      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「のめる」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
-    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「いける」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
+    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
     <button class="btn ghost wide" id="out">ログアウト</button>`;
