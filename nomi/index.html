@@ -79,6 +79,9 @@
   .member .nm { font-weight:700; } .member .meta { font-size:.78em; color:var(--sub); }
   .member .word { font-size:.88em; margin-top:2px; }
   .again { margin-left:auto; flex:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 10px; font-size:.75em; }
+  .rep { border:0; background:none; color:var(--sub); font-size:.72em; text-decoration:underline; padding:2px 0; margin-top:2px; }
+  .rep:disabled { text-decoration:none; opacity:.7; }
+  textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); min-height:90px; }
   .again.on { background:var(--pink); border-color:var(--pink); color:#fff; font-weight:700; }
   .note { background:var(--soft); border-radius:12px; padding:10px 12px; font-size:.82em; color:var(--sub); margin-top:12px; }
   .mutual { background:#fdecef; color:#a33a4e; border-radius:12px; padding:8px 12px; font-size:.82em; margin-top:8px; }
@@ -138,6 +141,7 @@ const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カ�
 const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
 const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
+const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00" };
 
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -150,7 +154,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
-let marks = [], days = {}, tables = [], again = {}, mutual = {};
+let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
 let tab = "cal", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
@@ -173,13 +177,15 @@ async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { awa
 const range = () => { const t = new Date(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
 async function loadAll() {
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
-  const [cs, ms, ds, ts, as] = await Promise.all([
+  const [cs, ms, ds, ts, as, rs] = await Promise.all([
     getDoc(doc(db, "config", "app")),
     getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
     getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
     getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid))),
-    getDocs(query(collection(db, "again"), where("from", "==", uid)))
+    getDocs(query(collection(db, "again"), where("from", "==", uid))),
+    getDocs(query(collection(db, "reports"), where("from", "==", uid))).catch(() => ({ docs: [] }))
   ]);
+  reported = {}; rs.docs.forEach(d => reported[d.id] = true);
   cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
   marks = ms.docs.map(d => d.data());
   days = {}; ds.docs.forEach(d => days[d.id] = d.data());
@@ -356,7 +362,7 @@ function renderReg(edit) {
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
     if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
-    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, updatedAt: serverTimestamp() };
+    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
@@ -421,13 +427,15 @@ function formedSheet(id) {
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
-function memberList(t, canAgain) {
+function memberList(t, canAgain, canReport) {
+  const rep = u => { if (!canReport) return ""; const done = reported[user.uid + "_" + u + "_" + t.id]; return `<div><button class="rep" data-rep="${u}" ${done ? "disabled" : ""}>${done ? "通報済み" : "運営に通報する"}</button></div>`; };
   const list = t.uids.map(u => cardOf(t, u) || { uid: u, pending: true });
   return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
-    if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div></div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
+    if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div>${rep(c.uid)}</div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
     return `<div class="member">${self ? `<div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(c.name[0])}</div>` : avaOf(c.name, c.uid)}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
+      ${self ? "" : rep(c.uid)}
       ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に印をつければ、また一緒に飲めます。</div>` : ""}</div>
       ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
 }
@@ -438,7 +446,7 @@ function planSheet(id, quiet) {
   sheetCtx = { id };
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
-    ${memberList(t, canAgain)}
+    ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
          <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>この会から抜ける</button></div>`}
@@ -465,6 +473,7 @@ function planSheet(id, quiet) {
     });
   };
   $("sheet").onclick = e => {
+    const r = e.target.closest("[data-rep]"); if (r && !r.disabled) return reportSheet(t, r.dataset.rep);
     const b = e.target.closest("[data-ag]"); if (!b) return;
     const to = b.dataset.ag, ref = doc(db, "again", user.uid + "_" + to);
     busy(b, async () => {
@@ -478,6 +487,25 @@ function planSheet(id, quiet) {
       planSheet(id);
     });
   };
+}
+// 通報：運営にだけ届く。相手には伝わらない
+function reportSheet(t, to) {
+  const c = cardOf(t, to), who = c ? esc(c.name) + "さん" : "この参加者の方"; let reason = "";
+  sheetCtx = null;
+  openSheet(`<h3>${who}を運営に通報</h3><p class="lead" style="margin:0 0 6px">${lbl(t.date)}の会</p>
+    <p style="font-size:.85em">通報は運営（お店）にだけ届きます。相手には伝わりません。内容を確かめて、運営が対応します。</p>
+    <label>どんなことがありましたか</label><div class="pick" id="rpR">${REASONS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div>
+    <label>くわしく（400字まで・書かなくてもかまいません）</label><textarea id="rpT" maxlength="400" placeholder="いつ、どんなことがあったか"></textarea>
+    <div class="note">危ない目にあったとき、いま困っているときは、通報を待たずにお店の人に声をかけるか、110番してください。</div>
+    <div class="acts"><button class="btn ghost" id="rpB">もどる</button><button class="btn" id="rpS">通報する</button></div>`);
+  $("rpR").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; reason = b.dataset.v; $("rpR").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("rpB").onclick = () => planSheet(t.id);
+  $("rpS").onclick = () => busy($("rpS"), async () => {
+    if (!reason) return toast("どんなことがあったか、えらんでください");
+    const id = user.uid + "_" + to + "_" + t.id;
+    await setDoc(doc(db, "reports", id), { from: user.uid, to, table: t.id, date: t.date, reason, text: $("rpT").value.trim().slice(0, 400), st: "open", at: serverTimestamp() });
+    reported[id] = true; planSheet(t.id); toast("運営に届きました。相手には伝わりません");
+  });
 }
 function renderPlan() {
   const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => a.date.localeCompare(b.date));
@@ -500,7 +528,7 @@ function renderMe() {
       <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの印、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
-    <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
+    <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <button class="btn ghost wide" id="out">ログアウト</button>`;
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
@@ -547,7 +575,12 @@ onAuthStateChanged(auth, async u => {
   try {
     const [ps, as] = await Promise.all([getDoc(doc(db, "users", u.uid)), getDoc(doc(db, "admins", u.uid)).catch(() => null)]);
     isAdmin = !!(as && as.exists());
-    if (ps.exists()) { me = ps.data(); if (!me.banned) await loadAll(); }
+    if (ps.exists()) {
+      me = ps.data();
+      // 運営が連絡できるように、ログインのメールアドレスをプロフィールに入れておく（運営と本人にだけ見える）
+      if (u.email && me.email !== u.email && ["m", "f"].includes(me.sex)) { try { await setDoc(doc(db, "users", u.uid), { email: u.email }, { merge: true }); me.email = u.email; } catch (e) { console.error(e); } }
+      if (!me.banned) await loadAll();
+    }
     render();
     if (me && !me.banned) noticeNew();
   } catch (e) { fail(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、ページを開き直してください。</div>'; }
