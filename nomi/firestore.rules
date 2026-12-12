@@ -16,7 +16,9 @@ service cloud.firestore {
       return d.age is int && d.age >= 20 && d.age < 100
         && d.sex in ['m', 'f']
         && d.name is string && d.name.size() > 0 && d.name.size() <= 10
-        && d.word is string && d.word.size() <= 40;
+        && d.word is string && d.word.size() <= 40
+        // メールアドレスは、ログインしたアカウントのものだけ入れられる
+        && (!('email' in d) || d.email == '' || d.email == request.auth.token.get('email', ''));
     }
 
     // プロフィール：本人と運営だけが読める
@@ -92,6 +94,24 @@ service cloud.firestore {
           && me() in getAfter(/databases/$(database)/documents/tables/$(id)).data.uids;
         allow delete: if isAdmin();
       }
+    }
+
+    // 通報：同じ会のメンバーだけを通報でき、運営と通報した本人だけが読める（相手には見えない）
+    match /reports/{id} {
+      allow create: if registered()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'table', 'date', 'reason', 'text', 'st', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.to != me()
+        && id == me() + '_' + request.resource.data.to + '_' + request.resource.data.table
+        && request.resource.data.st == 'open'
+        && request.resource.data.reason in ['noshow', 'rude', 'pushy', 'drunk', 'other']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 400
+        && me() in get(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.uids
+        && request.resource.data.to in get(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.uids
+        && request.resource.data.date == get(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.date;
+      allow read: if isAdmin() || (signedIn() && resource.data.from == me());
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'memo', 'doneAt']);
+      allow delete: if isAdmin();
     }
 
     // また飲みたい：相手に届くのは、おたがいに選んだときだけ
