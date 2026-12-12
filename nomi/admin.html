@@ -463,8 +463,10 @@ onAuthStateChanged(auth, async u => {
     if (!a || !a.exists()) {
       $("tabs").hidden = true;
       $("main").innerHTML = `<div class="login card"><h2>運営の人だけが使えるページです</h2><p style="font-size:.9em">このアカウントは、まだ運営として登録されていません。Firebase の Firestore Database で、admins コレクションに次のIDのドキュメントを作ると使えるようになります。</p>
-        <p style="user-select:all;word-break:break-all;font-weight:700">${esc(u.uid)}</p><div class="acts"><button class="btn ghost" id="out">ログアウト</button></div></div>`;
-      $("out").onclick = () => signOut(auth); return;
+        <p style="user-select:all;word-break:break-all;font-weight:700">${esc(u.uid)}</p><div class="acts"><button class="btn lamp" id="cp">IDをコピー</button><button class="btn ghost" id="out">ログアウト</button></div></div>`;
+      $("out").onclick = () => signOut(auth);
+      $("cp").onclick = async () => { try { await navigator.clipboard.writeText(u.uid); toast("コピーしました。Firebase のドキュメントIDに貼りつけてください"); } catch (e) { toast("コピーできませんでした。IDを長押しして選んでください"); } };
+      return;
     }
     await loadAll(); render(); startLive();
   } catch (e) {
