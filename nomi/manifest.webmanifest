@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "のめる日",
+  "short_name": "のめる日",
+  "description": "飲める日に「いける」を押すだけ。男女2人ずつそろったら Café & Bar Sereness で一緒に飲みます。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d2a44",
+  "theme_color": "#1d2a44",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,6 +6,13 @@
 <title>のめる日</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d2a44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="のめる日">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
@@ -16,12 +23,19 @@
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   html, body { overflow-x:hidden; }
+  html { -webkit-text-size-adjust:100%; }
+  body { overscroll-behavior-y:none; padding-top:env(safe-area-inset-top); }
+  body::before { content:""; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top); background:var(--navy); z-index:40; }
+  nav.tabs, header, .btn, .day, .pick button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .install { display:flex; gap:10px; align-items:center; background:var(--card); border:1px solid var(--lamp); border-radius:16px; padding:10px 12px; margin-bottom:12px; font-size:.85em; }
+  .install img { width:40px; height:40px; border-radius:10px; flex:none; }
+  .install .x { border:0; background:none; color:var(--sub); font-size:1.2em; padding:0 4px; }
   body { margin:0; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:var(--snow); line-height:1.65; -webkit-tap-highlight-color:transparent; }
   button { font:inherit; cursor:pointer; touch-action:manipulation; color:inherit; }
   input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
   label { display:block; font-size:.8em; color:var(--sub); margin:12px 0 4px; }
   .demo { background:#fff4e3; color:#8a5a1f; font-size:.75em; text-align:center; padding:4px 10px; }
-  header { background:var(--navy); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
+  header { background:var(--navy); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:env(safe-area-inset-top); z-index:20; }
   header .logo { font-weight:700; font-size:1.15em; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
   header .logo i { font-style:normal; font-size:1.1em; }
   header small { color:#b9c3d8; font-size:.72em; }
@@ -102,8 +116,8 @@
 </style>
 </head>
 <body>
-<div class="demo" id="trial">知り合い限定のテスト版です。</div>
 <header><div class="logo"><i>🍶</i>のめる日</div><small>Café &amp; Bar Sereness</small></header>
+<div class="demo" id="trial">知り合い限定のテスト版です。</div>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
   <button data-t="cal"><span>📅</span>飲める日</button>
@@ -254,7 +268,7 @@ async function loadCards(t, readOnly) {
 const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
 
 /* ---------- 日ごとの状態 ---------- */
-// 男女それぞれ2人以上そろったら成立。人数の上限はなく、あとから印をつけた人も加わる
+// 男女それぞれ2人以上そろったら成立。人数の上限はなく、あとから「いける」を押した人も加わる
 const NEED = 2;
 const isOpen = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
 const myTable = k => tables.find(t => t.date === k && t.st !== "cancelled");
@@ -274,7 +288,7 @@ const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Da
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
 const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
 
-// 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに印をつけた人がいれば会を作る
+// 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「いける」を押した人がいれば会を作る
 async function tryForm(k) {
   const snap = await getDocs(query(collection(db, "marks"), where("date", "==", k)));
   const all = snap.docs.map(d => d.data()), uid = user.uid;
@@ -305,8 +319,8 @@ async function tryForm(k) {
 /* ---------- ログイン ---------- */
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>「この日なら飲める」に印をつけるだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に印をつける</li><li>2人以上そろったら「成立」。あとから印をつけた人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+  $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>飲める日に「いける」を押すだけ。<br>同じ日に男女2人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
+    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に「いける」を押す</li><li>2人以上そろったら「成立」。あとから「いける」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
     <div class="card" style="margin-top:14px">
       <b style="font-size:.9em">メールアドレスで</b>
@@ -322,6 +336,7 @@ function renderLogin() {
       : c.includes("email-already-in-use") ? "そのメールアドレスはもう登録されています。ログインしてください"
       : c.includes("weak-password") ? "パスワードは6文字以上にしてください"
       : c.includes("invalid-email") ? "メールアドレスの形がちがいます"
+      : (c.includes("popup") || c.includes("cancelled") || c.includes("web-storage") || c.includes("operation-not-supported")) && standalone() ? "ホーム画面のアプリでは Google ログインができないことがあります。下の「メールでログイン」を使ってください"
       : c.includes("popup") || c.includes("cancelled") ? "ログインの画面が閉じられました"
       : c.includes("unauthorized-domain") ? "このページの場所が、Firebase に登録されていません（承認済みドメイン）"
       : "ログインできませんでした（" + c + "）");
@@ -366,7 +381,7 @@ function renderReg(edit) {
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲める日に印をつけてみましょう");
+    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲める日に「いける」を押してみましょう");
   });
 }
 
@@ -387,34 +402,35 @@ function renderCal() {
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。同じ日に男女2人ずつ以上そろうと成立し、あとから印をつけた人も加わります。</p>
+  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲める日をタップして「いける」を。同じ日に男女2人ずつ以上そろうと成立し、あとから「いける」を押した人も加わります。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝印や参加の人数（太字は成立した日）</span></div>
+      <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>いける</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>男2女1＝いける人・参加する人の数（太字は成立した日）</span></div>
     </div>
-    <p class="lead" style="margin-top:8px">いま印をつけて待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が印をつけると、この画面は自動で新しくなります。</span></p>`;
+    <p class="lead" style="margin-top:8px">いま「いける」を押して待っている日：${waiting}日<br><span style="font-size:.9em">ほかの人が「いける」を押すと、この画面は自動で新しくなります。</span></p>`;
+  bindInstall();
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
 }
 function daySheet(k, quiet) {
   if (myTable(k)) return planSheet(myTable(k).id, quiet);
   sheetCtx = { k };
   const on = myMark(k), past = daysUntil(k) < 0, c = counts(k), open = !!dayTable(k);
-  const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。印をつけると、すぐに加わります。`
-    : on ? `あと${shortText(c)}、この日に印をつける人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
-    : c.m + c.f ? `この日は${mfText(c)}が印をつけています。成立まであと${shortText(c)}です。` : "印をつけると、この日の人数に入ります。男女2人ずつ以上で成立します。";
+  const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。「いける」を押すと、すぐに加わります。`
+    : on ? `あと${shortText(c)}、この日に「いける」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
+    : c.m + c.f ? `この日は${mfText(c)}が「いける」を押しています。成立まであと${shortText(c)}です。` : "「いける」を押すと、この日の人数に入ります。男女2人ずつ以上で成立します。";
   openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
     <div class="meter"><div><div style="font-size:2em">🙋‍♂️</div><div class="lbl">男性 ${c.m}人</div></div><div><div style="font-size:2em">🙋‍♀️</div><div class="lbl">女性 ${c.f}人</div></div></div>
     <p style="text-align:center;font-size:.8em;color:var(--sub);margin:-6px 0 8px">${open ? "成立済み" : "男女2人ずつで成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
-    <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "印を外す" : "🍶 この日は飲める"}</button></div>`);
+    <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "取り消す" : "🍶 いける！"}</button></div>`);
   $("shC").onclick = closeSheet;
   $("shT").onclick = () => busy($("shT"), async () => {
     const ref = doc(db, "marks", k + "_" + user.uid);
-    if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("印を外しました"); return; }
+    if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("「いける」を取り消しました"); return; }
     await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, at: serverTimestamp() });
     let id = null; try { id = await tryForm(k); } catch (e) { console.error(e); }
     await loadAll(); render();
-    if (id) formedSheet(id); else { daySheet(k); toast("印をつけました"); }
+    if (id) formedSheet(id); else { daySheet(k); toast("「いける」にしました。そろったらお知らせします"); }
   });
 }
 const tSex = t => { const d = days[t.date]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
@@ -436,7 +452,7 @@ function memberList(t, canAgain, canReport) {
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
-      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に印をつければ、また一緒に飲めます。</div>` : ""}</div>
+      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に「いける」を押せば、また一緒に飲めます。</div>` : ""}</div>
       ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
 }
 
@@ -514,7 +530,7 @@ function renderPlan() {
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : cfg.time)}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
+  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲める日に「いける」を押しましょう。</div>'}
     <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, false, "wait", "待ち", "あと" + shortText(counts(k)) + "で成立（いま" + mfText(counts(k)) + "）")).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
@@ -525,14 +541,53 @@ function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。印をつけただけでは、名前もプロフィールも誰にも見えません。</p>
+      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「いける」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
-    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの印、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
+    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「いける」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
+    ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
     <button class="btn ghost wide" id="out">ログアウト</button>`;
+  if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
 }
+/* ---------- ホーム画面に追加（アプリのように使う） ---------- */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (user && me && tab === "cal") render(true); });
+addEventListener("appinstalled", () => { installEvt = null; toast("ホーム画面に追加しました"); });
+const installHidden = () => { try { return localStorage.getItem("nomeruhi_install_hide") === "1"; } catch (e) { return false; } };
+function installBanner() {
+  if (standalone() || installHidden() || (!installEvt && !isIOS())) return "";
+  return `<div class="install" id="inst"><img src="icons/apple-180.png" alt=""><div style="flex:1">ホーム画面に追加すると、アプリのように開けます</div><button class="btn sm lamp" id="instGo" style="padding:7px 12px;font-size:.85em">${installEvt ? "追加する" : "やり方"}</button><button class="x" id="instX" aria-label="閉じる">×</button></div>`;
+}
+function bindInstall() {
+  if (!$("inst")) return;
+  $("instX").onclick = () => { try { localStorage.setItem("nomeruhi_install_hide", "1"); } catch (e) {} $("inst").remove(); };
+  $("instGo").onclick = async () => {
+    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === "accepted") $("inst")?.remove(); return; }
+    installHelp();
+  };
+}
+function installHelp() {
+  sheetCtx = null;
+  openSheet(`<h3>ホーム画面に追加する</h3>
+    ${isIOS() ? `<ol class="steps" style="margin:12px 0">
+      <li><b>Safari</b> でこのページを開きます（LINE などの中で開いているときは、右下や右上のメニューから「Safari で開く」）</li>
+      <li>画面の下（または上）の <b>共有ボタン</b>（四角から上向きの矢印）を押します</li>
+      <li>「<b>ホーム画面に追加</b>」を押します（見つからないときは、下にスクロール）</li>
+      <li>右上の「追加」を押すと、ホーム画面に「のめる日」のアイコンができます</li></ol>`
+    : `<ol class="steps" style="margin:12px 0">
+      <li><b>Chrome</b> でこのページを開きます</li>
+      <li>右上の <b>︙</b> メニューを押します</li>
+      <li>「<b>ホーム画面に追加</b>」または「<b>アプリをインストール</b>」を押します</li></ol>`}
+    <div class="note">ホーム画面のアイコンから開くと、アドレスバーのない全画面で開きます。はじめの1回だけ、もう一度ログインが必要なことがあります。</div>
+    <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
+  $("shC").onclick = closeSheet;
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
 /* ---------- 画面切り替え ---------- */
 function render(keep) {
   $("main").onclick = null; editing = false;
