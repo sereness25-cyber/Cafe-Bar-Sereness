@@ -141,14 +141,19 @@ async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { awa
 /* ---------- 読み込み ---------- */
 async function loadAll() {
   const from = todayKey(), to = plus(DAYS - 1), past = plus(-PAST);
-  const [cs, us, mk, ds, ts, rp] = await Promise.all([
-    getDoc(doc(db, "config", "app")),
-    getDocs(collection(db, "users")),
-    getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
-    getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
-    getDocs(query(collection(db, "tables"), where("date", ">=", past))),
-    getDocs(collection(db, "reports")).catch(() => ({ docs: [] }))
+  // どれが読めなかったかを画面に出せるように、名前をつけて読む
+  const fails = [];
+  const L = (name, p) => p.catch(e => { fails.push(name + "（" + (e.code || e.message) + "）"); throw e; });
+  const all = await Promise.allSettled([
+    L("設定", getDoc(doc(db, "config", "app"))),
+    L("会員", getDocs(collection(db, "users"))),
+    L("印", getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)))),
+    L("日ごと", getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)))),
+    L("会", getDocs(query(collection(db, "tables"), where("date", ">=", past)))),
+    L("通報", getDocs(collection(db, "reports")))
   ]);
+  if (fails.length) { const e = new Error(fails.join("、")); e.fails = fails; throw e; }
+  const [cs, us, mk, ds, ts, rp] = all.map(x => x.value);
   reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
   cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
   users = {}; us.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() });
@@ -454,7 +459,7 @@ onAuthStateChanged(auth, async u => {
   $("who").textContent = u.email || "";
   $("main").innerHTML = '<div class="empty">読み込み中…</div>';
   try {
-    const a = await getDoc(doc(db, "admins", u.uid)).catch(() => null);
+    const a = await getDoc(doc(db, "admins", u.uid)).catch(e => { e.fails = ["運営の登録（" + (e.code || e.message) + "）"]; throw e; });
     if (!a || !a.exists()) {
       $("tabs").hidden = true;
       $("main").innerHTML = `<div class="login card"><h2>運営の人だけが使えるページです</h2><p style="font-size:.9em">このアカウントは、まだ運営として登録されていません。Firebase の Firestore Database で、admins コレクションに次のIDのドキュメントを作ると使えるようになります。</p>
@@ -462,7 +467,16 @@ onAuthStateChanged(auth, async u => {
       $("out").onclick = () => signOut(auth); return;
     }
     await loadAll(); render(); startLive();
-  } catch (e) { console.error(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。Firestore のルールが新しいものになっているか確かめてください。</div>'; }
+  } catch (e) {
+    console.error(e); $("tabs").hidden = true;
+    const perm = String(e.message).includes("permission");
+    $("main").innerHTML = `<div class="login card"><h2>読み込めませんでした</h2>
+      <p style="font-size:.9em">読めなかったもの：<b>${esc(e.fails ? e.fails.join("、") : (e.code || e.message))}</b></p>
+      <p style="font-size:.9em">${perm ? "「permission-denied」は、Firestore のルールで止められているという意味です。Firebase の「Firestore Database」→「ルール」が、最新のルールに貼り替えて「公開」されているか確かめてください。" : "電波のよいところで、もう一度開いてください。"}</p>
+      <p style="font-size:.8em;color:var(--sub);word-break:break-all">ログイン中：${esc(u.email || "")}<br>ID：<span style="user-select:all">${esc(u.uid)}</span></p>
+      <div class="acts"><button class="btn" id="again">もう一度読む</button><button class="btn ghost" id="out">ログアウト</button></div></div>`;
+    $("again").onclick = () => location.reload(); $("out").onclick = () => signOut(auth);
+  }
 });
 </script>
 </body>
