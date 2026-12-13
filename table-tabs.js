@@ -47,11 +47,12 @@
     ".tt-nav a{flex:none;padding:9px 14px;border:1px solid #E4DCCF;border-radius:999px;background:#fff;font-size:13.5px;font-weight:700;color:#3E2A20;text-decoration:none;white-space:nowrap}" +
     ".tt-nav a.on{background:#3E2A20;color:#FFF7EE;border-color:#3E2A20}" +
     ".tt-nav a.pk{border-color:#C9A468;color:#A0652B}.tt-nav a.pk.on{background:#A0652B;border-color:#A0652B;color:#fff}" +
-    ".tt-pickfull{display:flex;flex-direction:column;box-sizing:border-box;height:var(--avail,80vh);padding:8px;gap:6px}" +
-    ".tt-pages{display:flex;flex:1;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}" +
+    ".tt-pickfull{display:flex;flex-direction:column;box-sizing:border-box;height:max(240px,calc(100vh - var(--top,110px)));height:max(240px,calc(100svh - var(--top,110px)));padding:8px;gap:6px}" +
+    ".tt-pages{display:flex;flex:1;min-height:0;overflow:hidden;touch-action:pan-y pinch-zoom}" +
     ".tt-pager{display:flex;justify-content:center;align-items:center;gap:16px;color:#70431d;font-size:14px}" +
     ".tt-pager button{background:#fff8ec;border:1px solid #c9a468;color:#70431d;border-radius:24px;padding:0 18px;height:44px;font-weight:bold}.tt-pager button:disabled{opacity:.4}" +
-    ".tt-pickfull img{display:block;flex:0 0 100%;min-width:0;scroll-snap-align:start;width:100%;height:100%;object-fit:contain;cursor:zoom-in}" +
+    ".tt-pickfull img{display:block;flex:0 0 100%;min-width:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in}" +
+    ".tt-pages img[hidden]{display:none}" +
     ".tt-zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:14px}" +
     ".tt-zoom img{max-width:100%;max-height:100%;border-radius:8px}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
@@ -70,20 +71,26 @@
     var on = nav.querySelector(".on"); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
     var full = null;
     if (cur === "pick") { full = document.createElement("section"); full.className = "tt-pickfull"; nav.parentNode.insertBefore(full, nav.nextSibling); }
-    function fit() { if (full) document.documentElement.style.setProperty("--avail", Math.max(240, window.innerHeight - nav.getBoundingClientRect().bottom - (window.scrollY || 0)) + "px"); }
-    var lastImages;
+    function fit() {
+      if (full) full.style.setProperty("--top", (head.offsetHeight + nav.offsetHeight) + "px");
+    }
+    var lastImages, currentSrc;
     function apply(p, first) {
       pkTab.style.display = p.length ? "" : "none";
       if (!full) return;
       if (!p.length) { if (!first) location.replace("menu_drink.html?t=1" + wq); return; }
-      var key = JSON.stringify(p);
+      var key = JSON.stringify(p.map(function (item) { return item.src; }));
       if (key === lastImages) return;
       lastImages = key;
       full.innerHTML = '<div class="tt-pages"></div>';
       var pages = full.firstChild;
+      var index = Math.max(0, p.findIndex(function (item) { return item.src === currentSrc; }));
+      currentSrc = p[index].src;
       p.forEach(function (item, i) {
         var img = document.createElement("img");
         img.alt = "今日のおすすめ " + (i + 1) + "枚目";
+        img.hidden = i !== index;
+        img.draggable = false;
         img.src = item.src;
         img.onclick = function () {
           var z = document.createElement("div");
@@ -99,17 +106,32 @@
         bar.className = "tt-pager";
         bar.innerHTML = '<button type="button">‹ 前へ</button><span aria-live="polite"></span><button type="button">次へ ›</button>';
         full.appendChild(bar);
-        function index() { return Math.round(pages.scrollLeft / pages.clientWidth); }
-        function update() {
-          var i = index();
-          bar.firstChild.disabled = i <= 0;
-          bar.lastChild.disabled = i >= p.length - 1;
+        function show(i) {
+          if (i < 0 || i >= p.length) return;
+          pages.children[index].hidden = true;
+          index = i;
+          currentSrc = p[i].src;
+          pages.children[i].hidden = false;
+          bar.firstChild.disabled = i === 0;
+          bar.lastChild.disabled = i === p.length - 1;
           bar.querySelector("span").textContent = (i + 1) + " / " + p.length;
         }
-        bar.firstChild.onclick = function () { pages.scrollLeft = (index() - 1) * pages.clientWidth; };
-        bar.lastChild.onclick = function () { pages.scrollLeft = (index() + 1) * pages.clientWidth; };
-        pages.onscroll = update;
-        update();
+        bar.firstChild.onclick = function () { show(index - 1); };
+        bar.lastChild.onclick = function () { show(index + 1); };
+        // 指を離すまで画像を固定し、短い動きや斜めのスクロールは無視する。
+        var start;
+        pages.ontouchstart = function (e) { start = e.touches.length === 1 ? e.touches[0] : null; };
+        pages.ontouchcancel = function () { start = null; };
+        pages.ontouchend = function (e) {
+          if (!start) return;
+          var end = e.changedTouches[0];
+          var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+          start = null;
+          if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            show(index + (dx < 0 ? 1 : -1));
+          }
+        };
+        show(index);
       }
       fit();
     }
@@ -162,7 +184,7 @@
     setTimeout(prefetch, 800);
     document.addEventListener("touchstart", function (e) {
       if (going) return;
-      ok = e.touches.length === 1 && !document.querySelector(".tt-zoom") && !blocked(e.target);
+      ok = e.touches.length === 1 && !document.querySelector(".tt-zoom") && !e.target.closest(".tt-pickfull") && !blocked(e.target);
       if (!ok) return;
       sx = lastX = e.touches[0].clientX; sy = e.touches[0].clientY; st = lastT = Date.now(); lock = 0; dx = 0; vx = 0;
     }, { passive: true });
@@ -197,7 +219,7 @@
     // 新しいページ：入ってきた向きから、すっとすべりこむ
     try {
       var come = sessionStorage.getItem("ttIn"); sessionStorage.removeItem("ttIn");
-      if (come) {
+      if (come && cur !== "pick") {
         parts = content(); setX(come === "r" ? innerWidth * 0.35 : -innerWidth * 0.35);
         requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 260); }); });
       }
