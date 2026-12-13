@@ -301,7 +301,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-12（自分の募集）";
+const APP_VER = "12/13-13（文言）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -889,7 +889,7 @@ function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「のめる」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
+      <p class="lead" style="margin:10px 0 0">プロフィールは、成立した会のメンバーにだけ公開されます。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
