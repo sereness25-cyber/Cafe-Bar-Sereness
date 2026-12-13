@@ -147,3 +147,17 @@ main:has(#gLogin) .shopcard {margin:0}
 .owner-tabs button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 5px #32143f22}
 .owner-tabs small{border-radius:12px;background:#9955aa18;min-width:18px;padding:2px;font-size:11px}
 @media(max-height:670px){.owner-tabs{margin-bottom:6px}.owner-tabs button{min-height:34px}.bh{margin:5px 0}}
+.guestShop summary{cursor:pointer;text-align:center;padding:10px;background:var(--card);border-radius:16px;color:var(--accent);font-size:14px;font-weight:700}
+.guestShop[open] summary{margin-bottom:10px}
+.venue{display:grid;gap:12px;font-size:14px;text-align:left}
+.venue .card,.venue p,.venue h2{margin:0}
+.venue h2{font-size:18px}
+.venue p{margin-top:6px;line-height:1.65}
+.cafeIntro{border-radius:20px;background:linear-gradient(110deg,#30203cfa,#402648bd),url('../img/cafe.webp') center/cover;color:white;padding:16px}
+#main .venue .cafeIntro h2{color:#ffe1aa;font-size:20px}
+.prices h3{font-size:14px;color:var(--accent);margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.prices p{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.prices b{margin-left:auto}
+.venue .website{display:block;padding:13px;text-align:center;text-decoration:none;font-weight:700;background:#754082;color:#fff;border-radius:24px}
+.venue .card a{color:var(--accent)}
+@media(max-width:355px){nav.tabs button{font-size:10px}.venue{font-size:13px}}

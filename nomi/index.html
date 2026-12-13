@@ -256,16 +256,17 @@
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
   .tms button:active { transform:scale(.95); }
 </style>
-<link rel="stylesheet" href="evening.css?v=2">
+<link rel="stylesheet" href="evening.css?v=3">
 </head>
 <body>
 <header><div class="logo"><small>Café &amp; Bar Sereness公式アプリ</small>のめる日</div>
-  <span id="trial">限定テスト版</span><a class="shop" href="about.html"><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>会場</a></header>
+  <span id="trial">限定テスト版</span></header>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
   <button data-t="board"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 8h8M8 13h5"/></svg></span>掲示板</button>
   <button data-t="cal"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg></span>カレンダー</button>
   <button data-t="plan"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM8 12l3 3 5-6"/></svg></span>予定<i class="badge" id="bdg" hidden></i></button>
+  <button data-t="shop"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>お店・料金</button>
   <button data-t="me"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 6 0 0 1 16 0Z"/></svg></span>わたし</button>
 </nav>
 <div class="sheetBg" id="bg"></div>
@@ -520,7 +521,7 @@ function renderLogin() {
       <ol class="steps"><li>プロフィールを登録。写真は不要です</li><li>日時を選んで募集するか、掲示板の募集に参加</li><li>同じ時間に男女各1人以上で成立。あとからの参加もできます</li><li>「また飲みたい」はお互いに選んだときだけ伝わります</li></ol>
       <p>アプリ内での個別メッセージはありません。集合・解散はお店でお願いします。</p>
     </details>
-    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>Café &amp; Bar Sereness</b><small>秋田市大町5-2-7 SCビル2F</small></span><i>›</i></a>`;
+    <details class="guestShop"><summary>お店・料金</summary>${shopInfo()}</details>`;
   const authErr = e => {
     const c = e && e.code || "";
     toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
@@ -810,7 +811,7 @@ function formedSheet(id) {
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
@@ -835,7 +836,7 @@ function planSheet(id, quiet) {
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
-      : `<div class="note">${left < CANCEL_DAYS ? `キャンセルの期限（${cancelBy(t)}）を過ぎたため、アプリからはキャンセルできません。どうしても行けなくなったときは、お店に直接ご連絡ください（<a href="tel:07011479049">070-1147-9049</a>）。` : `キャンセルは<b>${cancelBy(t)}</b>まで（会の${CANCEL_DAYS}日前まで）です。それより後はキャンセルできません。`}<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+      : `<div class="note">${left < CANCEL_DAYS ? `キャンセルの期限（${cancelBy(t)}）を過ぎたため、アプリからはキャンセルできません。どうしても行けなくなったときは、お店に直接ご連絡ください（<a href="tel:07011479049">070-1147-9049</a>）。` : `キャンセルは<b>${cancelBy(t)}</b>まで（会の${CANCEL_DAYS}日前まで）です。それより後はキャンセルできません。`}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
          ${left < CANCEL_DAYS ? "" : `<div class="acts"><button class="btn ghost" id="shX">この会をキャンセルする</button></div>`}`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
@@ -960,7 +961,6 @@ function renderMe() {
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
-    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店</b><small>場所・営業時間・料金・当日の流れ</small></span><i>›</i></a>
     <button class="btn ghost wide" id="out">ログアウト</button>
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
@@ -1007,6 +1007,28 @@ function installHelp() {
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- 画面切り替え ---------- */
+function shopInfo() {
+  return `<section class="venue">
+    <div class="cafeIntro"><h2>Café &amp; Bar Sereness</h2>
+      <p>秋田・川反の夜カフェ。お酒を飲まない方も、コーヒーやスイーツ、ボードゲームを楽しめます。</p></div>
+    <div class="card prices"><h2>ご利用料金</h2>
+      <h3>ワンドリンク制</h3><p>男性（30分）<b>330円＋ドリンク代</b></p>
+      <h3>ソフトドリンク飲み放題</h3>
+      <p>男性（90分）<b>1,100円</b></p><p>女性（時間無制限）<b>550円</b></p>
+      <h3>お酒の飲み放題</h3>
+      <p>男性（90分）<b>2,650円</b></p><p>女性（時間無制限）<b>1,100円</b></p>
+    </div>
+    <a class="website" href="../" target="_blank" rel="noopener">公式ホームページを見る ↗</a>
+    <div class="card"><h2>ご来店の際に</h2>
+    <p>受付で「のめる日」とニックネームをお伝えください。お席にご案内します。お会計はお一人ずつお願いします。</p>
+    ${addrLine()}<p>19:00〜翌1:00（水曜定休）<br>金・土・祝前日は翌3:00まで</p>
+    <a href="tel:07011479049">070-1147-9049</a></div>
+  </section>`;
+}
+function renderShop() { $("main").innerHTML = shopInfo(); }
+$("sheet").addEventListener("click", e => {
+  if (e.target.closest("[data-shop]")) { closeSheet(); tab = "shop"; render(); }
+});
 function render(keep) {
   $("main").onclick = null; editing = false;
   if (!user) return renderLogin();
@@ -1021,7 +1043,7 @@ function render(keep) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
-  ({ board: renderBoard, cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
+  ({ board: renderBoard, cal: renderCal, plan: renderPlan, shop: renderShop, me: renderMe })[tab]();
   if (!keep) window.scrollTo(0, 0);
   if (!unsubs.length) startLive();
 }

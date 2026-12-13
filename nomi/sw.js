@@ -1,7 +1,7 @@
 // のめる日：ホーム画面のアプリ用。画面のファイルだけを手元に置き、電波が弱くても開けるようにする。
 // データ（Firebase）は毎回ネットから読む。画面のファイルも、つながるときは必ず新しいものを使う。
-const CACHE = "nomeruhi-v26";
-const SHELL = ["./evening.css?v=2", "./icons/serenyan.jpg", "./", "./index.html", "./admin.html", "./about.html", "./manifest.webmanifest", "./admin.webmanifest",
+const CACHE = "nomeruhi-v27";
+const SHELL = ["./evening.css?v=3", "./icons/serenyan.jpg", "./", "./index.html", "./admin.html", "./manifest.webmanifest", "./admin.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-180.png", "./icons/admin-192.png", "./icons/admin-512.png", "./icons/admin-apple-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
