@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>のめる日</title>
+<title>Café &amp; Bar Sereness公式アプリ のめる日</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1d2a44">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="theme-color" content="#322543">
+<link rel="manifest" href="manifest.webmanifest?v=33">
+<link rel="icon" href="icons/serenyan-drink-192.png?v=33">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/serenyan-drink-180.png?v=33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="のめる日">
@@ -256,16 +256,18 @@
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
   .tms button:active { transform:scale(.95); }
 </style>
+<link rel="stylesheet" href="evening.css?v=4">
 </head>
 <body>
-<header><div class="logo"><i>🍶</i>のめる日</div><a class="shop" href="about.html">Café &amp; Bar Sereness ›</a></header>
-<div class="demo" id="trial">知り合い限定のテスト版です。</div>
+<header><div class="logo"><small>Café &amp; Bar Sereness公式アプリ</small>のめる日</div>
+  <span id="trial">限定テスト版</span></header>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
-  <button data-t="board"><span>📋</span>掲示板</button>
-  <button data-t="cal"><span>🗓️</span>カレンダー</button>
-  <button data-t="plan"><span>📅</span>予定<i class="badge" id="bdg" hidden></i></button>
-  <button data-t="me"><span>🙂</span>わたし</button>
+  <button data-t="board"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 8h8M8 13h5"/></svg></span>掲示板</button>
+  <button data-t="cal"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg></span>カレンダー</button>
+  <button data-t="plan"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM8 12l3 3 5-6"/></svg></span>予定<i class="badge" id="bdg" hidden></i></button>
+  <button data-t="shop"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>お店・料金</button>
+  <button data-t="me"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 6 0 0 1 16 0Z"/></svg></span>わたし</button>
 </nav>
 <div class="sheetBg" id="bg"></div>
 <div class="sheet" id="sheet"></div>
@@ -301,7 +303,9 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-14（退会）";
+// 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
+const TERMS_VER = "2026-12-13";
+const APP_VER = "12/13-15（規約）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -319,7 +323,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
 let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
-let pickTm = {}, boardF = "all", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
+let pickTm = {}, boardF = "all", boardOwner = "others", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
@@ -493,20 +497,33 @@ async function tryForm(k, tm) {
 }
 
 /* ---------- ログイン ---------- */
+const serenyan = `<svg viewBox="457 9 390 380" class="serenyan" role="img" aria-label="手を振るセレにゃん">
+  <defs><clipPath id="wave"><polygon points="457,9 847,9 847,232 826,251 826,389 564,389 555,323 538,255 457,183"/></clipPath></defs>
+  <image href="icons/serenyan.jpg" width="1536" height="1024" clip-path="url(#wave)"/>
+</svg>`;
+const nightSky = `<svg class="skyline" viewBox="0 0 360 136" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#443459" opacity=".52" d="M0 99h27V85h13v14h26V76h15v23h19V62h8V48h2v14h9v49h44V66h23v37h14V77h12v-9h9v32h27V75h26v18h11V55h21v42h16V70h14v29h24v37H0Z"/>
+  <path fill="#281e40" opacity=".65" d="M0 110h45v-9h27v11h21V96h25v15h20V84h21v24h23V86h19v24h31v-8h15v16h29V99h39V84h14v25h12V95h19v41H0Z"/>
+  <path stroke="#ffd89b" stroke-width="3" opacity=".78" stroke-dasharray="3 5" d="M141 91h14m-14 7h14m32-4h12m-12 6h12m118-8h11m-11 7h10m17 4h12m-12 7h12M214 81h6m-6 8h6"/>
+  <g fill="#ffe8b6"><path d="M192 12a13 13 0 1 0 15 18 14 14 0 0 1-15-18M225 28l1.7 6 5 1.5-5 1.5-1.7 6-1.7-6-5-1.5 5-1.5M334 17l1 4 4 1-4 1-1 4-1-4-4-1 4-1"/>
+  <circle cx="163" cy="40" r="1.4"/><circle cx="199" cy="56" r="1.4"/><circle cx="314" cy="11" r="1.2"/><circle cx="245" cy="14" r="1.4"/></g></svg>`;
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><img class="appicon" src="icons/icon-192.png" alt=""><h1>のめる日</h1><p>飲みたい日と時間を決めて「のめる」を押すだけ。<br>同じ時間に男女1人ずつ以上そろったら、お店で一緒に飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで日をえらび、時間を決めて募集する（ほかの人の募集に乗ってもOK）</li><li>同じ時間に男女1人ずつそろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
-    <button class="btn lamp wide" id="gLogin">Google でログイン</button>
-    <div class="card" style="margin-top:14px">
-      <b style="font-size:.9em">メールアドレスで</b>
-      <label>メールアドレス</label><input id="em" type="email" autocomplete="email">
-      <label>パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
-      <div class="acts"><button class="btn ghost" id="eNew">はじめて登録</button><button class="btn" id="eLogin">ログイン</button></div>
-      <p style="text-align:center;margin:10px 0 0"><button class="again" id="eReset" style="margin:0">パスワードを忘れたとき</button></p>
+  $("main").innerHTML = `<section class="evening welcome">${nightSky}${serenyan}
+    <h1>今夜、飲まない？</h1><p>男女各1人から、セレネスで乾杯。</p></section>
+    <button class="btn wide" id="gLogin"><span aria-hidden="true">G</span>Google でログイン</button>
+    <div class="or">またはメールアドレスで</div>
+    <div class="card login-card">
+      <label for="em">メールアドレス</label><input id="em" type="email" autocomplete="email" placeholder="mail@example.com">
+      <label for="pw">パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
+      <div class="acts"><button class="btn ghost" id="eNew">新規登録</button><button class="btn lamp" id="eLogin">ログイン</button></div>
+      <button class="again" id="eReset">パスワードを忘れた方</button>
     </div>
-    <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>
-    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店を見る</b><small>Café &amp; Bar Sereness（秋田市大町5-2-7 SCビル2F）</small></span><i>›</i></a>`;
+    <details class="how"><summary>初めての方へ</summary>
+      <ol class="steps"><li>プロフィールを登録。写真は不要です</li><li>日時を選んで募集するか、掲示板の募集に参加</li><li>同じ時間に男女各1人以上で成立。あとからの参加もできます</li><li>「また飲みたい」はお互いに選んだときだけ伝わります</li></ol>
+      <p>アプリ内での個別メッセージはありません。集合・解散はお店でお願いします。</p>
+    </details>
+    <details class="guestShop"><summary>お店・料金</summary>${shopInfo()}</details>`;
   const authErr = e => {
     const c = e && e.code || "";
     toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
@@ -525,6 +542,28 @@ function renderLogin() {
   $("eReset").onclick = () => { const e = $("em").value.trim(); if (!e) return toast("メールアドレスを入れてから押してください"); sendPasswordResetEmail(auth, e).then(() => toast("パスワードを決め直すメールを送りました")).catch(authErr); };
 }
 
+/* ---------- 利用規約への同意（登録済みで、まだ同意していない人） ---------- */
+function renderTermsAgree() {
+  $("tabs").hidden = true; editing = true;
+  $("main").innerHTML = `<h2>利用規約とプライバシーポリシー</h2>
+    <p class="lead">のめる日の利用規約とプライバシーポリシーを作りました。読んで同意すると、これまでどおり使えます。</p>
+    <div class="card"><p style="margin:0 0 10px;font-size:.9em">特に大事なところ</p><ul style="margin:0;padding-left:1.2em;font-size:.88em;line-height:1.8">
+      <li>会うのはお店の中だけ。その日はお店で解散します</li>
+      <li>募集のひとことに、電話番号・メールアドレス・LINE IDなどの連絡先は書けません</li>
+      <li>成立した会のキャンセルは、会の2日前までです</li>
+      <li>プロフィールは、成立した会のメンバーにだけ見えます</li>
+      <li>「わたし」の画面から、いつでも退会できます</li></ul>
+      <a class="btn ghost wide" href="terms.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">全文を読む</a></div>
+    <label class="chk"><input type="checkbox" id="terms"> 利用規約とプライバシーポリシーを読んで、同意します</label>
+    <div class="acts"><button class="btn ghost" id="out">ログアウト</button><button class="btn lamp" id="tOk">同意して使う</button></div>`;
+  $("out").onclick = () => signOut(auth);
+  $("tOk").onclick = () => busy($("tOk"), async () => {
+    if (!$("terms").checked) return toast("同意のチェックを入れてください");
+    await setDoc(doc(db, "users", user.uid), { termsVer: TERMS_VER, termsAt: serverTimestamp() }, { merge: true });
+    me = { ...me, termsVer: TERMS_VER }; editing = false; render(); toast("ありがとうございます");
+  });
+}
+
 /* ---------- プロフィール ---------- */
 function renderReg(edit) {
   editing = true;
@@ -540,7 +579,8 @@ function renderReg(edit) {
     <label>好きなお酒（いくつでも）</label><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
     <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
     ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult"> 20歳以上で、独身です</label>
-    <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>`}
+    <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>
+    <label class="chk"><input type="checkbox" id="terms"> <span><a href="terms.html" target="_blank" rel="noopener">利用規約とプライバシーポリシー</a>を読んで、同意します</span></label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
@@ -553,9 +593,9 @@ function renderReg(edit) {
     if (!(age >= 20 && age < 100)) return toast("20歳以上の方だけ使えます");
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
-    if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
+    if (!edit && (!$("adult").checked || !$("agree").checked || !$("terms").checked)) return toast("確認のチェックを入れてください");
     const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
-    if (!edit) p.createdAt = serverTimestamp();
+    if (!edit) { p.createdAt = serverTimestamp(); p.termsVer = TERMS_VER; p.termsAt = serverTimestamp(); }
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
     await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
@@ -576,14 +616,14 @@ function slotCard(k, tm, withDate) {
   const t = myTable(k), inIt = t && t.time === tm, msg = slotMsg(k, tm), h = slotHead(k, tm), own = h && h.uid === user.uid;
   const need = shortText(c);
   const status = inIt ? `<span class="st ok">参加します</span>`
-    : open ? `<span class="st ok">成立</span>` : `<span class="st wait">あと${need}</span>`;
+    : open ? `<span class="st ok">成立</span>` : `<span class="st wait">${need ? "あと" + need : "成立待ち"}</span>`;
   let act;
   if (inIt) act = `<button class="btn sm ghost" data-t="${t.id}">予定を見る</button>`;
   else if (t) act = `<span class="sx">この日は別の会に参加</span>`;
   else if (myTm === tm) act = `<button class="btn sm ghost" data-off="${k}|${tm}">参加をやめる</button>`;
   else act = `<button class="btn sm lamp" data-join="${k}|${tm}">参加する</button>`;
   const dt = kdate(k);
-  return `<div class="slot ${inIt || myTm === tm ? "on" : ""} ${own ? "own" : ""}">${own ? `<span class="ownTag">👑 あなたの募集</span>` : ""}
+  return `<div class="slot ${inIt || myTm === tm ? "on" : ""} ${own ? "own" : ""}">${own ? `<span class="ownTag">あなたの募集</span>` : ""}
     ${withDate ? `<div class="sd"><b>${dt.getMonth() + 1}/${dt.getDate()}</b><small>${WD[dt.getDay()]}</small></div>` : ""}
     <div class="sl"><div class="stm">${tm}<small>〜</small> ${status}</div>
       <div class="sc">${pips(c)} 男性${c.m}人・女性${c.f}人</div>
@@ -607,6 +647,7 @@ function slotAction(btn, k, tm, msg) {
     const mk = { date: k, time: tm, uid, sex: me.sex, at: serverTimestamp() };
     if (msg) mk.msg = msg;
     marks = marks.filter(m => !(m.date === k && m.uid === uid)).concat([{ ...mk, at: Date.now() }]);
+    if (msg != null) { boardOwner = slotHead(k, tm)?.uid === uid ? "mine" : "others"; boardF = "all"; }
     pickTm.msg = "";
     const mayForm = !!slotTable(k, tm) || enough(counts(k, tm));
     closeSheet(); render(true);
@@ -663,27 +704,43 @@ function renderBoard() {
   const isOwn = x => x.h && x.h.uid === user.uid;
   const F = {
     all: ["すべて", () => true],
-    own: ["自分の募集", isOwn],
+    today: ["今夜", x => x.k === todayKey()],
     f: ["女性を募集中", x => x.c.f < NEED],
     m: ["男性を募集中", x => x.c.m < NEED],
-    ok: ["成立・まだ入れる", x => !!slotTable(x.k, x.tm)],
+    ok: ["成立済み", x => !!slotTable(x.k, x.tm)],
     wk: ["7日以内", x => daysUntil(x.k) <= 7],
   };
   if (!F[boardF]) boardF = "all";
-  // 自分の募集は、いつも上に出す
-  const shown = list.filter(F[boardF][1]).sort((a, b) => (isOwn(b) - isOwn(a)) || (b.at - a.at));
+  const mineCount = list.filter(isOwn).length;
+  const owners = [["others","他の人からの募集",list.length - mineCount],["mine","あなたの募集",mineCount]];
+  const scope = boardOwner + ":" + boardF;
+  const tonight = list.filter(F.today[1]).length;
+  list = list.filter(x => !!isOwn(x) === (boardOwner === "mine"));
+  const shown = list.filter(F[boardF][1]).sort((a, b) => b.at - a.at);
   const post = x => {
     const who = x.h ? sexName(x.h.sex) : "", msg = x.h && x.h.msg, own = x.h && x.h.uid === user.uid;
     return `<div class="post ${own ? "own" : ""}">
-      <div class="ph">${own ? `<span class="pw me">👑 あなたの募集</span>` : `<span class="pw ${x.h ? x.h.sex : ""}">${who ? who + "の募集" : "募集"}</span>`}<span class="pa">${x.h ? (own ? "募集したのは " : "") + ago(x.h.at) : ""}</span></div>
+      <div class="ph">${own ? `<span class="pw me">あなたの募集</span>` : `<span class="pw ${x.h ? x.h.sex : ""}">${who ? who + "の募集" : "募集"}</span>`}<span class="pa">${x.h ? (own ? "募集したのは " : "") + ago(x.h.at) : ""}</span></div>
       <div class="pm ${msg ? "" : "none"}">${msg ? esc(msg) : "（ひとことなし）"}</div>
       ${slotCard(x.k, x.tm, true)}</div>`;
   };
-  $("main").innerHTML = `<div class="bh"><h2 style="margin:0">募集掲示板</h2><button class="btn lamp sm" data-new="">＋ 募集する</button></div>
-    <p class="lead" style="margin:4px 0 10px">気になる募集に「参加する」を押すだけ。男女1人ずつそろうと成立します。名前は成立するまで出ません。</p>
-    <div class="fl">${Object.entries(F).map(([key, [nm, fn]]) => `<button data-f="${key}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
-    ${shown.length ? shown.map(post).join("") : `<div class="card empty" style="padding:22px 14px">${list.length ? "この条件の募集はありません。" : "いまは募集がありません。<br>最初の募集をしてみませんか？"}<br><button class="btn lamp" data-new="" style="margin-top:12px">🍶 飲み会を募集する</button></div>`}`;
+  const previous = $("main").querySelector(".board-list");
+  const scroll = previous?.scrollTop || 0;
+  $("main").innerHTML = `<section class="evening board-intro">${nightSky}${serenyan}
+      <h1>今夜、飲める人</h1>
+      <p>${tonight ? "今夜の募集は" + tonight + "件" : isOpen(todayKey()) ? "男女各1人から成立" : "今夜はお休みです"}</p>
+      <button class="btn" data-new="">＋ 募集する</button></section>
+    <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
+    <div class="owner-tabs" role="group" aria-label="募集者">${owners.map(([id,label,total]) => `<button data-owner="${id}" aria-pressed="${boardOwner === id}">${label}<small>${total}</small></button>`).join("")}</div>
+    <div class="fl">${Object.entries(F).map(([key,[nm,fn]]) => `<button data-f="${key}" aria-pressed="${key === boardF}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
+    <section class="board-list" aria-label="募集一覧">${shown.length ? shown.map(post).join("") : `<div class="card empty"><b>${list.length ? "この条件の募集はありません" : boardOwner === "mine" ? "あなたの募集はありません" : "他の人からの募集はありません"}</b><p>${list.length ? "別の条件でも探してみよう。" : "飲みたい日と時間を選んでみよう。"}</p>${list.length ? '<button class="btn ghost sm" data-f="all">すべて見る</button>' : '<button class="btn ghost sm" data-new="">募集を作る</button>'}</div>`}</section>`;
+  const filters = $("main").querySelector(".fl"), selected = filters.querySelector(".on");
+  filters.scrollLeft = selected.offsetLeft - (filters.clientWidth - selected.offsetWidth)/2;
+  if (previous?.dataset.filter === scope) $("main").querySelector(".board-list").scrollTop = scroll;
+  $("main").querySelector(".board-list").dataset.filter = scope;
   $("main").onclick = e => {
+    const owner = e.target.closest("[data-owner]");
+    if (owner) { boardOwner = owner.dataset.owner; return renderBoard(); }
     const f = e.target.closest("[data-f]"); if (f) { boardF = f.dataset.f; return renderBoard(); }
     slotClick(e);
   };
@@ -705,17 +762,16 @@ function renderCal() {
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const nb = openDays().reduce((n, k) => n + slotsOf(k).length, 0);
-  $("main").innerHTML = `${installBanner()}
-    <div class="hero2"><p>飲みたい日と時間に<b>男女1人ずつ</b>そろったら、Sereness で飲み会が成立します。</p>
-      <button class="btn lamp wide big2" data-new="">🍶 飲み会を募集する</button>
-      <button class="btn ghost wide" id="toBoard" style="margin-top:8px">📋 掲示板で募集を見る${nb ? `（${nb}件）` : ""}</button></div>
-    <h2 class="h2s">カレンダー</h2>
+  $("main").innerHTML = `<div class="hero2">
+      <button class="btn lamp wide big2" data-new="">＋ 募集する</button>
+      <button class="btn ghost wide" id="toBoard" style="margin-top:8px">掲示板を見る${nb ? `（${nb}件）` : ""}</button></div>
+    <h2 class="h2s">カレンダー<small>${lbl(ks[0])} 〜 ${lbl(ks.at(-1))}</small></h2>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
       <div class="legend"><span><span class="bo">2件</span> 募集あり</span><span><b class="lg mark"></b>参加待ち</span><span><b class="lg ok"></b>成立・参加</span><span><b class="lg off"></b>休み</span></div>
     </div>
-    <p class="lead" style="margin-top:10px;text-align:center">日をタップすると、その日の募集が見られます</p>`;
-  bindInstall();
+    `;
+
   $("main").onclick = e => {
     if (slotClick(e)) return;
     if (e.target.closest("#toBoard")) { tab = "board"; return render(); }
@@ -780,7 +836,7 @@ function formedSheet(id) {
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
@@ -805,7 +861,7 @@ function planSheet(id, quiet) {
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
-      : `<div class="note">${left < CANCEL_DAYS ? `キャンセルの期限（${cancelBy(t)}）を過ぎたため、アプリからはキャンセルできません。どうしても行けなくなったときは、お店に直接ご連絡ください（<a href="tel:07011479049">070-1147-9049</a>）。` : `キャンセルは<b>${cancelBy(t)}</b>まで（会の${CANCEL_DAYS}日前まで）です。それより後はキャンセルできません。`}<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+      : `<div class="note">${left < CANCEL_DAYS ? `キャンセルの期限（${cancelBy(t)}）を過ぎたため、アプリからはキャンセルできません。どうしても行けなくなったときは、お店に直接ご連絡ください（<a href="tel:07011479049">070-1147-9049</a>）。` : `キャンセルは<b>${cancelBy(t)}</b>まで（会の${CANCEL_DAYS}日前まで）です。それより後はキャンセルできません。`}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
          ${left < CANCEL_DAYS ? "" : `<div class="acts"><button class="btn ghost" id="shX">この会をキャンセルする</button></div>`}`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
@@ -866,7 +922,7 @@ function renderPlan() {
   const wait = upcoming().filter(k => myMark(k) && !myTable(k));
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : mTime(myMarkOf(key)))}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
-  const ownOf = (k, tm) => { const h = slotHead(k, tm); return h && h.uid === user.uid ? `<span class="ownTag" style="display:inline;margin-right:6px">👑 あなたの募集</span>` : ""; };
+  const ownOf = (k, tm) => { const h = slotHead(k, tm); return h && h.uid === user.uid ? `<span class="ownTag" style="display:inline;margin-right:6px">あなたの募集</span>` : ""; };
   const names = t => ownOf(t.date, t.time) + t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
   $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
     <h2 style="margin-top:18px">参加待ち（まだ成立していない）</h2>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", ownOf(k, mTime(myMarkOf(k))) + "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
@@ -930,8 +986,8 @@ function renderMe() {
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
-    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店</b><small>場所・営業時間・料金・当日の流れ</small></span><i>›</i></a>
     <button class="btn ghost wide" id="out">ログアウト</button>
+    <a href="terms.html" style="display:block;text-align:center;margin-top:16px;font-size:.82em;color:var(--sub)">利用規約・プライバシーポリシー</a>
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   $("quit").onclick = withdraw;
@@ -948,7 +1004,7 @@ addEventListener("appinstalled", () => { installEvt = null; toast("ホーム画�
 const installHidden = () => { try { return localStorage.getItem("nomeruhi_install_hide") === "1"; } catch (e) { return false; } };
 function installBanner() {
   if (standalone() || installHidden() || (!installEvt && !isIOS())) return "";
-  return `<div class="install" id="inst"><img src="icons/apple-180.png" alt=""><div style="flex:1">ホーム画面に追加すると、アプリのように開けます</div><button class="btn sm lamp" id="instGo" style="padding:7px 12px;font-size:.85em">${installEvt ? "追加する" : "やり方"}</button><button class="x" id="instX" aria-label="閉じる">×</button></div>`;
+  return `<div class="install" id="inst"><img src="icons/serenyan-drink-180.png?v=33" alt=""><div style="flex:1">ホーム画面に追加すると、アプリのように開けます</div><button class="btn sm lamp" id="instGo" style="padding:7px 12px;font-size:.85em">${installEvt ? "追加する" : "やり方"}</button><button class="x" id="instX" aria-label="閉じる">×</button></div>`;
 }
 function bindInstall() {
   if (!$("inst")) return;
@@ -977,6 +1033,28 @@ function installHelp() {
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- 画面切り替え ---------- */
+function shopInfo() {
+  return `<section class="venue">
+    <div class="cafeIntro"><h2>Café &amp; Bar Sereness</h2>
+      <p>秋田・川反の夜更かしカフェ。お酒を飲まない方も、コーヒーやスイーツ、ボードゲームを楽しめます。</p></div>
+    <div class="card prices"><h2>ご利用料金</h2>
+      <h3>ワンドリンク制</h3><p>男性（30分）<b>330円＋ドリンク代</b></p>
+      <h3>ソフトドリンク飲み放題</h3>
+      <p>男性（90分）<b>1,100円</b></p><p>女性（時間無制限）<b>550円</b></p>
+      <h3>お酒の飲み放題</h3>
+      <p>男性（90分）<b>2,650円</b></p><p>女性（時間無制限）<b>1,100円</b></p>
+    </div>
+    <a class="website" href="../" target="_blank" rel="noopener">公式ホームページを見る ↗</a>
+    <div class="card"><h2>ご来店の際に</h2>
+    <p>受付で「のめる日」とニックネームをお伝えください。お席にご案内します。お会計はお一人ずつお願いします。</p>
+    ${addrLine()}<p>19:00〜翌1:00（水曜定休）<br>金・土・祝前日は翌3:00まで</p>
+    <a href="tel:07011479049">070-1147-9049</a></div>
+  </section>`;
+}
+function renderShop() { $("main").innerHTML = shopInfo(); }
+$("sheet").addEventListener("click", e => {
+  if (e.target.closest("[data-shop]")) { closeSheet(); tab = "shop"; render(); }
+});
 function render(keep) {
   $("main").onclick = null; editing = false;
   if (!user) return renderLogin();
@@ -987,11 +1065,12 @@ function render(keep) {
   }
   if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
   if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
+  if ((me.termsVer || "") < TERMS_VER) return renderTermsAgree();
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
-  ({ board: renderBoard, cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
+  ({ board: renderBoard, cal: renderCal, plan: renderPlan, shop: renderShop, me: renderMe })[tab]();
   if (!keep) window.scrollTo(0, 0);
   if (!unsubs.length) startLive();
 }
