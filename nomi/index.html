@@ -26,9 +26,6 @@
   html { -webkit-text-size-adjust:100%; }
   body { overscroll-behavior-y:none; }
   nav.tabs, header, .btn, .day, .pick button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  .install { display:flex; gap:10px; align-items:center; background:var(--card); border:1px solid var(--lamp); border-radius:16px; padding:10px 12px; margin-bottom:12px; font-size:.85em; }
-  .install img { width:40px; height:40px; border-radius:10px; flex:none; }
-  .install .x { border:0; background:none; color:var(--sub); font-size:1.2em; padding:0 4px; }
   body { margin:0; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; color:var(--ink); background:var(--snow); line-height:1.65; -webkit-tap-highlight-color:transparent; }
   button { font:inherit; cursor:pointer; touch-action:manipulation; color:inherit; }
   input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
@@ -158,7 +155,6 @@
   .hero h1 { font-size:1.6em; letter-spacing:.1em; margin:14px 0 6px; }
   .steps { background:var(--card); border-radius:22px; box-shadow:var(--shadow); padding:6px 16px; }
   .steps li:last-child { border-bottom:0; }
-  .install { border:0; box-shadow:var(--shadow); border-radius:18px; }
   /* カレンダー */
   .cal { gap:5px; }
   .cal .wd { font-weight:700; padding-bottom:4px; }
@@ -183,7 +179,7 @@
   .legend { gap:6px 14px; align-items:center; margin-top:12px; }
   .legend b.lg { width:14px; height:14px; border-radius:5px; border:0; }
   .legend b.lg.mark { background:var(--card); box-shadow:inset 0 0 0 2px var(--lamp); }
-  .legend b.lg.ok { background:var(--lamp); }
+  .legend b.lg.ok { background:#a95429; }
   /* 日のシート */
   .meter { gap:28px; margin:18px 0 6px; }
   .mt .seats { display:flex; gap:6px; justify-content:center; min-height:30px; flex-wrap:wrap; max-width:150px; }
@@ -239,11 +235,69 @@
   .cheers i:last-child {scale:-1 1}
   @keyframes clink {0%{transform:translate(-25px,10px) rotate(-16deg)}42%,54%{transform:rotate(13deg)}100%{transform:rotate(3deg)}}
   @media(prefers-reduced-motion:reduce){.cheers i,.sheet,.day,nav.tabs button span{animation:none!important;transition:none!important}}
+  /* ホームだけ、画面の残りの高さをカレンダーに配分 */
+  body:has(#tonightBtn) { display:flex;flex-direction:column;min-height:100vh;min-height:100dvh }
+  body:has(#tonightBtn) header { padding:calc(6px + env(safe-area-inset-top)) 12px 6px }
+  body:has(#tonightBtn) .tabs { position:sticky;bottom:0 }
+  #trial {font-size:10px;line-height:16px;padding:0}
+  main:has(#tonightBtn) {width:100%;padding:10px 12px;display:flex;flex-direction:column;flex:1;gap:8px}
+  .tonight {padding:14px 17px;border-radius:20px}
+  .tonight h1 {margin:2px 0}
+  .tonight p {margin:3px 0 9px}
+  .tonight .sky {max-height:70%}
+  .tonight button {min-height:44px}
+  .upnext {margin:0;padding:8px 12px;min-height:44px;gap:6px}
+  .upnext small {display:inline;margin-right:8px}
+  .dates {flex:1;display:flex;flex-direction:column;gap:6px;padding:10px 12px;margin:0;border-radius:19px}
+  .dates h2 {font-size:17px;margin:0}
+  .dates .cal {flex:1;grid-template-rows:auto;grid-auto-rows:minmax(38px,1fr);gap:4px}
+  .dates .cal .day {min-height:0;padding:0;line-height:1.3}
+  .dates .legend {margin:0;justify-content:space-between;font-size:11px;gap:3px;color:var(--ink)}
+  .dates .legend b {width:10px;height:10px;margin-right:3px}
+  .dates .wd {padding:0}
+  main:has(#gLogin) {padding:clamp(10px,4dvh,42px) 16px calc(10px + env(safe-area-inset-bottom))}
+  main:has(#gLogin) .hero {padding:0 0 10px}
+  .hero .appicon {width:clamp(54px,10dvh,88px);height:auto}
+  .hero:has(.appicon) h1 {margin:6px 0;line-height:1.4}
+  .login-card {margin:12px 0 0;padding:14px}
+  .login-card label {margin:0 0 4px}
+  .login-card input + label {margin-top:8px}
+  .login-card .btn,#gLogin {padding:10px 6px;min-height:44px}
+  #loginVenue {width:100%;justify-content:center;min-height:44px}
+  @media(max-height:770px){
+    main:has(#tonightBtn) {padding:6px 10px;gap:6px}
+    .tonight {padding:10px 14px;line-height:1.35}
+    .tonight h1 {font-size:19px}
+    .tonight p {font-size:12px;margin:2px 0 6px}
+    .dates {padding:7px 9px;gap:3px}
+    .dates .cal {gap:3px}
+    .upnext {padding:5px 10px}
+    body:has(#tonightBtn) header .logo {font-size:18px}
+  }
+  @media(max-height:680px){
+    .tonight {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:10px 12px}
+    .tonight .sky {display:none}
+    .tonight h1 {grid-area:1/1;font-size:16px;margin:0}
+    .tonight time {grid-area:1/2;text-align:right;font-size:12px}
+    .tonight .tally {grid-area:2/1;font-size:11px;gap:7px}
+    .tally strong {font-size:16px}
+    .tonight p {grid-area:3/1;margin:0;font-size:11px;line-height:1.3}
+    .tonight button {grid-area:2/2/4/3;font-size:12px;padding:4px 7px;border-radius:12px}
+    .dates .cal {grid-auto-rows:minmax(34px,1fr)}
+    .dates .cal .day {font-size:12px}
+    .dates .calendar-title h2 {font-size:15px}
+    body:has(#tonightBtn) header {padding-block:calc(3px + env(safe-area-inset-top)) 3px}
+    main:has(#tonightBtn) {gap:4px;padding-block:4px}
+    .login-card {padding:10px;margin-top:8px}
+    main:has(#gLogin) {padding-top:10px}
+    .login-card input {padding:7px 10px}
+  }
+  @media(max-width:359px){.upnext .faces{display:none}.dates .legend{font-size:10px}.dates .cal{gap:2px}}
 </style>
 </head>
 <body>
 <header><div class="logo"><small class="brand-line">Café &amp; Bar Sereness公式アプリ</small>のめる日</div></header>
-<div class="demo" id="trial">知り合い限定のテスト版です。</div>
+<div class="demo" id="trial">知り合い限定・テスト版</div>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
   <button data-t="cal"><span>📅</span>飲める日</button>
@@ -452,18 +506,19 @@ async function tryForm(k) {
 /* ---------- ログイン ---------- */
 function renderLogin() {
   $("tabs").hidden = true;
-  $("main").innerHTML = `<div class="hero"><img class="appicon" src="icons/icon-192.png" alt=""><h1><small class="brand-line">Café &amp; Bar Sereness公式アプリ</small>のめる日</h1><p>飲みたい日に「のめる」を押すだけ。<br>同じ日に男女が各1人以上そろったら、お店で一緒に飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲みたい日に「のめる」を押す</li><li>同じ日に男女が各1人以上そろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
-    <details><summary style="cursor:pointer;padding:12px">📍 会場案内・アクセス</summary>${venue()}</details>
+  $("main").innerHTML = `<div class="hero"><img class="appicon" src="icons/icon-192.png" alt=""><h1><small class="brand-line">Café &amp; Bar Sereness公式アプリ</small>のめる日</h1></div>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
-    <div class="card" style="margin-top:14px">
-      <b style="font-size:.9em">メールアドレスで</b>
-      <label>メールアドレス</label><input id="em" type="email" autocomplete="email">
-      <label>パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="card login-card">
+      <label for="em">メールアドレス</label><input id="em" type="email" autocomplete="email">
+      <label for="pw">パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
       <div class="acts"><button class="btn ghost" id="eNew">はじめて登録</button><button class="btn" id="eLogin">ログイン</button></div>
       <p style="text-align:center;margin:10px 0 0"><button class="again" id="eReset" style="margin:0">パスワードを忘れたとき</button></p>
     </div>
-    <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>`;
+    <button class="where" id="loginVenue">${pin} 会場案内・アクセス ›</button>`;
+  $("loginVenue").onclick = () => {
+    openSheet(`<h3>会場案内</h3>${venue()}<button class="btn wide" id="closeVenue">閉じる</button>`);
+    $("closeVenue").onclick = closeSheet;
+  };
   const authErr = e => {
     const c = e && e.code || "";
     toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
@@ -554,15 +609,14 @@ function tonight(k) {
   const time = meetingTime(k);
   const started = live && Date.now() >= Date.parse(k + "T" + time + ":00+09:00");
   const status = finished ? "今夜の会は終了しました" : closed ? "今夜はお休みです" :
-    t ? "参加予定です。お店で会おうね！" : live ? (started ? "開催中。途中からも参加できます" : "開催決定！ まだ参加できます") :
-    enough(c) ? (marked ? "男女がそろいました。成立を確認できます" : "男女がそろっています。参加希望を受付中") :
-    c.m + c.f ? (marked ? "参加希望を登録済み。":"") + "あと" + shortText(c) + "で成立" : "男女各1人以上で成立。人数の上限なし";
+    t ? "参加予定です" : live ? (started ? "開催中・途中参加OK" : "開催決定・参加受付中") :
+    enough(c) ? (marked ? "成立を確認できます" : "参加希望を受付中") :
+    c.m + c.f ? (marked ? "希望済み・":"") + "あと" + shortText(c) + "で成立" : "男女各1人以上で成立";
   const label = t ? "会の詳細を見る" : closed || finished ? "別の日を探す" : marked ? "参加希望を確認" : live ? "今夜、参加する" : "今夜、のめる";
   return `<section class="tonight">${cat}<time>${lbl(k)}${closed && !t ? "" : "　" + esc(time) + "〜"}</time>
     <h1>今夜、飲める人</h1>
     ${closed && !t ? "" : `<div class="tally">${["m","f"].map(s => `<span><span class="${s}">${person}</span>${sexName(s)} <strong>${c[s]}</strong>人</span>`).join("")}</div>`}
-    <p aria-live="polite">${status}</p><button id="tonightBtn">${label}　›</button></section>
-    <button class="where" id="where">${pin}<b>会場案内　川反・SCビル 2階</b>›</button>`;
+    <p aria-live="polite">${status}</p><button id="tonightBtn">${label}　›</button></section>`;
 }
 function nextPlan() {
   const t = tables.filter(t => t.st === "ok" && !isDone(t) && !ended(t.date)).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -588,25 +642,22 @@ function renderCal() {
     const off = (!isOpen(k) || ended(k)) && !t;
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
-  const waiting = upcoming().filter(k => myMark(k) && !myTable(k) && !ended(k)).length;
   const k = ks[0];
   $("main").innerHTML = `${tonight(k)}${nextPlan()}
-    <div class="calendar-title" id="calendarTitle" style="scroll-margin-top:calc(90px + env(safe-area-inset-top))"><h2>飲める日</h2><small>${lbl(k)} 〜 ${lbl(ks.at(-1))}</small></div>
-    <p class="lead">日付をタップして参加希望を登録。成立後も参加できます。</p>
-    <div class="card" style="padding:12px">
+    <section class="card dates">
+      <div class="calendar-title"><h2>飲める日</h2><small>${lbl(k)} 〜 ${lbl(ks.at(-1))}</small></div>
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b class="lg mark"></b>のめるを押した日</span><span><b class="lg ok"></b>成立</span><span><b class="lg" style="border-color:#44a187"></b>成立・募集中</span><span>${pips({m:1,f:2})} 男性1人・女性2人</span></div>
-    </div>
-    <p class="lead" style="margin-top:10px;text-align:center">${waiting ? `いま <b style="color:var(--lamp)">${waiting}日</b> 待っています・` : ""}人数は自動で更新されます</p>
-    ${guide("お酒を飲まない日も大歓迎。男女各1人以上で成立するよ。")}${installBanner()}`;
+      <div class="legend"><span><b class="lg mark"></b>希望済み</span><span><b class="lg ok"></b>参加予定</span><span><b class="lg" style="border:1.5px solid #44a187"></b>募集中</span><span>${pips({m:1,f:2})} 男1・女2</span></div>
+    </section>`;
   $("tonightBtn").onclick = () => {
     if (k !== todayKey()) return updateClock();
-    if (!myTable(k) && (!isOpen(k) || ended(k))) return $("calendarTitle").scrollIntoView();
+    if (!myTable(k) && (!isOpen(k) || ended(k))) {
+      const available = ks.slice(1).find(day => isOpen(day) && !ended(day) && !myTable(day));
+      return available ? daySheet(available) : toast("ほかに参加できる日がありません");
+    }
     daySheet(k);
   };
-  $("where").onclick = () => changeTab("venue");
   if ($("nextPlan")) $("nextPlan").onclick = () => planSheet($("nextPlan").dataset.id);
-  bindInstall();
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
 }
 function daySheet(k, quiet) {
@@ -768,21 +819,8 @@ function renderMe() {
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let installEvt = null;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (user && me && tab === "cal") render(true); });
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 addEventListener("appinstalled", () => { installEvt = null; toast("ホーム画面に追加しました"); });
-const installHidden = () => { try { return localStorage.getItem("nomeruhi_install_hide") === "1"; } catch (e) { return false; } };
-function installBanner() {
-  if (standalone() || installHidden() || (!installEvt && !isIOS())) return "";
-  return `<div class="install" id="inst"><img src="icons/apple-180.png" alt=""><div style="flex:1">ホーム画面に追加すると、アプリのように開けます</div><button class="btn sm lamp" id="instGo" style="padding:7px 12px;font-size:.85em">${installEvt ? "追加する" : "やり方"}</button><button class="x" id="instX" aria-label="閉じる">×</button></div>`;
-}
-function bindInstall() {
-  if (!$("inst")) return;
-  $("instX").onclick = () => { try { localStorage.setItem("nomeruhi_install_hide", "1"); } catch (e) {} $("inst").remove(); };
-  $("instGo").onclick = async () => {
-    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === "accepted") $("inst")?.remove(); return; }
-    installHelp();
-  };
-}
 function installHelp() {
   sheetCtx = null;
   openSheet(`<h3>ホーム画面に追加する</h3>
