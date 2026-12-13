@@ -139,7 +139,7 @@
   .pl { display:flex; justify-content:center; align-items:center; gap:2px; font-size:.58em; font-weight:700; line-height:1.5; border-radius:6px; background:var(--card); color:var(--sub); white-space:nowrap; letter-spacing:0; }
   .pl b { background:var(--soft); color:var(--ink); border-radius:4px; padding:0 3px; font-size:.95em; }
   .pl.ok { background:var(--lamp); color:#fff; } .pl.ok b { background:rgba(255,255,255,.3); color:#fff; }
-  .legend .pl { display:inline-flex; font-size:.8em; padding:0 5px; vertical-align:middle; }
+  .legend .pl { display:inline-block; width:12px; height:12px; vertical-align:middle; border:1px solid var(--line); }
   .cd .more { font-size:.55em; color:var(--sub); }
   .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.75em; color:var(--sub); margin-top:10px; }
   .slotA { margin:12px 0 4px; } .slotA .sh2 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; } .slotA .sh2 b { font-size:1.15em; }
@@ -326,7 +326,7 @@ function renderDays() {
     ${reports.some(r => r.st === "open") ? `<button class="card" id="goRep" style="display:block;width:100%;text-align:left"><b style="color:var(--red)">未対応の通報が ${reports.filter(r => r.st === "open").length}件あります</b><div class="lead" style="margin:2px 0 0">タップして確かめる</div></button>` : ""}
     <h2>予定カレンダー</h2><p class="lead">日付をタップして募集と参加者を確認</p>
     <div class="card acal"><div class="cg">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><span class="pl ok">19:00<b>3</b></span> 成立した会（時間・人数）</span><span><span class="pl">20:00<b>1</b></span> 募集中（時間・人数）</span></div></div>
+      <div class="legend"><span><span class="pl ok" aria-hidden="true"></span> 成立済み</span><span><span class="pl" aria-hidden="true"></span> 募集中</span></div></div>
     <h2>これからの会</h2>
     ${plan.length ? `<div class="list">${plan.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(t.time || "")}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}</div></div><span class="tag ok">成立</span></button>`).join("")}</div>` : '<div class="empty">まだありません</div>'}`;
   $("main").onclick = e => { const quick = e.target.closest("[data-quick]");
