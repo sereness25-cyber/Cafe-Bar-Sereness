@@ -198,6 +198,17 @@
         .map-container { max-width: 800px; margin: 0 auto; height: 350px; background-color: #eee; position: relative; }
         .map-route { position:absolute; left:6px; top:4px; z-index:2; height:44px; min-width:136px; box-sizing:border-box; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#fff; color:#1a73e8; border-radius:2px; box-shadow:0 1px 4px -1px rgba(0,0,0,.3); font:500 14px Roboto,"Hiragino Sans","Noto Sans JP",Arial,sans-serif; letter-spacing:0; text-decoration:none; white-space:nowrap; }
         .map-route svg { width:16px; height:16px; }
+        .map-route .mr-info { display:none; }
+        /* タブレット・パソコン：Googleマップの左上の店名の枠が大きくなるので、枠ごと覆うカードにする */
+        @media (min-width: 500px) {
+            .map-route { left:0; top:0; width:330px; height:128px; flex-direction:column; align-items:flex-start; justify-content:center; gap:8px; padding:12px 16px; border-radius:0 0 8px 0; color:#202124; }
+            .map-route svg { display:none; }
+            .map-route .mr-info { display:flex; flex-direction:column; gap:3px; white-space:normal; }
+            .map-route .mr-info b { font-size:15px; font-weight:600; }
+            .map-route .mr-info small { font-size:12.5px; color:#5f6368; }
+            .map-route .mr-go { display:inline-flex; align-items:center; gap:6px; background:#1a73e8; color:#fff; border-radius:18px; padding:7px 16px; font-size:14px; font-weight:500; }
+            .map-route .mr-go::before { content:""; width:14px; height:14px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11l18-8-8 18-2-8-8-2z' fill='black'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11l18-8-8 18-2-8-8-2z' fill='black'/%3E%3C/svg%3E") center/contain no-repeat; }
+        }
         .map-container iframe { width: 100%; height: 100%; border: 0; }
         
         footer { text-align: center; padding: 25px; font-size: 12px; background-color: #2E1F18; color: #B8A493; line-height: 1.5; }
@@ -511,7 +522,7 @@
             <span class="kb-ar" aria-hidden="true">›</span>
         </a>
         <div class="map-container">
-            <a class="map-route" href="route/" aria-label="今いる場所からセレネスまでのルートを見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>ルートを見る</a>
+            <a class="map-route" href="route/" aria-label="今いる場所からセレネスまでのルートを見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg><span class="mr-info" aria-hidden="true"><b>Café &amp; Bar Sereness</b><small>秋田市大町5-2-7 SCビル2F</small></span><span class="mr-go">ルートを見る</span></a>
             <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3166.3508111617766!2d140.11386434680165!3d39.71467402408248!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x5f8fc3f059987ce1%3A0xde0b0aac7e93622c!2sCaf%C3%A9%20%26%20Bar%20Sereness!5e0!3m2!1sja!2sjp!4v1774617400490!5m2!1sja!2sjp" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
     </div>
