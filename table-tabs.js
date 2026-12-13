@@ -120,7 +120,7 @@
         bar.lastChild.onclick = function () { show(index + 1); };
         show(index);
       }
-      // 右は常に隣のタブへ。左は次の画像へ。短い動きや縦スクロールは無視する。
+      // 左は常に隣のタブへ。右は前の画像へ。短い動きや縦スクロールは無視する。
       var start;
       full.ontouchstart = function (e) { start = e.touches.length === 1 ? e.touches[0] : null; };
       full.ontouchcancel = function () { start = null; };
@@ -130,11 +130,11 @@
         var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
         start = null;
         if (Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
-        if (dx > 0) {
+        if (dx < 0) {
           var next = pkTab.nextElementSibling;
           if (next) location.assign(next.href);
         } else if (bar) {
-          bar.lastChild.click();
+          bar.firstChild.click();
         }
       };
       fit();
