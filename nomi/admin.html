@@ -350,7 +350,7 @@ function tableSheet(id) {
       past ? `<span class="btn sm ${ns.includes(u) ? "red" : "ghost"}" data-ns="${esc(u)}">${ns.includes(u) ? "来なかった ✓" : "来なかった"}</span>`
            : `<span class="btn sm ghost" data-rm="${esc(u)}">会から外す</span>`)).join("")}</div>
     ${past && t.st !== "cancelled" ? '<div class="note">連絡なしで来なかった人は「来なかった」を押してください。会員ごとの回数に数えられます（もう一度押すと取り消し）。</div>' : ""}
-    ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "が抜けたため")}　${ymd(t.cancelledAt)}</div>` : ""}
+    ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "がキャンセルしたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この会を取り消す</button>' : ""}
       ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}

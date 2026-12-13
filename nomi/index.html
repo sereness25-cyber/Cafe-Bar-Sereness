@@ -257,7 +257,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-5（お店の住所）";
+const APP_VER = "12/13-6（キャンセル）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -567,13 +567,15 @@ function daySheet(k, quiet) {
     const b = e.target.closest("[data-tm]"); if (b && !b.disabled) go(b, b.dataset.tm);
   };
 }
+// キャンセルできる最後の日（会の2日前）
+const cancelBy = t => { const d = kdate(t.date); return lbl(dkey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - CANCEL_DAYS))); };
 const tSex = t => { const d = days[sid(t.date, t.time)]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
@@ -598,12 +600,13 @@ function planSheet(id, quiet) {
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
-      : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
-         <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>この会から抜ける</button></div>`}
+      : `<div class="note">${left < CANCEL_DAYS ? `キャンセルの期限（${cancelBy(t)}）を過ぎたため、アプリからはキャンセルできません。どうしても行けなくなったときは、お店に直接ご連絡ください（<a href="tel:07011479049">070-1147-9049</a>）。` : `キャンセルは<b>${cancelBy(t)}</b>まで（会の${CANCEL_DAYS}日前まで）です。それより後はキャンセルできません。`}<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
+         ${left < CANCEL_DAYS ? "" : `<div class="acts"><button class="btn ghost" id="shX">この会をキャンセルする</button></div>`}`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
   if ($("shX")) $("shX").onclick = async () => {
-    if (!(await ask(lbl(t.date) + "の会から抜けますか？\nほかの人には「1人都合が悪くなりました」と伝わります。男女どちらかが0人になったら、その会はいったん取り消しになります。", "抜ける"))) return;
+    if (daysUntil(t.date) < CANCEL_DAYS) { toast("キャンセルの期限（" + cancelBy(t) + "）を過ぎています"); return planSheet(id); }
+    if (!(await ask(lbl(t.date) + "の会をキャンセルしますか？\nほかの人には「1人都合が悪くなりました」と伝わります。男女どちらかが0人になったら、その会はいったん取り消しになります。", "キャンセルする"))) return;
     await busy(null, async () => {
       const ms_ = (await getDocs(query(collection(db, "marks"), where("date", "==", t.date)))).docs.map(x => x.data());
       await runTransaction(db, async tx => {
@@ -619,7 +622,7 @@ function planSheet(id, quiet) {
         }
       });
       await deleteDoc(doc(db, "marks", t.date + "_" + user.uid));
-      await loadAll(); closeSheet(); render(); toast("抜けました");
+      await loadAll(); closeSheet(); render(); toast("キャンセルしました");
     });
   };
   $("sheet").onclick = e => {
