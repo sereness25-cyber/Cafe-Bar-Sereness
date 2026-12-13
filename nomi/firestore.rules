@@ -54,7 +54,11 @@ service cloud.firestore {
       allow create: if active()
         && request.resource.data.keys().hasOnly(['date', 'time', 'uid', 'sex', 'at', 'msg'])
         // 募集のひとこと（30字まで）
-        && (!('msg' in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 30))
+        && (!('msg' in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 30
+            // 電話番号・メールアドレス・LINE ID は書けない（アプリでも細かく止めている）
+            && !request.resource.data.msg.matches('.*[@＠].*')
+            && !request.resource.data.msg.matches('.*[0-9０-９][-ー‐ 　]?[0-9０-９][-ー‐ 　]?[0-9０-９][-ー‐ 　]?[0-9０-９].*')
+            && !request.resource.data.msg.lower().matches('.*(line|ｌｉｎｅ|ライン|ﾗｲﾝ).*')))
         && (!('time' in request.resource.data) || request.resource.data.time.matches('^[0-2][0-9]:[0-5][0-9]$'))
         && request.resource.data.sex == get(/databases/$(database)/documents/users/$(me())).data.sex
         && request.resource.data.uid == me()
