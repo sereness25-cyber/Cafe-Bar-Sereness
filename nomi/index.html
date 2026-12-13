@@ -248,12 +248,12 @@ const AREAS = ["秋田市", "男鹿・潟上", "由利本荘・にかほ", "大�
 const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カクテル", "焼酎", "お酒弱め", "ノンアルで参加"];
 const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
 const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
-const APP_VER = "12/13-2（時間を選んで募集）";
+const APP_VER = "12/13-3（19時から）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "17:00", to: "23:00" };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
 // 選べる時間（30分ごと）。運営の設定の「from」から「to」まで
-const TIMES = () => { const a = [], h = t => { const [x, y] = String(t).split(":").map(Number); return x * 60 + y; }; for (let m = h(cfg.from || "17:00"); m <= h(cfg.to || "23:00"); m += 30) a.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return a.length ? a : [cfg.time]; };
+const TIMES = () => { const a = [], h = t => { const [x, y] = String(t).split(":").map(Number); return x * 60 + y; }; for (let m = h(cfg.from || "19:00"); m <= h(cfg.to || "23:00"); m += 30) a.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return a.length ? a : [cfg.time]; };
 
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
