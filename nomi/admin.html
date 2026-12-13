@@ -307,7 +307,9 @@ function daySheet(k) {
   const others = tables.filter(x => x.date === k && x.st !== "ok");
   openSheet(`<h3>${lbl(k)}${!isOpenDay(k) ? ' <span class="tag">休み</span>' : ""}</h3>
     ${slots.length ? slots.map(tm => { const t = slotTable(k, tm), w = waitingAt(k, tm);
+      const msg = (marks.filter(m => m.date === k && mTime(m) === tm && m.msg).sort((a, b) => ms(a.at) - ms(b.at))[0] || {}).msg;
       return `<div class="slotA"><div class="sh2"><b>${tm}〜</b>${t ? `<span class="tag ok">成立 ${t.uids.length}人</span> ${mf(cnt(t.uids))}` : `<span class="tag">募集中</span> ${mf(cnt(w))}　あと ${short(cnt(w)) || "0"}`}</div>
+        ${msg ? `<div class="note" style="margin:0 0 8px">💬 募集のひとこと：${esc(msg)}</div>` : ""}
         ${t ? `<div class="list">${t.uids.map(u => personRow(u)).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-open="${t.id}">この会の操作</button></div>` : ""}
         ${w.length ? `${t ? '<p class="lead" style="margin:8px 0 4px">まだ会に入っていない人</p>' : ""}<div class="list">${w.map(u => personRow(u)).join("")}</div>` : ""}</div>`; }).join("")
       : '<p class="lead">この日は、まだ誰も募集していません。</p>'}
