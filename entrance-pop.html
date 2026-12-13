@@ -668,7 +668,7 @@ const PICK = {
         const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
         const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(5, 0, 0, 0);
         const desc = o.querySelector(".pk-today").checked ? "until:" + d.toISOString() : "";
-        let has = (MENU || []).some(m => m.timeMode === "today"); try { has = has || localStorage.getItem("srTodayPick") === "1"; } catch (e) {}
+        let has = (MENU || []).some(m => m.timeMode === "today" && m.name === "今日のおすすめ"); try { has = has || localStorage.getItem("srTodayPick") === "1"; } catch (e) {}
         const p = { type: "menu", timeMode: "today", category: "今日のおすすめ", name: "今日のおすすめ", price: "", description: desc, image: cv.toDataURL("image/jpeg", 0.88), mimeType: "image/jpeg", filename: "today_pick.jpg", removeImage: false };
         if (has) { p.oldName = "今日のおすすめ"; p.oldTimeMode = "today"; }
         const j = await (await fetch(MAIN_GAS, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(p) })).json();

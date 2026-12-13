@@ -1,6 +1,23 @@
 /* 店内メニュー（テーブルのQR）：メニューのページの上にタブを出して、切りかえられるようにする
    ・?t=1 がついているときだけ動く（ホームページから開いたメニューは、今までどおり） */
 (function () {
+  // おすすめ（POPの画像）：あるときだけタブを出す。前に見た内容をこのスマホに覚えておき、すぐ出す
+  var PK = "srPick";
+  function active(p) { return p && p.src && (!p.until || Date.now() < Date.parse(p.until)); }
+  function pickOf(data) {
+    var rows = (data && data.menu) || [];
+    return ["今日のおすすめ", "今日のおすすめ2", "今日のおすすめ3"].map(function (name) {
+      var it = rows.filter(function (i) { return i.timeMode === "today" && i.name === name; }).pop();
+      if (!it || !it.image) return null;
+      var u = /until:(\S+)/.exec(it.description || "");
+      return { src: String(it.image).replace(/sz=w\d+/, "sz=w1600"), until: u ? u[1] : "" };
+    }).filter(active);
+  }
+  function cachedPick() {
+    try { return [].concat(JSON.parse(localStorage.getItem(PK))).filter(active); }
+    catch (e) { return []; }
+  }
+  window.srPickOf = pickOf; window.srCachedPick = cachedPick;
   var q = location.search;
   if (!/[?&]t=(1|price|pick)/.test(q)) return;
   var TABS = [["pick", "おすすめ", "table.html?t=pick"], ["drink", "Bar Plan", "menu_drink.html?t=1"], ["cafe", "Cafe Plan", "menu_cafe.html?t=1"], ["premium", "単品ドリンク", "menu_drink_premium.html?t=1"], ["food", "フード＆スイーツ", "menu_food.html?t=1"], ["price", "料金", "table.html?t=price"]];
@@ -10,17 +27,7 @@
   var file = location.pathname.split("/").pop() || "table.html", cur = "price";
   TABS.forEach(function (t) { if (t[2].split("?")[0] === file && file !== "table.html") cur = t[0]; });
   if (file === "table.html" && /[?&]t=pick/.test(q)) cur = "pick";
-  // おすすめ（POPの画像）：あるときだけタブを出す。前に見た内容をこのスマホに覚えておき、すぐ出す
-  var PK = "srPick";
-  function pickOf(data) {
-    var list = ((data && data.menu) || []).filter(function (i) { return i.timeMode === "today" && i.image; });
-    var it = list[list.length - 1]; if (!it) return null;
-    var u = /until:(\S+)/.exec(String(it.description || ""));
-    if (u && new Date() > new Date(u[1])) return null;
-    return { src: String(it.image).replace(/sz=w\d+/, "sz=w1600"), until: u ? u[1] : "" };
-  }
-  function cachedPick() { try { var c = JSON.parse(localStorage.getItem(PK) || "null"); if (c && c.src && !(c.until && new Date() > new Date(c.until))) return c; } catch (e) {} return null; }
-  window.srPickOf = pickOf; window.srCachedPick = cachedPick;
+
   try { sessionStorage.setItem("tableTab", cur); } catch (e) {}
   document.documentElement.classList.add("tabbed");
   var st = document.createElement("style");
@@ -40,8 +47,11 @@
     ".tt-nav a{flex:none;padding:9px 14px;border:1px solid #E4DCCF;border-radius:999px;background:#fff;font-size:13.5px;font-weight:700;color:#3E2A20;text-decoration:none;white-space:nowrap}" +
     ".tt-nav a.on{background:#3E2A20;color:#FFF7EE;border-color:#3E2A20}" +
     ".tt-nav a.pk{border-color:#C9A468;color:#A0652B}.tt-nav a.pk.on{background:#A0652B;border-color:#A0652B;color:#fff}" +
-    ".tt-pickfull{display:flex;align-items:center;justify-content:center;height:var(--avail,80vh);padding:8px}" +
-    ".tt-pickfull img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}" +
+    ".tt-pickfull{display:flex;flex-direction:column;box-sizing:border-box;height:var(--avail,80vh);padding:8px;gap:6px}" +
+    ".tt-pages{display:flex;flex:1;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}" +
+    ".tt-pager{display:flex;justify-content:center;align-items:center;gap:16px;color:#70431d;font-size:14px}" +
+    ".tt-pager button{background:#fff8ec;border:1px solid #c9a468;color:#70431d;border-radius:24px;padding:0 18px;height:44px;font-weight:bold}.tt-pager button:disabled{opacity:.4}" +
+    ".tt-pickfull img{display:block;flex:0 0 100%;min-width:0;scroll-snap-align:start;width:100%;height:100%;object-fit:contain;cursor:zoom-in}" +
     ".tt-zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:14px}" +
     ".tt-zoom img{max-width:100%;max-height:100%;border-radius:8px}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
@@ -61,14 +71,45 @@
     var full = null;
     if (cur === "pick") { full = document.createElement("section"); full.className = "tt-pickfull"; nav.parentNode.insertBefore(full, nav.nextSibling); }
     function fit() { if (full) document.documentElement.style.setProperty("--avail", Math.max(240, window.innerHeight - nav.getBoundingClientRect().bottom - (window.scrollY || 0)) + "px"); }
+    var lastImages;
     function apply(p, first) {
-      pkTab.style.display = p ? "" : "none";
+      pkTab.style.display = p.length ? "" : "none";
       if (!full) return;
-      if (!p) { if (!first) location.replace("menu_drink.html?t=1" + wq); return; }
-      var im = full.querySelector("img");
-      if (!im || im.getAttribute("src") !== p.src) {
-        full.innerHTML = '<img alt="今日のおすすめ" src="' + p.src.replace(/"/g, "&quot;") + '">';
-        full.querySelector("img").onclick = function () { var z = document.createElement("div"); z.className = "tt-zoom"; z.innerHTML = '<img alt="" src="' + this.src + '">'; z.onclick = function () { z.remove(); }; document.body.appendChild(z); };
+      if (!p.length) { if (!first) location.replace("menu_drink.html?t=1" + wq); return; }
+      var key = JSON.stringify(p);
+      if (key === lastImages) return;
+      lastImages = key;
+      full.innerHTML = '<div class="tt-pages"></div>';
+      var pages = full.firstChild;
+      p.forEach(function (item, i) {
+        var img = document.createElement("img");
+        img.alt = "今日のおすすめ " + (i + 1) + "枚目";
+        img.src = item.src;
+        img.onclick = function () {
+          var z = document.createElement("div");
+          z.className = "tt-zoom";
+          z.appendChild(img.cloneNode());
+          z.onclick = function () { z.remove(); };
+          document.body.appendChild(z);
+        };
+        pages.appendChild(img);
+      });
+      if (p.length > 1) {
+        var bar = document.createElement("div");
+        bar.className = "tt-pager";
+        bar.innerHTML = '<button type="button">‹ 前へ</button><span aria-live="polite"></span><button type="button">次へ ›</button>';
+        full.appendChild(bar);
+        function index() { return Math.round(pages.scrollLeft / pages.clientWidth); }
+        function update() {
+          var i = index();
+          bar.firstChild.disabled = i <= 0;
+          bar.lastChild.disabled = i >= p.length - 1;
+          bar.querySelector("span").textContent = (i + 1) + " / " + p.length;
+        }
+        bar.firstChild.onclick = function () { pages.scrollLeft = (index() - 1) * pages.clientWidth; };
+        bar.lastChild.onclick = function () { pages.scrollLeft = (index() + 1) * pages.clientWidth; };
+        pages.onscroll = update;
+        update();
       }
       fit();
     }
@@ -76,7 +117,7 @@
     addEventListener("resize", fit);
     (window.srMenuHooks = window.srMenuHooks || []).push(function (data) {
       var p = pickOf(data);
-      try { if (p) localStorage.setItem(PK, JSON.stringify(p)); else localStorage.removeItem(PK); } catch (e) {}
+      try { if (p.length) localStorage.setItem(PK, JSON.stringify(p)); else localStorage.removeItem(PK); } catch (e) {}
       apply(p);
     });
   }
