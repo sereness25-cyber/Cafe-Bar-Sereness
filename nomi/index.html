@@ -296,7 +296,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-10（掲示板）";
+const APP_VER = "12/13-11（すぐ反映）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -403,6 +403,7 @@ async function applyLive() {
   else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
   else if (sheetCtx && sheetCtx.f) formedSheet(sheetCtx.f);
   noticeNew();
+  autoForm();
 }
 
 // 卓のメンバーのプロフィールは、卓の中（cards）に各自が書き込む
@@ -586,24 +587,57 @@ function slotCard(k, tm, withDate) {
     <div class="sr">${act}</div></div>`;
 }
 // 「参加する」「参加をやめる」「募集する」の共通処理
+// 画面はすぐに変え、保存は裏で進める（待たせない）。うまくいかなければ元に戻す
 function slotAction(btn, k, tm, msg) {
-  const mine = myMarkOf(k), myTm = mine ? mTime(mine) : null;
-  const run = () => busy(btn, async () => {
-    const ref = doc(db, "marks", k + "_" + user.uid);
-    if (tm === myTm && msg == null) { await deleteDoc(ref); await loadAll(); render(); reopen(); toast("参加をやめました"); return; }
-    if (mine) await deleteDoc(ref);
-    const mk = { date: k, time: tm, uid: user.uid, sex: me.sex, at: serverTimestamp() };
+  const mine = myMarkOf(k), myTm = mine ? mTime(mine) : null, uid = user.uid;
+  const ref = doc(db, "marks", k + "_" + uid);
+  const undo = e => { fail(e); loadAll().then(() => render(true)).catch(console.error); };
+  const run = async () => {
+    if (tm === myTm && msg == null) {
+      marks = marks.filter(m => !(m.date === k && m.uid === uid));
+      render(true); reopen(); toast("参加をやめました");
+      deleteDoc(ref).catch(undo);
+      return;
+    }
+    const mk = { date: k, time: tm, uid, sex: me.sex, at: serverTimestamp() };
     if (msg) mk.msg = msg;
-    await setDoc(ref, mk);
+    marks = marks.filter(m => !(m.date === k && m.uid === uid)).concat([{ ...mk, at: Date.now() }]);
     pickTm.msg = "";
-    let id = null; try { id = await tryForm(k, tm); } catch (e) { console.error(e); }
-    await loadAll(); render();
-    if (id) formedSheet(id);
-    else { closeSheet(); toast(msg == null ? `${lbl(k)} ${tm}に参加しました。男女がそろったらお知らせします` : `${lbl(k)} ${tm}で募集しました。男女がそろったらお知らせします`); }
-  });
+    const mayForm = !!slotTable(k, tm) || enough(counts(k, tm));
+    closeSheet(); render(true);
+    toast(mayForm ? "参加しています…" : msg == null ? `${lbl(k)} ${tm}に参加しました。男女がそろったらお知らせします` : `${lbl(k)} ${tm}で募集しました。男女がそろったらお知らせします`);
+    if (mine) deleteDoc(ref).catch(console.error);   // 書き込みは送った順に届く
+    const saved = setDoc(ref, mk);
+    if (!mayForm) { saved.catch(undo); return; }
+    acting++;
+    try {
+      const [, id] = await Promise.all([saved, tryForm(k, tm)]);
+      if (id) { await pullTable(id); render(true); formedSheet(id); }
+      else toast(`${lbl(k)} ${tm}に参加しました。男女がそろったらお知らせします`);
+    } catch (e) { undo(e); } finally { acting--; }
+  };
   if (tm === myTm && msg == null) return ask(`${lbl(k)} ${tm}の参加をやめますか？`, "やめる").then(ok => ok && run());
   if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${myTm}に参加待ちです。${tm}に変えますか？（1日に1つの時間だけ参加できます）`, "変える").then(ok => ok && run());
   run();
+}
+// 成立した会を1つだけ読み込む（全部を読み直さない）
+async function pullTable(id) {
+  const [ts, cs] = await Promise.all([getDoc(doc(db, "tables", id)), getDocs(collection(db, "tables", id, "cards"))]);
+  if (!ts.exists()) return;
+  const t = { id, ...ts.data(), cards: {} }; cs.docs.forEach(d => t.cards[d.id] = d.data());
+  tables = tables.filter(x => x.id !== id).concat([t]);
+}
+// 自分の参加待ちの時間に男女がそろっていたら、会を作る（同時に押したときの取りこぼしを防ぐ）
+const formTry = {};
+function autoForm() {
+  if (!user || !me) return;
+  for (const m of marks.filter(x => x.uid === user.uid && daysUntil(x.date) >= 0 && !myTable(x.date))) {
+    const tm = mTime(m), key = sid(m.date, tm);
+    if (!(slotTable(m.date, tm) || enough(counts(m.date, tm)))) continue;
+    if (formTry[key] && Date.now() - formTry[key] < 15000) continue;
+    formTry[key] = Date.now();
+    tryForm(m.date, tm).then(id => id && pullTable(id).then(() => { render(true); if (!sheetCtx) formedSheet(id); })).catch(console.error);
+  }
 }
 function reopen() { if (sheetCtx && sheetCtx.k) daySheet(sheetCtx.k, true); }
 // 一覧やシートのボタン
@@ -770,9 +804,14 @@ function planSheet(id, quiet) {
   if ($("shX")) $("shX").onclick = async () => {
     if (daysUntil(t.date) < CANCEL_DAYS) { toast("キャンセルの期限（" + cancelBy(t) + "）を過ぎています"); return planSheet(id); }
     if (!(await ask(lbl(t.date) + "の会をキャンセルしますか？\nほかの人には「1人都合が悪くなりました」と伝わります。男女どちらかが0人になったら、その会はいったん取り消しになります。", "キャンセルする"))) return;
-    await busy(null, async () => {
-      const ms_ = (await getDocs(query(collection(db, "marks"), where("date", "==", t.date)))).docs.map(x => x.data());
-      await runTransaction(db, async tx => {
+    // 画面はすぐに変え、保存は裏で進める
+    const ms_ = marks.filter(m => m.date === t.date);
+    tables = tables.filter(x => x.id !== t.id);
+    marks = marks.filter(m => !(m.date === t.date && m.uid === user.uid));
+    closeSheet(); render(true); toast("キャンセルしています…");
+    acting++;
+    try {
+      await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + user.uid)), runTransaction(db, async tx => {
         const dref = doc(db, "days", sid(t.date, t.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
         const left = (d.uids || t.uids).filter(u => u !== user.uid);
         const c = cnt(ms_.filter(m => left.includes(m.uid)));
@@ -783,10 +822,10 @@ function planSheet(id, quiet) {
           tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: user.uid, cancelledAt: serverTimestamp() }, { merge: true });
           tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
         }
-      });
-      await deleteDoc(doc(db, "marks", t.date + "_" + user.uid));
-      await loadAll(); closeSheet(); render(); toast("キャンセルしました");
-    });
+      })]);
+      toast("キャンセルしました");
+    } catch (e) { fail(e); await loadAll().catch(console.error); render(true); }
+    finally { acting--; }
   };
   $("sheet").onclick = e => {
     const r = e.target.closest("[data-rep]"); if (r && !r.disabled) return reportSheet(t, r.dataset.rep);
