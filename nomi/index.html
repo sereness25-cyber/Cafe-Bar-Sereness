@@ -208,6 +208,9 @@
   .shopcard img { width:52px; height:52px; border-radius:12px; object-fit:cover; flex:none; }
   .shopcard span { flex:1; min-width:0; } .shopcard b { display:block; font-size:.95em; } .shopcard small { color:var(--sub); font-size:.76em; }
   .shopcard i { font-style:normal; color:var(--sub); font-size:1.3em; }
+  .smsg { font-size:.8em; margin-top:4px; line-height:1.5; overflow-wrap:anywhere; }
+  .slot .sl { min-width:0; flex:1; }
+  .ml { margin-top:14px; } .mnote { font-size:.72em; color:var(--sub); margin:4px 0 0; }
   .tms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
   .tms button { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:9px 0; font-size:.92em; font-weight:700; color:var(--ink); }
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
@@ -257,7 +260,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-7（人数の点）";
+const APP_VER = "12/13-8（募集のひとこと）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -356,6 +359,8 @@ async function applyLive() {
       .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
   } catch (e) { console.error(e); }
   if (editing) return;
+  // ひとことを入力している間は描き直さない（入力中の文字が消えないように）
+  if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && $("sheet").contains(document.activeElement)) { clearTimeout(liveT); liveT = setTimeout(applyLive, 800); return; }
   const y = window.scrollY; render(true); window.scrollTo(0, y);
   if (sheetCtx && sheetCtx.k) daySheet(sheetCtx.k, true);
   else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
@@ -383,6 +388,11 @@ const isDone = t => t.st === "done" || daysUntil(t.date) < 0;
 // 募集は「日付＋時間」ごと。1人が「のめる」を押せるのは1日に1つの時間だけ
 const sid = (k, tm) => k + "_" + String(tm).replace(":", "");
 const mTime = m => m.time || cfg.time;
+// 募集のひとこと：その時間にいちばん早く「のめる」を押した人（募集した人）のひとこと
+const slotMsg = (k, tm) => { const m = marks.filter(x => x.date === k && mTime(x) === tm && x.msg).sort((a, b) => ms(a.at) - ms(b.at))[0]; return m ? m.msg : ""; };
+// 連絡先や外へ誘うような書き込みは受け付けない（メッセージのやりとりはしない決まり）
+const badMsg = t => /https?:|www\.|@|＠|line|ライン|ﾗｲﾝ|insta|インスタ|twitter|ツイッター|カカオ|kakao|電話|でんわ|tel|[0-9０-９]{4,}/i.test(t);
+const MSG_MAX = 30;
 const myMarkOf = k => marks.find(m => m.date === k && m.uid === user.uid) || null;
 const slotDoc = (k, tm) => days[sid(k, tm)] || null;
 const slotTable = (k, tm) => { const d = slotDoc(k, tm); return (d && d.open && d.table) || null; };
@@ -537,31 +547,42 @@ function daySheet(k, quiet) {
   const row = tm => {
     const c = counts(k, tm), open = !!slotTable(k, tm), on = tm === myTm;
     const st = open ? `<span class="st ok">成立 ${c.m + c.f}人</span>` : `<span class="st wait">あと${shortText(c)}</span>`;
-    return `<div class="slot ${on ? "on" : ""}"><div class="sl"><div class="stm">${tm}<small>〜</small></div><div>${pips(c)} <span class="sc">${mfText(c)}</span></div></div>
+    const msg = slotMsg(k, tm);
+    return `<div class="slot ${on ? "on" : ""}"><div class="sl"><div class="stm">${tm}<small>〜</small></div><div>${pips(c)} <span class="sc">${mfText(c)}</span></div>${msg ? `<div class="smsg">💬 ${esc(msg)}</div>` : ""}</div>
       <div class="sr">${st}<button class="btn sm ${on ? "ghost" : "lamp"}" data-tm="${tm}" ${past ? "disabled" : ""}>${on ? "取り消す" : open ? "加わる" : mine ? "こちらに変える" : "乗る"}</button></div></div>`;
   };
   const free = TIMES().filter(tm => !slots.includes(tm));
   // 選んだ時間は、画面が自動で新しくなっても消えないように覚えておく
-  if (pickTm.k !== k || !free.includes(pickTm.tm)) pickTm = { k, tm: free.includes(cfg.time) ? cfg.time : free[0] };
+  if (pickTm.k !== k || !free.includes(pickTm.tm)) pickTm = { k, tm: free.includes(cfg.time) ? cfg.time : free[0], msg: pickTm.k === k ? pickTm.msg || "" : "" };
   openSheet(`<h3>${lbl(k)}</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>${addrLine()}
     <h4 class="sh">この日の募集</h4>
     ${slots.length ? `<div class="slots">${slots.map(row).join("")}</div>` : `<p class="lead" style="margin:0 0 4px">まだ誰も募集していません。時間を決めて、最初の募集をしてみましょう。</p>`}
     ${past ? "" : `<h4 class="sh">${mine ? "時間を変えて募集する" : "自分で時間を決めて募集する"}</h4>
     ${free.length ? `<div class="tms" id="nTm">${free.map(tm => `<button data-pk="${tm}" class="${tm === pickTm.tm ? "on" : ""}">${tm}</button>`).join("")}</div>
-      <button class="btn lamp wide" id="nGo" style="margin-top:10px">🍶 <span id="nTmL">${pickTm.tm}</span> で募集する</button>` : '<p class="lead">選べる時間はすべて募集中です。上から乗ってください。</p>'}`}
+      <label for="nMsg" class="ml">ひとこと（${MSG_MAX}字まで・なくてもOK）</label><input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
+      <p class="mnote">募集している時間のところに、名前なしで出ます。連絡先やSNSは書けません。</p>
+      <button class="btn lamp wide" id="nGo" style="margin-top:6px">🍶 <span id="nTmL">${pickTm.tm}</span> で募集する</button>` : '<p class="lead">選べる時間はすべて募集中です。上から乗ってください。</p>'}`}
     <p style="font-size:.82em;color:var(--sub);margin-top:14px">同じ時間に男女1人ずつそろったら成立して、「予定」タブに出ます。名前は、成立するまで誰にも見えません。「のめる」を押せるのは1日に1つの時間だけです。</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
-  const go = (btn, tm) => busy(btn, async () => {
+  const go = (btn, tm, msg) => busy(btn, async () => {
     const ref = doc(db, "marks", k + "_" + user.uid);
     if (tm === myTm) { await deleteDoc(ref); await loadAll(); render(); daySheet(k); toast("「のめる」を取り消しました"); return; }
     if (mine) await deleteDoc(ref);
-    await setDoc(ref, { date: k, time: tm, uid: user.uid, sex: me.sex, at: serverTimestamp() });
+    const mk = { date: k, time: tm, uid: user.uid, sex: me.sex, at: serverTimestamp() };
+    if (msg) mk.msg = msg;
+    await setDoc(ref, mk);
+    if (msg) pickTm.msg = "";
     let id = null; try { id = await tryForm(k, tm); } catch (e) { console.error(e); }
     await loadAll(); render();
     if (id) formedSheet(id); else { daySheet(k); toast(tm + "で「のめる」にしました。そろったらお知らせします"); }
   });
-  if ($("nGo")) $("nGo").onclick = () => go($("nGo"), pickTm.tm);
+  if ($("nMsg")) $("nMsg").oninput = e => { pickTm.msg = e.target.value; };
+  if ($("nGo")) $("nGo").onclick = () => {
+    const msg = $("nMsg").value.trim().slice(0, MSG_MAX);
+    if (msg && badMsg(msg)) return toast("連絡先やSNS、電話番号などは書けません");
+    go($("nGo"), pickTm.tm, msg);
+  };
   $("sheet").onclick = e => {
     const p = e.target.closest("[data-pk]");
     if (p) { pickTm = { k, tm: p.dataset.pk }; $("nTm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === p)); $("nTmL").textContent = pickTm.tm; return; }
