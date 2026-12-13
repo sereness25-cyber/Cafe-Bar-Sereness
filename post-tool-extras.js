@@ -501,7 +501,7 @@ const MENU_PAGES = [
   { en: "FOOD & SWEETS", ja: "フード＆スイーツ", modes: ["sweets", "food", "night"], order: ["1日数量限定", "期間限定", "フルーツサンド", "スイーツ", "ホットサンド", "フード", "缶"] },
   { en: "Cafe Plan Drink", ja: "Cafe Planのドリンク", modes: ["cafe"], order: ["ノンアルコール", "アルコール"] },
   { en: "Bar Plan Drink", ja: "飲み放題のドリンク", modes: ["drink", "day"], order: ["飲み放題（ノンアルコール）", "飲み放題（アルコール）", ""] },
-  { en: "A LA CARTE", ja: "単品ドリンク", modes: ["premium"], order: ["コーヒー", "スムージー", "アルコール"] }
+  { en: "A LA CARTE", ja: "単品ドリンク", modes: ["premium"], order: ["コーヒー", "スムージー", "アルコール", "日本酒", "焼酎"] }
 ];
 function boardBase(W, H) {
   const [cv, ctx] = newCanvas(W, H);

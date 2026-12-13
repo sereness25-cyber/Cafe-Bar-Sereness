@@ -129,6 +129,8 @@
             let col1Html = renderSection('飲み放題', drinks.filter(i => i.category === '飲み放題')) + 
                            renderSection('飲み放題（アルコール）', drinks.filter(i => i.category === '飲み放題（アルコール）')) +
                            renderSection('アルコール', drinks.filter(i => i.category === 'アルコール')) +
+                           renderSection('日本酒', drinks.filter(i => i.category === '日本酒')) +
+                           renderSection('焼酎', drinks.filter(i => i.category === '焼酎')) +
                            renderSection('コーヒー', drinks.filter(i => i.category === 'コーヒー'));
                            
             let col2Html = renderSection('飲み放題（ノンアルコール）', drinks.filter(i => i.category === '飲み放題（ノンアルコール）' || i.category === '飲み放題（ソフトドリンク）')) +
