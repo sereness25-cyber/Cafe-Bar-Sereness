@@ -1,4 +1,4 @@
-// 会のメンバー向けの項目と、日別に集計してよい項目を分離する。
+// プロフィールの選択肢と保存項目。
 const NomiProfile = (() => {
   const options = {
     hobbies: ["カラオケ","音楽","映画","アニメ","ゲーム","ボードゲーム","ダーツ","スポーツ観戦","旅行","カフェ巡り","食べ歩き","料理","読書","アウトドア","動物"],
@@ -15,28 +15,5 @@ const NomiProfile = (() => {
         values.includes(p[key]) ? p[key] : ""
     ]));
   }
-  const publicTags = ["カラオケ好き","わいわい派","ゆっくり話したい","ゲームで交流","初参加者あり"];
-  // 公開データには、選択肢の固定文言以外を含めない。
-  function summarize(marks, users, tables) {
-    const groups = new Map(), result = {};
-    for (const {uid,date} of marks) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || users[uid]?.shareMood !== true || users[uid].banned) continue;
-      if (!groups.has(date)) groups.set(date,new Set());
-      groups.get(date).add(uid);
-    }
-    for (const [date,ids] of groups) {
-      if (ids.size < 3) continue;
-      const votes = new Map();
-      for (const uid of ids) {
-        const p = fields(users[uid]), tags = new Set([p.style]);
-        if (p.hobbies.includes("カラオケ")) tags.add("カラオケ好き");
-        if (users[uid].firstVisit === true && !tables.some(t => t.date < date && t.st !== "cancelled" && t.uids.includes(uid) && !t.noshow?.includes(uid))) tags.add("初参加者あり");
-        for (const tag of tags) votes.set(tag,(votes.get(tag) || 0)+1);
-      }
-      const tags = publicTags.filter(tag => votes.get(tag) >= 2);
-      if (tags.length) result[date] = tags;
-    }
-    return result;
-  }
-  return {options,fields,publicTags,summarize};
+  return {options,fields};
 })();
