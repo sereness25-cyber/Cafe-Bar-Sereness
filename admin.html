@@ -191,7 +191,9 @@
     #pickSlots { touch-action:pan-y pinch-zoom; }
     #pickSlots section[hidden] { display:none; }
     #pickSlots input[type=file] { box-sizing:border-box; max-width:100%; }
-    .pick-img { display:block; max-width:100%; max-height:min(24vh,180px); width:auto; height:auto; border-radius:8px; margin:8px auto 0; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+    .pick-preview { --preview-height:clamp(108px,38vw,160px); display:grid; grid-template-rows:var(--preview-height) 26px; justify-items:center; align-items:start; padding-top:8px; touch-action:pinch-zoom; user-select:none; -webkit-user-select:none; }
+    .pick-preview .pick-hint:only-child { align-self:center; }
+    .pick-img { display:block; max-width:100%; max-height:var(--preview-height); width:auto; height:auto; border-radius:8px; margin:0; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .pick-ck { display:flex !important; align-items:center; gap:6px; font-size:13px; margin-top:8px !important; } .pick-ck input { width:auto !important; margin:0 !important; }
     .pick-btn { flex:1; padding:10px; border:none; border-radius:8px; background:#A68B5B; color:#fff; font-weight:bold; cursor:pointer; }
     .pick-btn.sub { background:#fff; color:#A68B5B; border:1px solid #A68B5B; }
@@ -561,7 +563,7 @@
         <button type="button" id="pickChoice${n}" aria-controls="pickPanel${n}" onclick="selectPick(${n})">おすすめ${'①②③'[n]}</button>`).join('');
     pickSlots.innerHTML = pickNames.map((_, n) => `
             <section id="pickPanel${n}" aria-labelledby="pickChoice${n}" hidden>
-                <div id="pickNow${n}"></div>
+                <div class="pick-preview" id="pickNow${n}"></div>
                 <input type="file" id="pickFile${n}" aria-label="おすすめ${n+1}の画像" accept="image/*" style="border:none; padding:0; margin-top:8px;">
                 <label class="pick-ck"><input type="checkbox" id="pickToday${n}" checked> 今日だけ出す（次の朝5時に自動で消える）</label>
                 <div style="display:flex; gap:8px; margin-top:8px;"><button type="button" class="pick-btn" onclick="savePick(${n})">この画像を出す</button><button type="button" class="pick-btn sub" id="pickDel${n}" onclick="deletePick(${n})">この画像を消す</button></div>
