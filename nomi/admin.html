@@ -184,7 +184,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyDfgdBUZke42NkIcWZAGNWfll4VytwWKEM",
@@ -482,6 +482,7 @@ function userSheet(uid) {
   const u = U(uid), mine = tables.filter(t => t.uids.includes(uid)).reverse(), myMarkList = marks.filter(m => m.uid === uid).sort((a, b) => a.date.localeCompare(b.date)), myMarks = myMarkList.map(m => m.date);
   openSheet(`<h3>${nm(uid)} ${u.banned ? '<span class="tag ban">停止中</span>' : ""}</h3>
     <p class="lead" style="margin:0 0 8px">${sexName(u.sex)}・${u.age ? u.age + "歳" : ""}・${esc(u.area || "")}・${GOALS[u.goal] || ""}</p>
+    ${u.photo ? `<div style="display:flex;align-items:center;gap:12px;margin:6px 0"><img src="${esc(u.photo)}" alt="写真" style="width:96px;height:96px;border-radius:12px;object-fit:cover"><button class="btn sm ghost" id="uPh" style="color:var(--red);border-color:var(--red)">写真を消す</button></div>` : ""}
     <div>${(u.drinks || []).map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div>
     ${u.word ? `<p style="margin:4px 0;font-size:.9em">「${esc(u.word)}」</p>` : ""}
     <div class="card" style="margin-top:10px;font-size:.84em">
@@ -496,6 +497,13 @@ function userSheet(uid) {
     <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
+  if ($("uPh")) $("uPh").onclick = () => busy($("uPh"), async () => {
+    if (!(await ask(u.name + "さんの写真を消しますか？\n会のメンバーに見えている写真も消えます。本人はあとで別の写真をのせられます。", "消す", true))) return;
+    await setDoc(doc(db, "users", uid), { photo: "" }, { merge: true });
+    const ts = await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)));
+    await Promise.all(ts.docs.map(d => updateDoc(doc(db, "tables", d.id, "cards", uid), { photo: "" }).catch(() => {})));
+    await reload(); userSheet(uid); toast("写真を消しました");
+  });
   if ($("uDel")) $("uDel").onclick = () => busy($("uDel"), async () => {
     if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「のめる」、「また飲みたい」を消します\n・これからの会から外します（男女どちらかが0人になる会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
     if (!(await ask("本当に削除しますか？\n\nまた来てほしくない人は、削除ではなく「利用を止める」を使ってください。削除した人は、同じアカウントでもう一度登録できます。", "削除する", true))) return;

@@ -11,12 +11,18 @@ service cloud.firestore {
     function active() { return registered() && get(/databases/$(database)/documents/users/$(me())).data.get('banned', false) != true; }
     // 運営だけが書きかえる項目
     function adminKeys() { return ['banned', 'bannedAt', 'noShow']; }
+    function photoOk(d) {
+      return !('photo' in d) || d.photo == ''
+        || (d.photo is string && d.photo.size() <= 90000 && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
+    }
     function profileOk() {
       let d = request.resource.data;
       return d.age is int && d.age >= 20 && d.age < 100
         && d.sex in ['m', 'f']
         && d.name is string && d.name.size() > 0 && d.name.size() <= 10
         && d.word is string && d.word.size() <= 40
+        // 写真：なし、または小さくした JPEG（アプリが自動で小さくする）
+        && photoOk(d)
         // メールアドレスは、ログインしたアカウントのものだけ入れられる
         && (!('email' in d) || d.email == '' || d.email == request.auth.token.get('email', ''));
     }
@@ -30,8 +36,9 @@ service cloud.firestore {
           // 性別は登録後に変えられない（前の値が男女以外のときだけ選び直せる）
           && (!(resource.data.sex in ['m', 'f']) || request.resource.data.sex == resource.data.sex)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminKeys()))
-        // 運営は、利用停止と来なかった回数だけを書きかえられる
-        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys()));
+        // 運営は、利用停止と来なかった回数だけを書きかえられる。写真は消すことだけできる
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys().concat(['photo']))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photo']) || request.resource.data.photo == ''));
       // 本人と運営が消せる（運営は管理ページの「会員を削除」）
       allow delete: if (signedIn() && me() == uid) || isAdmin();
     }
@@ -105,7 +112,11 @@ service cloud.firestore {
         allow read: if signedIn() && (me() in get(/databases/$(database)/documents/tables/$(id)).data.uids || isAdmin());
         allow create, update: if registered() && me() == uid
           && request.resource.data.uid == uid
+          && photoOk(request.resource.data)
           && me() in getAfter(/databases/$(database)/documents/tables/$(id)).data.uids;
+        // 運営は、写真を消すことだけできる
+        allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
+          && request.resource.data.photo == '';
         // 本人は、自分のプロフィールを消せる（会から抜けるとき・退会するとき）
         allow delete: if isAdmin() || (signedIn() && me() == uid);
       }
