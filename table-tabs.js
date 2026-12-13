@@ -118,21 +118,25 @@
         }
         bar.firstChild.onclick = function () { show(index - 1); };
         bar.lastChild.onclick = function () { show(index + 1); };
-        // 指を離すまで画像を固定し、短い動きや斜めのスクロールは無視する。
-        var start;
-        pages.ontouchstart = function (e) { start = e.touches.length === 1 ? e.touches[0] : null; };
-        pages.ontouchcancel = function () { start = null; };
-        pages.ontouchend = function (e) {
-          if (!start) return;
-          var end = e.changedTouches[0];
-          var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
-          start = null;
-          if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            show(index + (dx < 0 ? 1 : -1));
-          }
-        };
         show(index);
       }
+      // 右は常に隣のタブへ。左は次の画像へ。短い動きや縦スクロールは無視する。
+      var start;
+      full.ontouchstart = function (e) { start = e.touches.length === 1 ? e.touches[0] : null; };
+      full.ontouchcancel = function () { start = null; };
+      full.ontouchend = function (e) {
+        if (!start) return;
+        var end = e.changedTouches[0];
+        var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+        if (dx > 0) {
+          var next = pkTab.nextElementSibling;
+          if (next) location.assign(next.href);
+        } else if (bar) {
+          bar.lastChild.click();
+        }
+      };
       fit();
     }
     apply(cachedPick(), true);
