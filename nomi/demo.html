@@ -151,7 +151,7 @@ const daysUntil = k => Math.round((kdate(k) - kdate(todayKey())) / 864e5);
 const ageBand = a => Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : a % 10 < 7 ? "半ば" : "後半");
 
 let S;
-function fresh() { return { me: null, marks: {}, plans: {}, again: {}, cfg: { closed: [1], time: "19:00" } }; }
+function fresh() { return { me: null, marks: {}, plans: {}, again: {}, cfg: { size: 4, closed: [1], time: "19:00" } }; }
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); } S.cfg = Object.assign(fresh().cfg, S.cfg || {}); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -179,7 +179,7 @@ function counts(k) {
   if (S.marks[k] && S.me) c[S.me.sex]++;
   return c;
 }
-const need = () => 1;
+const need = () => S.cfg.size / 2;
 function shortBy(k) { const c = counts(k), n = need(); return { m: Math.max(0, n - c.m), f: Math.max(0, n - c.f) }; }
 function fitScore(p) {
   if (!S.me) return 0;
@@ -188,8 +188,9 @@ function fitScore(p) {
 function tryForm(k) {
   if (!S.marks[k] || S.plans[k]) return false;
   const s = shortBy(k); if (s.m || s.f) return false;
-  const o = othersOn(k).sort((a, b) => fitScore(b) - fitScore(a));
-  S.plans[k] = { members: o.map(p => p.id), st: "ok", time: S.cfg.time, at: Date.now() };
+  const n = need(), o = othersOn(k).sort((a, b) => fitScore(b) - fitScore(a));
+  const same = o.filter(p => p.sex === S.me.sex).slice(0, n - 1), opp = o.filter(p => p.sex !== S.me.sex).slice(0, n);
+  S.plans[k] = { members: [...same, ...opp].map(p => p.id), st: "ok", time: S.cfg.time, at: Date.now() };
   return true;
 }
 
@@ -198,7 +199,7 @@ let draft = null;
 function renderStart() {
   $("tabs").hidden = true;
   $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>のめる日</h1><p>「この日なら飲める」に印をつけるだけ。<br>男女の人数がそろった日に、お店で少人数で飲みます。</p></div>
-    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に印をつける</li><li>男女が各1人以上そろったら「成立」。お店で${S.cfg.time}から</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+    <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲める日に印をつける</li><li>男女${need()}人ずつそろったら「成立」。お店で${S.cfg.time}から</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
     <button class="btn lamp wide" id="go">はじめる</button>
     <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>`;
   $("go").onclick = () => { draft = { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; renderReg(); };
@@ -250,7 +251,7 @@ function renderCal() {
     cells.push(`<button class="${cls}" data-k="${k}" ${isOpen(k) ? "" : "disabled"}><span class="d">${d.getDate()}</span><span class="s">${s}</span></button>`);
   }
   const marked = Object.keys(S.marks).filter(k => S.marks[k] && !S.plans[k] && daysUntil(k) >= 0).length;
-  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。男女が各1人以上そろうと成立します。</p>
+  $("main").innerHTML = `<h2>飲める日</h2><p class="lead">飲める日をタップして印を。男女${need()}人ずつそろうと成立します。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
       <div class="legend"><span><b style="background:#fff6ea;border-color:var(--lamp)"></b>印あり</span><span><b style="background:var(--lamp);border-color:var(--lamp)"></b>成立</span><span>🙋 印をつけている人</span></div>
@@ -260,8 +261,8 @@ function renderCal() {
 }
 function seats(k) {
   const c = counts(k), n = need(), me = S.me.sex;
-  const row = sx => { let h = ""; for (let i = 0; i < Math.max(n, c[sx]); i++) { const filled = i < c[sx]; const isMe = S.marks[k] && sx === me && i === c[sx] - 1; h += `<span class="seat ${filled ? sx : ""} ${isMe ? "me" : ""}"></span>`; } return h; };
-  return `<div class="meter"><div><div>${row("m")}</div><div class="lbl">男性 ${c.m}人</div></div><div><div>${row("f")}</div><div class="lbl">女性 ${c.f}人</div></div></div>`;
+  const row = sx => { let h = ""; for (let i = 0; i < n; i++) { const filled = i < c[sx]; const isMe = S.marks[k] && sx === me && i === c[sx] - 1; h += `<span class="seat ${filled ? sx : ""} ${isMe ? "me" : ""}"></span>`; } return h; };
+  return `<div class="meter"><div><div>${row("m")}</div><div class="lbl">男性 ${Math.min(c.m, n)}/${n}</div></div><div><div>${row("f")}</div><div class="lbl">女性 ${Math.min(c.f, n)}/${n}</div></div></div>`;
 }
 function daySheet(k) {
   const pl = S.plans[k];
@@ -269,7 +270,7 @@ function daySheet(k) {
   const on = !!S.marks[k], b = shortBy(k), past = daysUntil(k) < 0;
   const msg = on ? (b.m + b.f ? `あと${b.m ? "男性" + b.m + "人" : ""}${b.m && b.f ? "・" : ""}${b.f ? "女性" + b.f + "人" : ""}で成立します。そろったらお知らせします。` : "")
     : "印をつけると、この日の人数に入ります。名前はまだ誰にも見えません。";
-  openSheet(`<h3>${lbl(k)} ${S.cfg.time}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・人数上限なし</p>
+  openSheet(`<h3>${lbl(k)} ${S.cfg.time}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${S.cfg.size}人の卓</p>
     ${seats(k)}<p style="font-size:.88em">${msg}</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "印を外す" : "🍶 この日は飲める"}</button></div>`);
   $("shC").onclick = closeSheet;
@@ -282,7 +283,7 @@ function daySheet(k) {
 }
 function formedSheet(k) {
   const pl = S.plans[k];
-  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(k)} 成立しました！</h3><p class="lead" style="margin:0">${pl.time}から、Café &amp; Bar Sereness で${pl.members.length + 1}人です。</p></div>
+  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(k)} 成立しました！</h3><p class="lead" style="margin:0">${pl.time}から、Café &amp; Bar Sereness で${S.cfg.size}人です。</p></div>
     ${memberList(k, false)}
     <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・取り消しは${CANCEL_DAYS}日前まで。お店には人数とニックネームだけ知らせました</div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
@@ -301,7 +302,7 @@ function memberList(k, canAgain) {
 /* ---------- 予定 ---------- */
 function planSheet(k) {
   const pl = S.plans[k], left = daysUntil(k);
-  openSheet(`<h3>${lbl(k)} ${pl.time}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${pl.members.length + 1}人</p>
+  openSheet(`<h3>${lbl(k)} ${pl.time}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${S.cfg.size}人</p>
     ${memberList(k, pl.st === "done")}
     ${pl.st === "done" ? `<div class="note">「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。</div>`
       : `<div class="note">取り消しは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
@@ -341,10 +342,12 @@ function renderMe() {
       <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけ。年齢は「30代前半」のように表示されます。</p></div>
     <h2 style="margin-top:18px">運営用の設定（試作）</h2>
     <div class="card">
+      <div class="setrow" style="border-top:0">1卓の人数<select id="cSize"><option value="4" ${S.cfg.size === 4 ? "selected" : ""}>4人（男女2人ずつ）</option><option value="6" ${S.cfg.size === 6 ? "selected" : ""}>6人（男女3人ずつ）</option></select></div>
       <div class="setrow">はじまる時間<select id="cTime">${["18:00", "18:30", "19:00", "19:30", "20:00"].map(t => `<option ${t === S.cfg.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="setrow" style="display:block">定休日<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${S.cfg.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
     </div>
     <button class="btn ghost wide" id="reset">試作をはじめからにする</button>`;
+  $("cSize").onchange = e => { S.cfg.size = +e.target.value; save(); toast("1卓" + S.cfg.size + "人にしました（成立済みの会はそのまま）"); };
   $("cTime").onchange = e => { S.cfg.time = e.target.value; save(); toast("はじまる時間を変えました"); };
   $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; S.cfg.closed = S.cfg.closed.includes(v) ? S.cfg.closed.filter(x => x !== v) : [...S.cfg.closed, v]; b.classList.toggle("on"); save(); };
   $("reset").onclick = async () => { if (!(await ask("登録と予定をすべて消して、はじめからにしますか？", "消す"))) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); render(); };

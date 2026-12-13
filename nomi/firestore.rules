@@ -68,16 +68,10 @@ service cloud.firestore {
     }
 
     // 成立した会：メンバーと運営だけが読める
-    function markedSex(day, uid) {
-      let key = day + '_' + uid;
-      return get(/databases/$(database)/documents/marks/$(key)).data.sex;
-    }
     match /tables/{id} {
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if active() && me() in request.resource.data.uids
         && request.resource.data.uids.size() >= 2
-        && request.resource.data.uids[0] == me()
-        && markedSex(request.resource.data.date, me()) != markedSex(request.resource.data.date, request.resource.data.uids[1])
         && request.resource.data.st == 'ok';
       allow update: if isAdmin()
         // メンバーが状態を変える（参加者は変えない）
