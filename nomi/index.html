@@ -232,6 +232,20 @@
   .dts button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; } .dts button.on small { color:#fff; } .dts button.on i { background:#fff; }
   .legend b.lg.off { background:transparent; border:1px dashed var(--line); }
   .day .s { font-size:.72em; }
+  .bh { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:4px; }
+  .bh .btn.sm { padding:8px 14px; font-size:.85em; }
+  .fl { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; } .fl::-webkit-scrollbar { display:none; }
+  .fl button { flex:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 12px; font-size:.8em; font-weight:700; }
+  .fl button small { margin-left:5px; color:var(--sub); font-weight:400; }
+  .fl button.on { background:var(--navy); border-color:var(--navy); color:#fff; } .fl button.on small { color:#fff; opacity:.8; }
+  .post { background:var(--card); border-radius:18px; box-shadow:var(--shadow); padding:12px 12px 10px; margin-bottom:12px; }
+  .post .ph { display:flex; justify-content:space-between; align-items:center; font-size:.75em; color:var(--sub); }
+  .post .pw { font-weight:700; padding:2px 9px; border-radius:999px; background:var(--soft); }
+  .post .pw.m { color:#3f68b5; background:#e6eefb; } .post .pw.f { color:#c24d6e; background:#fbe6ec; }
+  .post .pm { font-size:1.02em; font-weight:700; margin:8px 2px 10px; line-height:1.6; overflow-wrap:anywhere; }
+  .post .pm.none { font-weight:400; color:var(--sub); font-size:.85em; }
+  .slot .st { white-space:nowrap; }
+  .post .slot { margin:0; padding:10px; } .post .slot .sd { width:40px; } .post .slot .smsg { display:none; }
   .tms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
   .tms button { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:9px 0; font-size:.92em; font-weight:700; color:var(--ink); }
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
@@ -243,7 +257,8 @@
 <div class="demo" id="trial">知り合い限定のテスト版です。</div>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
-  <button data-t="cal"><span>🍶</span>さがす</button>
+  <button data-t="board"><span>📋</span>掲示板</button>
+  <button data-t="cal"><span>🗓️</span>カレンダー</button>
   <button data-t="plan"><span>📅</span>予定<i class="badge" id="bdg" hidden></i></button>
   <button data-t="me"><span>🙂</span>わたし</button>
 </nav>
@@ -281,7 +296,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-9（見やすく）";
+const APP_VER = "12/13-10（掲示板）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -299,7 +314,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
 let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
-let pickTm = {}, tab = "cal", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
+let pickTm = {}, boardF = "all", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
@@ -413,7 +428,18 @@ const mTime = m => m.time || cfg.time;
 // 募集のひとこと：その時間にいちばん早く「のめる」を押した人（募集した人）のひとこと
 const slotMsg = (k, tm) => { const m = marks.filter(x => x.date === k && mTime(x) === tm && x.msg).sort((a, b) => ms(a.at) - ms(b.at))[0]; return m ? m.msg : ""; };
 // 連絡先や外へ誘うような書き込みは受け付けない（メッセージのやりとりはしない決まり）
-const badMsg = t => /https?:|www\.|@|＠|line|ライン|ﾗｲﾝ|insta|インスタ|twitter|ツイッター|カカオ|kakao|電話|でんわ|tel|[0-9０-９]{4,}/i.test(t);
+// 全角→半角・小文字にそろえ、漢数字も数字にして、すき間や記号をつめてから調べる（「090 1234 5678」「〇九〇」なども止める）
+const msgNorm = t => t.normalize("NFKC").toLowerCase().replace(/[〇零]/g, "0").replace(/[一壱]/g, "1").replace(/[二弐]/g, "2").replace(/[三参]/g, "3").replace(/四/g, "4").replace(/五/g, "5").replace(/六/g, "6").replace(/七/g, "7").replace(/八/g, "8").replace(/九/g, "9");
+const badMsg = t => {
+  const n = msgNorm(t), squeeze = n.replace(/[\s\-‐ー−–—_.,、。・()（）\[\]「」]/g, "");
+  if (/\d{4,}/.test(squeeze)) return "電話番号";                       // 電話番号（つなげて4ケタ以上の数字）
+  if (/[@＠]|あっと|アット|gmail|yahoo|icloud|outlook|hotmail|docomo|ezweb|softbank|\.(com|jp|net|ne)\b|メアド|めあど|アドレス|メール|ﾒｰﾙ|mail/.test(n)) return "メールアドレス";
+  if (/line|ライン|らいん|ﾗｲﾝ|\bid\b|id[:：]|アイディ|ふるふる|友(だち|達)追加|qr/.test(n)) return "LINE ID";
+  if (/https?|www|insta|インスタ|twitter|ツイッター|tiktok|facebook|kakao|カカオ|discord|telegram|sns|電話|でんわ|tel|携帯|けいたい|番号/.test(n)) return "連絡先";
+  // IDのような英数字のならび（6文字以上、または英字と数字のまざった4文字以上）
+  if (/[a-z0-9_.]{6,}/.test(n) || /(?=[a-z0-9_]*[a-z])(?=[a-z0-9_]*[0-9])[a-z0-9_]{4,}/.test(n)) return "IDのような英数字";
+  return "";
+};
 const MSG_MAX = 30;
 const myMarkOf = k => marks.find(m => m.date === k && m.uid === user.uid) || null;
 const slotDoc = (k, tm) => days[sid(k, tm)] || null;
@@ -526,7 +552,7 @@ function renderReg(edit) {
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
+    await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
   });
 }
 
@@ -554,7 +580,7 @@ function slotCard(k, tm, withDate) {
   return `<div class="slot ${inIt || myTm === tm ? "on" : ""}">
     ${withDate ? `<div class="sd"><b>${dt.getMonth() + 1}/${dt.getDate()}</b><small>${WD[dt.getDay()]}</small></div>` : ""}
     <div class="sl"><div class="stm">${tm}<small>〜</small> ${status}</div>
-      <div class="sc">${pips(c)} 男性${c.m}人・女性${c.f}人${!open && !inIt ? `（あと${need}で成立）` : ""}</div>
+      <div class="sc">${pips(c)} 男性${c.m}人・女性${c.f}人</div>
       ${msg ? `<div class="smsg">💬 ${esc(msg)}</div>` : ""}
       ${myTm === tm && !inIt ? `<div class="sx">参加待ちです。そろったらお知らせします</div>` : ""}</div>
     <div class="sr">${act}</div></div>`;
@@ -589,6 +615,37 @@ function slotClick(e) {
   slotAction(j, k, tm);
   return true;
 }
+// 募集掲示板：みんなの募集を、新しい順に並べる
+const slotHead = (k, tm) => marks.filter(x => x.date === k && mTime(x) === tm).sort((a, b) => ms(a.at) - ms(b.at))[0] || null;
+const ago = v => { const m = Math.max(0, Math.round((Date.now() - ms(v)) / 6e4)); return m < 1 ? "たった今" : m < 60 ? m + "分前" : m < 1440 ? Math.floor(m / 60) + "時間前" : Math.floor(m / 1440) + "日前"; };
+function renderBoard() {
+  let list = [];
+  for (const k of openDays()) for (const tm of slotsOf(k)) { const h = slotHead(k, tm); list.push({ k, tm, h, c: counts(k, tm), at: h ? ms(h.at) : 0 }); }
+  const F = {
+    all: ["すべて", () => true],
+    f: ["女性を募集中", x => x.c.f < NEED],
+    m: ["男性を募集中", x => x.c.m < NEED],
+    ok: ["成立・まだ入れる", x => !!slotTable(x.k, x.tm)],
+    wk: ["7日以内", x => daysUntil(x.k) <= 7],
+  };
+  if (!F[boardF]) boardF = "all";
+  const shown = list.filter(F[boardF][1]).sort((a, b) => b.at - a.at);
+  const post = x => {
+    const d = kdate(x.k), who = x.h ? sexName(x.h.sex) : "", msg = x.h && x.h.msg;
+    return `<div class="post">
+      <div class="ph"><span class="pw ${x.h ? x.h.sex : ""}">${who ? who + "の募集" : "募集"}</span><span class="pa">${x.h ? ago(x.h.at) : ""}</span></div>
+      <div class="pm ${msg ? "" : "none"}">${msg ? esc(msg) : "（ひとことなし）"}</div>
+      ${slotCard(x.k, x.tm, true)}</div>`;
+  };
+  $("main").innerHTML = `<div class="bh"><h2 style="margin:0">募集掲示板</h2><button class="btn lamp sm" data-new="">＋ 募集する</button></div>
+    <p class="lead" style="margin:4px 0 10px">気になる募集に「参加する」を押すだけ。男女1人ずつそろうと成立します。名前は成立するまで出ません。</p>
+    <div class="fl">${Object.entries(F).map(([key, [nm, fn]]) => `<button data-f="${key}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
+    ${shown.length ? shown.map(post).join("") : `<div class="card empty" style="padding:22px 14px">${list.length ? "この条件の募集はありません。" : "いまは募集がありません。<br>最初の募集をしてみませんか？"}<br><button class="btn lamp" data-new="" style="margin-top:12px">🍶 飲み会を募集する</button></div>`}`;
+  $("main").onclick = e => {
+    const f = e.target.closest("[data-f]"); if (f) { boardF = f.dataset.f; return renderBoard(); }
+    slotClick(e);
+  };
+}
 // これからの日（休みと過ぎた日をのぞく）
 const openDays = () => upcoming().filter(k => isOpen(k) && daysUntil(k) >= 0);
 function renderCal() {
@@ -605,15 +662,11 @@ function renderCal() {
     const off = !isOpen(k) && !t;
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
-  // 募集中の一覧（日付・時間の順）
-  const list = [];
-  for (const k of openDays()) for (const tm of slotsOf(k)) list.push([k, tm]);
+  const nb = openDays().reduce((n, k) => n + slotsOf(k).length, 0);
   $("main").innerHTML = `${installBanner()}
     <div class="hero2"><p>飲みたい日と時間に<b>男女1人ずつ</b>そろったら、Sereness で飲み会が成立します。</p>
-      <button class="btn lamp wide big2" data-new="">🍶 飲み会を募集する</button></div>
-    <h2 class="h2s">募集中の飲み会 <small>${list.length ? list.length + "件" : ""}</small></h2>
-    ${list.length ? `<div class="slots">${list.map(([k, tm]) => slotCard(k, tm, true)).join("")}</div>`
-      : `<div class="card empty" style="padding:22px 14px">いまは募集がありません。<br>最初の募集をしてみませんか？</div>`}
+      <button class="btn lamp wide big2" data-new="">🍶 飲み会を募集する</button>
+      <button class="btn ghost wide" id="toBoard" style="margin-top:8px">📋 掲示板で募集を見る${nb ? `（${nb}件）` : ""}</button></div>
     <h2 class="h2s">カレンダー</h2>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
@@ -623,6 +676,7 @@ function renderCal() {
   bindInstall();
   $("main").onclick = e => {
     if (slotClick(e)) return;
+    if (e.target.closest("#toBoard")) { tab = "board"; return render(); }
     const b = e.target.closest(".cal [data-k]"); if (b && !b.disabled) daySheet(b.dataset.k);
   };
 }
@@ -657,7 +711,7 @@ function newSheet(k0) {
     ${used.length ? `<p class="hint" style="margin-top:8px">この日は ${used.join("・")} の募集がすでにあります。<button class="lnk" data-see="${k}">そちらに参加する ›</button></p>` : ""}
     <h4 class="sh">③ ひとこと <small>（${MSG_MAX}字まで・なくてもOK）</small></h4>
     <input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
-    <p class="mnote">名前なしで募集の一覧に出ます。連絡先やSNSは書けません。</p>
+    <p class="mnote">名前なしで掲示板に出ます。<b>電話番号・メールアドレス・LINE ID</b>などの連絡先は書けません。</p>
     ${mine ? `<p class="hint" style="color:var(--lamp)">${lbl(k)}は ${mTime(mine)} に参加待ちです。募集すると、そちらはやめになります。</p>` : ""}
     <button class="btn lamp wide" id="nGo" style="margin-top:12px" ${pickTm.tm ? "" : "disabled"}>🍶 ${lbl(k)} ${pickTm.tm || ""} で募集する</button>
     <div class="acts"><button class="btn ghost" id="shC">やめる</button></div>`);
@@ -666,7 +720,8 @@ function newSheet(k0) {
   $("nMsg").oninput = e => { pickTm.msg = e.target.value; };
   $("nGo").onclick = () => {
     const msg = $("nMsg").value.trim().slice(0, MSG_MAX);
-    if (msg && badMsg(msg)) return toast("連絡先やSNS、電話番号などは書けません");
+    const bad = msg && badMsg(msg);
+    if (bad) return toast(`ひとことに${bad}は書けません`);
     slotAction($("nGo"), pickTm.k, pickTm.tm, msg);
   };
   $("sheet").onclick = e => {
@@ -775,7 +830,7 @@ function renderPlan() {
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : mTime(myMarkOf(key)))}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「さがす」で募集に参加するか、自分で募集してみましょう。</div>'}
+  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
     <h2 style="margin-top:18px">参加待ち（まだ成立していない）</h2>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
@@ -850,7 +905,7 @@ function render(keep) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
-  ({ cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
+  ({ board: renderBoard, cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
   if (!keep) window.scrollTo(0, 0);
   if (!unsubs.length) startLive();
 }
