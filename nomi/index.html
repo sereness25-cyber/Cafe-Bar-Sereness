@@ -37,7 +37,7 @@
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
   header .logo { font-weight:700; font-size:1.15em; letter-spacing:.06em; display:flex; align-items:center; gap:8px; }
   header .logo i { font-style:normal; font-size:1.1em; }
-  header small { color:#b9c3d8; font-size:.72em; }
+  header small, header a.shop { color:#b9c3d8; font-size:.72em; text-decoration:none; }
   main { max-width:560px; margin:0 auto; padding:16px 16px 100px; }
   nav.tabs { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; }
   nav.tabs button { flex:1; border:0; background:none; color:var(--sub); font-size:.72em; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 0; position:relative; }
@@ -203,6 +203,10 @@
   .slot .sc { font-size:.75em; color:var(--sub); }
   .slot .sr { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none; }
   .slot .btn.sm { padding:7px 14px; font-size:.82em; }
+  .shopcard { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:18px; box-shadow:var(--shadow); padding:10px 14px 10px 10px; margin:12px 0; text-decoration:none; color:var(--ink); }
+  .shopcard img { width:52px; height:52px; border-radius:12px; object-fit:cover; flex:none; }
+  .shopcard span { flex:1; min-width:0; } .shopcard b { display:block; font-size:.95em; } .shopcard small { color:var(--sub); font-size:.76em; }
+  .shopcard i { font-style:normal; color:var(--sub); font-size:1.3em; }
   .tms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
   .tms button { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:9px 0; font-size:.92em; font-weight:700; color:var(--ink); }
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
@@ -210,7 +214,7 @@
 </style>
 </head>
 <body>
-<header><div class="logo"><i>🍶</i>のめる日</div><small>Café &amp; Bar Sereness</small></header>
+<header><div class="logo"><i>🍶</i>のめる日</div><a class="shop" href="about.html">Café &amp; Bar Sereness ›</a></header>
 <div class="demo" id="trial">知り合い限定のテスト版です。</div>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
@@ -248,7 +252,7 @@ const AREAS = ["秋田市", "男鹿・潟上", "由利本荘・にかほ", "大�
 const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カクテル", "焼酎", "お酒弱め", "ノンアルで参加"];
 const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
 const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
-const APP_VER = "12/13-3（19時から）";
+const APP_VER = "12/13-4（お店の紹介）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -432,7 +436,8 @@ function renderLogin() {
       <div class="acts"><button class="btn ghost" id="eNew">はじめて登録</button><button class="btn" id="eLogin">ログイン</button></div>
       <p style="text-align:center;margin:10px 0 0"><button class="again" id="eReset" style="margin:0">パスワードを忘れたとき</button></p>
     </div>
-    <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>`;
+    <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>
+    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店を見る</b><small>Café &amp; Bar Sereness（秋田市・川反）</small></span><i>›</i></a>`;
   const authErr = e => {
     const c = e && e.code || "";
     toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
@@ -563,7 +568,7 @@ function formedSheet(id) {
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで</div>
+    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
@@ -588,7 +593,7 @@ function planSheet(id, quiet) {
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
-      : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
+      : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
          <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>この会から抜ける</button></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
@@ -670,6 +675,7 @@ function renderMe() {
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
+    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店</b><small>場所・営業時間・料金・当日の流れ</small></span><i>›</i></a>
     <button class="btn ghost wide" id="out">ログアウト</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
