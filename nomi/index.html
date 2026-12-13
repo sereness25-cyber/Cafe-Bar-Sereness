@@ -274,7 +274,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -301,7 +301,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-13（文言）";
+const APP_VER = "12/13-14（退会）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -819,18 +819,8 @@ function planSheet(id, quiet) {
     closeSheet(); render(true); toast("キャンセルしています…");
     acting++;
     try {
-      await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + user.uid)), runTransaction(db, async tx => {
-        const dref = doc(db, "days", sid(t.date, t.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
-        const left = (d.uids || t.uids).filter(u => u !== user.uid);
-        const c = cnt(ms_.filter(m => left.includes(m.uid)));
-        if (enough(c)) {
-          tx.set(doc(db, "tables", t.id), { uids: left, leftBy: user.uid, leftAt: serverTimestamp() }, { merge: true });
-          tx.set(dref, { date: t.date, time: t.time, uids: left, nm: c.m, nf: c.f }, { merge: true });
-        } else {
-          tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: user.uid, cancelledAt: serverTimestamp() }, { merge: true });
-          tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
-        }
-      })]);
+      // 抜けた会には、自分のプロフィールを残さない
+      await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + user.uid)), deleteDoc(doc(db, "tables", t.id, "cards", user.uid)).catch(console.error), leaveTx(t, ms_)]);
       toast("キャンセルしました");
     } catch (e) { fail(e); await loadAll().catch(console.error); render(true); }
     finally { acting--; }
@@ -884,6 +874,52 @@ function renderPlan() {
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
 
+// 成立した会から自分が抜ける。男女どちらかが0人になるなら、会を取り消しにする
+function leaveTx(t, ms_) {
+  return runTransaction(db, async tx => {
+    const dref = doc(db, "days", sid(t.date, t.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
+    const left = (d.uids || t.uids).filter(u => u !== user.uid);
+    const c = cnt(ms_.filter(m => left.includes(m.uid)));
+    if (enough(c)) {
+      tx.set(doc(db, "tables", t.id), { uids: left, leftBy: user.uid, leftAt: serverTimestamp() }, { merge: true });
+      tx.set(dref, { date: t.date, time: t.time, uids: left, nm: c.m, nf: c.f }, { merge: true });
+    } else {
+      tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: user.uid, cancelledAt: serverTimestamp() }, { merge: true });
+      tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
+    }
+  });
+}
+// 退会：プロフィール・募集と参加・「また飲みたい」を消し、これからの会から抜ける。ログインのアカウントも消す
+async function withdraw() {
+  const near = tables.filter(t => t.st !== "cancelled" && !isDone(t) && daysUntil(t.date) < CANCEL_DAYS);
+  if (near.length) return ask(`${near.map(t => lbl(t.date) + " " + t.time).join("、")} の会が近いため、いまは退会できません。会が終わってから退会してください。行けないときは、お店に直接ご連絡ください（070-1147-9049）。`, "閉じる");
+  const fut = tables.filter(t => t.st !== "cancelled" && !isDone(t));
+  if (!(await ask("退会しますか？\n\n・プロフィール、募集と参加、「また飲みたい」を消します\n" + (fut.length ? "・参加が決まっている会（" + fut.length + "件）から抜けます\n" : "") + "・これまでの会のメンバーには「退会した人」と表示されます\n\n元にはもどせません。", "次へ"))) return;
+  if (!(await ask("本当に退会しますか？", "退会する"))) return;
+  stopLive(); acting++;
+  toast("退会の手続きをしています…");
+  try {
+    const uid = user.uid;
+    const mine = (await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)))).docs.map(d => ({ id: d.id, ...d.data() }));
+    // これからの会は、プロフィールを消して抜ける。終わった会では「退会した人」と表示する
+    const leave = mine.filter(t => t.st !== "cancelled" && !isDone(t)), stay = mine.filter(t => !leave.includes(t));
+    const gone = { uid, name: "退会した人", sex: me.sex, ageBand: "", area: "", goal: "", drinks: [], word: "" };
+    await Promise.all([...stay.map(t => setDoc(doc(db, "tables", t.id, "cards", uid), gone)), ...leave.map(t => deleteDoc(doc(db, "tables", t.id, "cards", uid)))].map(p => p.catch(console.error)));
+    for (const t of leave) {
+      const ms_ = (await getDocs(query(collection(db, "marks"), where("date", "==", t.date)))).docs.map(d => d.data());
+      await leaveTx(t, ms_);
+    }
+    const myMarks = (await getDocs(query(collection(db, "marks"), where("uid", "==", uid)))).docs;
+    const myAgain = (await getDocs(query(collection(db, "again"), where("from", "==", uid)))).docs;
+    await Promise.all([...myMarks, ...myAgain].map(d => deleteDoc(d.ref)));
+    await deleteDoc(doc(db, "users", uid));
+    me = null; tables = []; marks = [];
+    try { await deleteUser(auth.currentUser); } catch (e) { console.warn(e); await signOut(auth); }
+    toast("退会しました。ご利用ありがとうございました");
+  } catch (e) { fail(e); await loadAll().catch(console.error); render(); startLive(); }
+  finally { acting--; }
+}
+
 /* ---------- わたし ---------- */
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
@@ -896,7 +932,9 @@ function renderMe() {
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
     <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店</b><small>場所・営業時間・料金・当日の流れ</small></span><i>›</i></a>
     <button class="btn ghost wide" id="out">ログアウト</button>
+    <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
+  $("quit").onclick = withdraw;
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };

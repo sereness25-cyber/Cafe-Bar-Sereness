@@ -106,7 +106,8 @@ service cloud.firestore {
         allow create, update: if registered() && me() == uid
           && request.resource.data.uid == uid
           && me() in getAfter(/databases/$(database)/documents/tables/$(id)).data.uids;
-        allow delete: if isAdmin();
+        // 本人は、自分のプロフィールを消せる（会から抜けるとき・退会するとき）
+        allow delete: if isAdmin() || (signedIn() && me() == uid);
       }
     }
 
