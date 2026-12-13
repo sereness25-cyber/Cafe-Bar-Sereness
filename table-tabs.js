@@ -120,23 +120,6 @@
         bar.lastChild.onclick = function () { show(index + 1); };
         show(index);
       }
-      // 左は常に隣のタブへ。右は前の画像へ。短い動きや縦スクロールは無視する。
-      var start;
-      full.ontouchstart = function (e) { start = e.touches.length === 1 ? e.touches[0] : null; };
-      full.ontouchcancel = function () { start = null; };
-      full.ontouchend = function (e) {
-        if (!start) return;
-        var end = e.changedTouches[0];
-        var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
-        start = null;
-        if (Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
-        if (dx < 0) {
-          var next = pkTab.nextElementSibling;
-          if (next) location.assign(next.href);
-        } else if (bar) {
-          bar.firstChild.click();
-        }
-      };
       fit();
     }
     apply(cachedPick(), true);
@@ -149,7 +132,7 @@
   }
   // 左右にスワイプしても、となりのタブに切りかえられるようにする
   function swipe() {
-    var sx = 0, sy = 0, st = 0, ok = false;
+    var start = null, going = false;
     function blocked(el) {
       for (; el && el !== document.body; el = el.parentElement) {
         if (el.classList && (el.classList.contains("tt-nav") || el.classList.contains("tt-zoom"))) return true;
@@ -162,21 +145,6 @@
     function tabs() {
       return [].slice.call(document.querySelectorAll(".tt-nav a")).filter(function (a) { return a.style.display !== "none"; });
     }
-    // 指に合わせて中身が横に動き、はなすと となりのタブへすべって切りかわる
-    var parts = [], lock = 0, dx = 0, lastX = 0, lastT = 0, vx = 0, going = false;
-    function content() {
-      return [].slice.call(document.body.children).filter(function (el) {
-        if (/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) || el.classList.contains("tt-head") || el.classList.contains("tt-nav") || el.classList.contains("tt-zoom")) return false;
-        var p = getComputedStyle(el).position; return p !== "fixed";
-      });
-    }
-    function setX(x, anim) {
-      parts.forEach(function (el) {
-        el.style.transition = anim ? "transform " + anim + "ms cubic-bezier(.2,.7,.3,1), opacity " + anim + "ms" : "none";
-        el.style.transform = x ? "translate3d(" + x + "px,0,0)" : "";
-        el.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / (innerWidth * 1.2))) : "";
-      });
-    }
     function neighbor(dir) { var list = tabs(), i = list.indexOf(document.querySelector(".tt-nav a.on")); return i < 0 ? null : list[i + dir] || null; }
     // となりのページを先に読みこんでおく（切りかえが速くなる）
     function prefetch() {
@@ -186,54 +154,29 @@
       });
     }
     setTimeout(prefetch, 800);
+    // 全タブで、指を置いた位置と離した位置だけから方向を判定する。
     document.addEventListener("touchstart", function (e) {
-      if (going) return;
-      ok = e.touches.length === 1 && !document.querySelector(".tt-zoom") && !e.target.closest(".tt-pickfull") && !blocked(e.target);
-      if (!ok) return;
-      sx = lastX = e.touches[0].clientX; sy = e.touches[0].clientY; st = lastT = Date.now(); lock = 0; dx = 0; vx = 0;
+      start = null;
+      if (going || e.touches.length !== 1 || document.querySelector(".tt-zoom") || blocked(e.target)) return;
+      start = e.touches[0];
     }, { passive: true });
-    document.addEventListener("touchmove", function (e) {
-      if (!ok || going) return;
-      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
-      if (!lock) {
-        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-        lock = Math.abs(mx) > Math.abs(my) * 1.2 ? 1 : -1;   // 1：横に動かす　-1：たてのスクロール
-        if (lock === 1) parts = content();
+    document.addEventListener("touchcancel", function () { start = null; }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!start || going) return;
+      var end = e.changedTouches[0];
+      var dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+      var next = neighbor(dx < 0 ? 1 : -1);
+      if (next) {
+        going = true;
+        location.assign(next.href);
+      } else if (cur === "pick" && dx > 0) {
+        var prev = document.querySelector(".tt-pager button");
+        if (prev) prev.click();
       }
-      if (lock !== 1) return;
-      var now = Date.now(); if (now > lastT) { vx = (t.clientX - lastX) / (now - lastT); lastX = t.clientX; lastT = now; }
-      dx = mx;
-      if (!neighbor(dx < 0 ? 1 : -1)) dx = mx * 0.25;   // はしのタブでは、少しだけ動いてもどる
-      setX(dx);
     }, { passive: true });
-    function end() {
-      if (!ok) return; ok = false;
-      if (lock !== 1) return;
-      var dir = dx < 0 ? 1 : -1, next = neighbor(dir);
-      var far = Math.abs(dx) > Math.min(90, innerWidth * 0.22), flick = Math.abs(vx) > 0.4 && Math.abs(dx) > 40 && (vx < 0) === (dx < 0);
-      if (!next || !(far || flick)) { setX(0, 220); return; }
-      going = true;
-      try { sessionStorage.setItem("ttIn", dir > 0 ? "r" : "l"); } catch (err) {}
-      [].forEach.call(document.querySelectorAll(".tt-nav a.on"), function (x) { x.classList.remove("on"); }); next.classList.add("on");
-      setX(-dir * innerWidth, 200);
-      setTimeout(function () { location.href = next.href; }, 150);
-    }
-    document.addEventListener("touchend", end, { passive: true });
-    document.addEventListener("touchcancel", function () { if (ok && lock === 1) setX(0, 220); ok = false; }, { passive: true });
-    // 新しいページ：入ってきた向きから、すっとすべりこむ
-    try {
-      var come = sessionStorage.getItem("ttIn"); sessionStorage.removeItem("ttIn");
-      if (come && cur !== "pick") {
-        parts = content(); setX(come === "r" ? innerWidth * 0.35 : -innerWidth * 0.35);
-        requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 260); }); });
-      }
-    } catch (e) {}
-    // 戻るボタンで戻ったとき、すべらせた見た目を元にもどす
-    var origOn = document.querySelector(".tt-nav a.on");
-    addEventListener("pageshow", function () {
-      going = false; parts = content(); setX(0);
-      if (origOn) { [].forEach.call(document.querySelectorAll(".tt-nav a.on"), function (x) { x.classList.remove("on"); }); origOn.classList.add("on"); }
-    });
+    addEventListener("pageshow", function () { start = null; going = false; });
     // はじめての人に、1回だけ教える
     try {
       if (!localStorage.getItem("srSwipeHint")) {
