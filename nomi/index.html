@@ -191,6 +191,52 @@
   .member { padding:12px 0; }
   .ava { box-shadow:0 3px 10px rgba(0,0,0,.12); }
   .st { padding:3px 11px; }
+  /* 今夜と会場 */
+  .tonight { position:relative; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 96% 70%,#906481,transparent 60%),linear-gradient(125deg,#18253f,#3c3b69); color:#fff; border-radius:24px; padding:18px; box-shadow:0 9px 24px #34254e24; }
+  .tonight h1 { font-size:clamp(19px,5.6vw,27px); margin:7px 0; line-height:1.4; }
+  .tonight time { font-size:13px; color:#ffe0aa; font-weight:bold; }
+  .tonight .sky { position:absolute; right:1%; top:0; width:32%; max-width:132px; z-index:-1 }
+  .tonight .tally { display:flex; gap:14px; align-items:center; font-size:13px; }
+  .tally strong { font-size:21px;margin:0 2px }
+  .person { width:14px;height:16px;vertical-align:-2px;margin-right:3px;fill:currentColor }
+  .tally .m {color:#aedbff}.tally .f{color:#ffb9c4}
+  .tonight p { margin:9px 0 12px; font-size:13px; color:#fff3df; line-height:1.65; }
+  .tonight button { background:#ffda9c; border:none; color:#392a33; border-radius:15px; min-height:48px; width:100%;font-weight:bold }
+  .tonight button:active {background:#f3bc7a}
+  .where,.upnext { border:0; display:flex; width:100%; align-items:center; gap:10px; padding:13px 6px; text-align:left; background:transparent; font-size:13px; }
+  .where b,.upnext b { flex:1; }
+  .where svg,.venuePin { width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.8;vertical-align:middle }
+  .upnext { background:var(--card);padding:12px 15px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px; }
+  .upnext small {color:var(--sub);display:block;font-size:12px}
+  .upnext .ava { width:31px;height:31px;margin-left:-7px;border:2px solid var(--card);font-size:13px }
+  .faces {display:flex;padding-left:7px}
+  .venue {font-size:14px;margin:12px 0;background:var(--soft);padding:14px;border-radius:16px}
+  .venue address {font-style:normal;margin:4px 0 10px}
+  .venue a {display:block;text-decoration:none;text-align:center;padding:10px 5px;color:var(--navy2);font-weight:bold;background:var(--card);border-radius:12px}
+  .venue .routes {display:flex;gap:8px}.routes a{flex:1}
+  .venue p {margin:10px 0 0;font-size:13px}
+  .guide {display:flex;align-items:center;gap:12px;line-height:1.65;font-size:14px;margin:18px 0}
+  .guide svg{width:74px;flex:none;border-radius:20px;background:#363456}
+  .guide b{display:block;color:var(--navy2)}
+  .calendar-title{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .calendar-title small{font-size:12px}
+  .cal{gap:4px}.cal .day{min-height:49px;aspect-ratio:auto;padding:4px 0;justify-content:center;border-radius:11px}
+  .cal .day.empty{padding:0}.cal .day .s{margin:1px 0 0;min-height:13px;font-size:10px}
+  .cal .day.live { box-shadow:inset 0 0 0 1.5px #44a187 }
+  .cal .day.mark {color:var(--ink)}
+  .cal .day.ok{background:#a95429}
+  .cal .day.today:after {right:3px;top:3px;width:4px;height:4px}
+  .nums{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:bold;letter-spacing:0}
+  .nums span{display:inline-flex;align-items:center}.nums .person{width:8px;height:10px;margin:0}
+  .nums .m{color:#3262a0}.nums .f{color:#ae3f5d}
+  :root[data-theme=dark] .nums .m{color:#96caff}:root[data-theme=dark] .nums .f{color:#ffadc1}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .nums .m{color:#96caff}:root:not([data-theme=light]) .nums .f{color:#ffadc1}}
+  @media(max-width:370px){main{padding-inline:10px}.tonight{padding:14px}.tonight .sky{width:28%}.cal{gap:2px}.nums{gap:1px}}
+  .cheers { display:flex;justify-content:center;font-size:42px;line-height:1.4 }
+  .cheers i {font-style:normal;transform-origin:50% 90%;animation:clink .85s ease-out both}
+  .cheers i:last-child {scale:-1 1}
+  @keyframes clink {0%{transform:translate(-25px,10px) rotate(-16deg)}42%,54%{transform:rotate(13deg)}100%{transform:rotate(3deg)}}
+  @media(prefers-reduced-motion:reduce){.cheers i,.sheet,.day,nav.tabs button span{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -200,6 +246,7 @@
 <nav class="tabs" id="tabs" hidden>
   <button data-t="cal"><span>📅</span>飲める日</button>
   <button data-t="plan"><span>🍶</span>予定<i class="badge" id="bdg" hidden></i></button>
+  <button data-t="venue"><span>📍</span>会場</button>
   <button data-t="me"><span>🙂</span>わたし</button>
 </nav>
 <div class="sheetBg" id="bg"></div>
@@ -239,7 +286,7 @@ const DEFAULT_CFG = { closed: [1], time: "19:00" };
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const lbl = k => { const d = kdate(k); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; };
-const todayKey = () => dkey(new Date());
+const todayKey = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 const daysUntil = k => Math.round((kdate(k) - kdate(todayKey())) / 864e5);
 const ageBand = a => Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : a % 10 < 7 ? "半ば" : "後半");
 const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -262,11 +309,14 @@ function ask(msg, yes) {
   });
 }
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
-const avaOf = (name, uid) => `<div class="ava" style="background:hsl(${hueOf(uid)},45%,58%)">${esc((name || "?")[0])}</div>`;
+const avaOf = (name, uid) => {
+  const hue = hueOf(uid);
+  return `<div class="ava" aria-hidden="true" style="background:linear-gradient(135deg,hsl(${hue},48%,45%),hsl(${(hue+36)%360},46%,30%))">${esc(Array.from(name || "?")[0])}</div>`;
+};
 async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
 /* ---------- 読み込み ---------- */
-const range = () => { const t = new Date(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
+const range = () => { const t = kdate(todayKey()); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
 async function loadAll() {
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
   const [cs, ms, ds, ts, as, rs] = await Promise.all([
@@ -374,6 +424,7 @@ async function tryForm(k) {
     const dref = doc(db, "days", k), ds = await tx.get(dref);
     const d = ds.exists() ? ds.data() : { date: k, n: 0 };
     const cur = (d.open && d.uids) || [];
+    if (d.open && d.finished) throw new Error("終了した会です");
     if (cur.includes(uid)) return null;
     if (d.open && d.table) {
       const uids = [...cur, uid];
@@ -391,7 +442,7 @@ async function tryForm(k) {
     const no = (d.n || 0) + 1, id = k + "_" + no;
     tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, st: "ok", createdAt: serverTimestamp() });
     tx.set(doc(db, "tables", id, "cards", uid), myCard());
-    tx.set(dref, { date: k, n: no, open: true, table: id, uids, nm: c.m, nf: c.f }, { merge: true });
+    tx.set(dref, { date: k, n: no, open: true, time: cfg.time, finished: false, table: id, uids, nm: c.m, nf: c.f }, { merge: true });
     return id;
   });
 }
@@ -401,6 +452,7 @@ function renderLogin() {
   $("tabs").hidden = true;
   $("main").innerHTML = `<div class="hero"><img class="appicon" src="icons/icon-192.png" alt=""><h1>のめる日</h1><p>飲みたい日に「のめる」を押すだけ。<br>同じ日に男女が各1人以上そろったら、お店で一緒に飲みます。</p></div>
     <ol class="steps"><li>プロフィールを登録（写真はいりません）</li><li>カレンダーで、飲みたい日に「のめる」を押す</li><li>同じ日に男女が各1人以上そろったら「成立」。あとから「のめる」を押した人も加わります</li><li>また飲みたい人がいたら、おたがいに伝わります</li></ol>
+    <details><summary style="cursor:pointer;padding:12px">📍 会場案内・アクセス</summary>${venue()}</details>
     <button class="btn lamp wide" id="gLogin">Google でログイン</button>
     <div class="card" style="margin-top:14px">
       <b style="font-size:.9em">メールアドレスで</b>
@@ -466,11 +518,58 @@ function renderReg(edit) {
 }
 
 /* ---------- カレンダー ---------- */
-function upcoming() { const a = [], t = new Date(); for (let i = 0; i < DAYS; i++) a.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return a; }
-// 男女の人数を点で見せる（各1人以上で成立）
+function upcoming() { const a = [], t = kdate(todayKey()); for (let i = 0; i < DAYS; i++) a.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return a; }
+const cat = `<svg class="sky" viewBox="0 0 140 140" role="img" aria-label="セレにゃん">
+  <path fill="#ffe2a3" d="M100 13a17 17 0 1 0 22 22A21 21 0 0 1 100 13M28 31l2 7 6 2-6 2-2 7-2-7-6-2 6-2M65 11l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5"/>
+  <g fill="#ffeed5"><circle cx="44" cy="20" r="1.5"/><circle cx="125" cy="57" r="2"/><circle cx="17" cy="83" r="2"/></g>
+  <path fill="#fff0dc" d="M31 77Q28 38 36 42L59 57Q70 54 82 57L104 42Q112 40 109 77C136 135 4 135 31 77"/>
+  <path fill="#edae9b" d="M37 65l-1-16 15 11M90 60l14-11-1 16"/>
+  <g fill="none" stroke="#483449" stroke-width="3.4" stroke-linecap="round"><path d="M47 84q5-8 10 0M83 84q5-8 10 0M70 90q-4 8-9 2m9-2q4 8 9 2M32 89l-10-2m11 8-10 2m85-8 10-2m-11 8 10 2"/></g>
+  <path fill="#694651" d="M66 87h8l-4 5z"/><g fill="#ffb8aa"><ellipse cx="45" cy="91" rx="7" ry="3.5"/><ellipse cx="95" cy="91" rx="7" ry="3.5"/></g>
+  <path d="M17 114h106" stroke="#d29b79" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#fff0dc" stroke="#dbac94" stroke-width="1.5"><rect x="39" y="104" width="23" height="17" rx="9"/><rect x="78" y="104" width="23" height="17" rx="9"/></g>
+</svg>`;
+const pin = '<svg class="venuePin" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.8"/></svg>';
+const person = '<svg class="person" aria-hidden="true" viewBox="0 0 16 18"><circle cx="8" cy="5" r="4"/><path d="M1 17v-2a7 5 0 0 1 14 0v2Z"/></svg>';
+const guide = text => `<aside class="guide">${cat}<div><b>セレにゃん</b>${text}</div></aside>`;
+function venue() {
+  return `<section class="venue"><b>${pin} Café &amp; Bar Sereness</b>
+    <address>秋田県秋田市大町5-2-7　SCビル 2階</address>
+    <div class="routes"><a href="../route/" target="_blank" rel="noopener">道順を見る ↗</a>
+    <a href="https://www.google.com/maps/search/?api=1&amp;query=Caf%C3%A9+%26+Bar+Sereness+秋田市大町5-2-7" target="_blank" rel="noopener">地図を開く ↗</a></div>
+    <p>お店に着いたら「のめる日で来ました」とお伝えください。</p></section>`;
+}
+function renderVenue() {
+  $("main").innerHTML = `<h2>会場案内</h2>${guide("川反のSCビルの2階だよ。お店で待ってるね。")}${venue()}
+    <div class="card"><b>当日の流れ</b><ol class="steps"><li>「予定」で集合日時を確認</li><li>お店でニックネームを伝えて合流</li><li>お会計は各自で。解散もお店でお願いします</li></ol>
+    <a class="btn ghost wide" style="display:block;text-align:center;text-decoration:none" href="tel:07011479049">お店に電話する</a></div>`;
+}
+const ended = k => !!(dayTable(k) && days[k].finished);
+const meetingTime = k => myTable(k)?.time || (dayTable(k) && days[k].time) || cfg.time;
+function tonight(k) {
+  const t = myTable(k), c = counts(k), marked = myMark(k), live = dayTable(k);
+  const closed = !isOpen(k), finished = ended(k) || (t && isDone(t));
+  const time = meetingTime(k);
+  const started = live && Date.now() >= Date.parse(k + "T" + time + ":00+09:00");
+  const status = finished ? "今夜の会は終了しました" : closed ? "今夜はお休みです" :
+    t ? "参加予定です。お店で会おうね！" : live ? (started ? "開催中。途中からも参加できます" : "開催決定！ まだ参加できます") :
+    enough(c) ? (marked ? "男女がそろいました。成立を確認できます" : "男女がそろっています。参加希望を受付中") :
+    c.m + c.f ? (marked ? "参加希望を登録済み。":"") + "あと" + shortText(c) + "で成立" : "男女各1人以上で成立。人数の上限なし";
+  const label = t ? "会の詳細を見る" : closed || finished ? "別の日を探す" : marked ? "参加希望を確認" : live ? "今夜、参加する" : "今夜、のめる";
+  return `<section class="tonight">${cat}<time>${lbl(k)}${closed && !t ? "" : "　" + esc(time) + "〜"}</time>
+    <h1>今夜、飲める人</h1>
+    ${closed && !t ? "" : `<div class="tally">${["m","f"].map(s => `<span><span class="${s}">${person}</span>${sexName(s)} <strong>${c[s]}</strong>人</span>`).join("")}</div>`}
+    <p aria-live="polite">${status}</p><button id="tonightBtn">${label}　›</button></section>
+    <button class="where" id="where">${pin}<b>会場案内　川反・SCビル 2階</b>›</button>`;
+}
+function nextPlan() {
+  const t = tables.filter(t => t.st === "ok" && !isDone(t) && !ended(t.date)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if (!t) return "";
+  const faces = t.uids.slice(0,3).map(u => avaOf(cardOf(t,u)?.name, u)).join("");
+  return `<button class="upnext" id="nextPlan" data-id="${esc(t.id)}"><b><small>次の参加予定</small>${lbl(t.date)} ${esc(t.time)}〜</b><span class="faces">${faces}</span>${t.uids.length}人 ›</button>`;
+}
 function pips(c) {
-  const row = (n, cl) => Array.from({ length: NEED }, (_, i) => `<i class="${cl}${n > i ? " on" : ""}"></i>`).join("") + (n > NEED ? `<em>+${n - NEED}</em>` : "");
-  return `<span class="pp">${row(c.m, "m")}<b></b>${row(c.f, "f")}</span>`;
+  return `<span class="nums" aria-label="男性${c.m}人、女性${c.f}人">${["m","f"].map(s => `<span class="${s}">${person}${c[s] > 9 ? "9+" : c[s]}</span>`).join("")}</span>`;
 }
 function renderCal() {
   const ks = upcoming(), first = kdate(ks[0]).getDay(), cells = [];
@@ -478,40 +577,55 @@ function renderCal() {
   for (const k of ks) {
     const d = kdate(k), t = myTable(k);
     let cls = "day", s = "";
-    if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
+    if (ended(k) && !t) { cls += " done"; s = "終了"; }
+    else if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
     else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : "成立"; }
     else if (myMark(k)) { cls += " mark"; s = pips(counts(k)); }
     else { const c = counts(k); s = c.m + c.f ? pips(c) : ""; if (dayTable(k)) cls += " live"; }
     if (k === todayKey()) cls += " today";
-    const off = !isOpen(k) && !t;
+    const off = (!isOpen(k) || ended(k)) && !t;
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
-  const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">飲みたい日をタップして「のめる」を。男女各1人以上で成立。人数の上限はありません。</p>
+  const waiting = upcoming().filter(k => myMark(k) && !myTable(k) && !ended(k)).length;
+  const k = ks[0];
+  $("main").innerHTML = `${tonight(k)}${nextPlan()}
+    <div class="calendar-title" id="calendarTitle" style="scroll-margin-top:80px"><h2>飲める日</h2><small>${lbl(k)} 〜 ${lbl(ks.at(-1))}</small></div>
+    <p class="lead">日付をタップして参加希望を登録。成立後も参加できます。</p>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b class="lg mark"></b>のめるを押した日</span><span><b class="lg ok"></b>成立</span><span><span class="pp"><i class="m on"></i><b></b><i class="f on"></i></span> 男性1人・女性1人（各1人以上で成立）</span></div>
+      <div class="legend"><span><b class="lg mark"></b>のめるを押した日</span><span><b class="lg ok"></b>成立</span><span><b class="lg" style="border-color:#44a187"></b>成立・募集中</span><span>${pips({m:1,f:2})} 男性1人・女性2人</span></div>
     </div>
-    <p class="lead" style="margin-top:10px;text-align:center">${waiting ? `いま <b style="color:var(--lamp)">${waiting}日</b> 待っています・` : ""}画面は自動で新しくなります</p>`;
+    <p class="lead" style="margin-top:10px;text-align:center">${waiting ? `いま <b style="color:var(--lamp)">${waiting}日</b> 待っています・` : ""}人数は自動で更新されます</p>
+    ${guide("お酒を飲まない日も大歓迎。男女各1人以上で成立するよ。")}${installBanner()}`;
+  $("tonightBtn").onclick = () => {
+    if (k !== todayKey()) return updateClock();
+    if (!myTable(k) && (!isOpen(k) || ended(k))) return $("calendarTitle").scrollIntoView();
+    daySheet(k);
+  };
+  $("where").onclick = () => changeTab("venue");
+  if ($("nextPlan")) $("nextPlan").onclick = () => planSheet($("nextPlan").dataset.id);
   bindInstall();
   $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
 }
 function daySheet(k, quiet) {
   if (myTable(k)) return planSheet(myTable(k).id, quiet);
+  if (daysUntil(k) < 0 || !isOpen(k) || ended(k)) { closeSheet(); return; }
   sheetCtx = { k };
   const on = myMark(k), past = daysUntil(k) < 0, c = counts(k), open = !!dayTable(k);
   const msg = open ? `この日は${mfText(c)}で飲むことが決まっています。「のめる」を押すと、すぐに加わります。`
-    : enough(c) ? "人数がそろっています。「成立を確認」で会を作れます。"
+    : enough(c) ? (on ? "人数がそろっています。「成立を確認」で会を作れます。" : "人数がそろっています。「のめる」を押して参加できます。")
     : on ? `あと${shortText(c)}、この日に「のめる」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
     : c.m + c.f ? `この日は${mfText(c)}が「のめる」を押しています。成立まであと${shortText(c)}です。` : "「のめる」を押すと、この日の人数に入ります。男女各1人以上で成立します。";
-  openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
+  openSheet(`<h3>${lbl(k)} ${esc(meetingTime(k))}〜</h3>${venue()}
     <div class="meter">${[["m", "男性", c.m], ["f", "女性", c.f]].map(([cl, nm, n]) => `<div class="mt ${cl}"><div class="seats">${Array.from({ length: Math.max(NEED, n) }, (_, i) => `<span class="seat ${n > i ? cl : ""}"></span>`).join("")}</div><div class="lbl"><b>${nm} ${n}人</b>${n < NEED && !open ? `<br>あと${NEED - n}人` : ""}</div></div>`).join("")}</div>
     <p class="mtag">${open ? "🎉 成立しています" : "男女各1人以上で成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
+    ${!on && daysUntil(k) < CANCEL_DAYS ? '<p class="note">成立後はアプリからキャンセルできません。変更はお店にご連絡ください。</p>' : ""}
     ${on && !open && !past && enough(c) ? '<button class="btn lamp" id="retryForm">成立を確認</button>' : ""}
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button><button class="btn ${on ? "ghost" : "lamp"}" id="shT" ${past ? "disabled" : ""}>${on ? "取り消す" : "🍶 のめる！"}</button></div>`);
   $("shC").onclick = closeSheet;
   async function confirmForm() {
+    if (daysUntil(k) < 0 || !isOpen(k) || ended(k)) { closeSheet(); render(); return; }
     let id;
     try { id = await tryForm(k); }
     catch (e) {
@@ -519,10 +633,11 @@ function daySheet(k, quiet) {
       console.error(e); toast("参加希望は登録済みです。会の成立を確認できませんでした。"); return;
     }
     await loadAll(); render();
-    if (id) formedSheet(id); else daySheet(k);
+    if (id) formedSheet(id); else { daySheet(k); if (!enough(counts(k))) toast("参加希望を登録しました"); }
   }
   if ($("retryForm")) $("retryForm").onclick = () => busy($("retryForm"), confirmForm);
   $("shT").onclick = () => busy($("shT"), async () => {
+    if (!isOpen(k) || ended(k) || daysUntil(k) < 0) { closeSheet(); render(); return; }
     const ref = doc(db, "marks", k + "_" + user.uid);
     if (on) { await deleteDoc(ref); await loadAll(); closeSheet(); render(); toast("「のめる」を取り消しました"); return; }
     await setDoc(ref, { date: k, uid: user.uid, sex: me.sex, at: serverTimestamp() });
@@ -533,8 +648,8 @@ const tSex = t => { const d = days[t.date]; return d && d.table === t.id && (d.n
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = { f: id }; markSeen(id);
-  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
-    ${memberList(t, false)}
+  openSheet(`<div class="fx"><div class="cheers" aria-label="乾杯"><i>🍺</i><i>🍺</i></div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
+    ${venue()}${memberList(t, false)}
     <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで</div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
@@ -544,7 +659,7 @@ function memberList(t, canAgain, canReport) {
   const list = t.uids.map(u => cardOf(t, u) || { uid: u, pending: true });
   return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
     if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div>${rep(c.uid)}</div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
-    return `<div class="member">${self ? `<div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(c.name[0])}</div>` : avaOf(c.name, c.uid)}
+    return `<div class="member">${avaOf(c.name, c.uid)}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
@@ -558,7 +673,7 @@ function planSheet(id, quiet) {
   sheetCtx = { id };
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
   openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
-    ${memberList(t, canAgain, true)}
+    ${venue()}${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
          <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>この会から抜ける</button></div>`}
@@ -622,7 +737,7 @@ function reportSheet(t, to) {
 function renderPlan() {
   const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => a.date.localeCompare(b.date));
   const ok = live.filter(t => !isDone(t)), done = live.filter(isDone).reverse();
-  const wait = upcoming().filter(k => myMark(k) && !myTable(k));
+  const wait = upcoming().filter(k => myMark(k) && !myTable(k) && !ended(k));
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : cfg.time)}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
@@ -635,7 +750,7 @@ function renderPlan() {
 /* ---------- わたし ---------- */
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
-    <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
+    <div class="card"><div class="member">${avaOf(me.name, user.uid)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「のめる」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
@@ -699,11 +814,36 @@ function render(keep) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
-  ({ cal: renderCal, plan: renderPlan, me: renderMe })[tab]();
+  ({ cal: renderCal, plan: renderPlan, venue: renderVenue, me: renderMe })[tab]();
   if (!keep) window.scrollTo(0, 0);
   if (!unsubs.length) startLive();
 }
-$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); };
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) changeTab(b.dataset.t); };
+function changeTab(next) {
+  if (tab === next && !editing) return;
+  const order = ["cal", "plan", "venue", "me"];
+  const dx = order.indexOf(next) > order.indexOf(tab) ? 14 : -14;
+  tab = next; render();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    $("main").animate?.([{ opacity:.55, transform:`translateX(${dx}px)` }, { opacity:1, transform:"none" }], { duration:190, easing:"ease-out" });
+}
+let visibleDay = todayKey();
+function updateClock() {
+  if (!me || me.banned || editing || acting || !unsubs.length || document.hidden) return;
+  if (todayKey() !== visibleDay) {
+    visibleDay = todayKey();
+    startLive();
+    if (sheetCtx?.k && daysUntil(sheetCtx.k) < 0) closeSheet();
+    render(true);
+  } else if (tab === "cal" && $("tonightBtn")) {
+    const k = todayKey(), section = document.querySelector(".tonight");
+    const fresh = document.createElement("div");
+    fresh.innerHTML = tonight(k);
+    section.querySelector("p").textContent = fresh.querySelector("p").textContent;
+  }
+}
+setInterval(updateClock, 30000);
+document.addEventListener("visibilitychange", updateClock);
 
 const seenKey = () => "nomeruhi_seen_" + user.uid;
 function markSeen(id) { try { const a = JSON.parse(localStorage.getItem(seenKey())) || []; if (!a.includes(id)) localStorage.setItem(seenKey(), JSON.stringify([...a, id])); } catch (e) {} }

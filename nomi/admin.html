@@ -240,7 +240,7 @@ const mf = c => `<span class="mf"><span class="m">男${c.m}</span> <span class="
 const enough = c => c.m >= NEED && c.f >= NEED;
 const short = c => [c.m < NEED ? "男性" + (NEED - c.m) : "", c.f < NEED ? "女性" + (NEED - c.f) : ""].filter(Boolean).join("・");
 const isOpenDay = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
-const liveTable = k => tables.find(t => t.date === k && t.st === "ok");
+const liveTable = k => tables.find(t => t.date === k && t.st === "ok") || tables.find(t => t.date === k && t.st === "done");
 const isPast = t => t.date < todayKey();
 const stTag = t => t.st === "cancelled" ? '<span class="tag cx">取り消し</span>' : (t.st === "done" || isPast(t)) ? '<span class="tag done">済み</span>' : '<span class="tag ok">成立</span>';
 const markUids = k => marks.filter(m => m.date === k).map(m => m.uid);
@@ -261,7 +261,7 @@ function renderDays() {
     <h2>これからの4週間</h2><p class="lead">日をタップすると、「のめる」を押した人と会のメンバーが見られます。会員には見えない名前も、ここでは見えます。この画面は自動で新しくなります。</p>
     <div class="list">${ks.map(k => {
       const t = liveTable(k), open = isOpenDay(k), w = waiting(k), c = cnt([...(t ? t.uids : []), ...w]);
-      const right = t ? `<span class="tag ok">成立 ${t.uids.length}人</span>` : c.m + c.f ? `<span class="tag">あと ${short(c)}</span>` : "";
+      const right = t?.st === "done" ? stTag(t) : t ? `<span class="tag ok">成立 ${t.uids.length}人</span>` : c.m + c.f ? `<span class="tag">あと ${short(c)}</span>` : "";
       return `<button class="item ${!open && !t ? "off" : ""}" data-k="${k}"><div class="main"><div class="t">${lbl(k)}${k === todayKey() ? "　今日" : ""}</div>
         <div class="s">${!open ? "休み" + ((cfg.holidays || []).includes(k) ? "（臨時）" : "（定休日）") + "　" : ""}${c.m + c.f ? "のめる・参加 " + mf(c) : "まだなし"}</div></div>${right}</button>`;
     }).join("")}</div>`;
@@ -270,9 +270,9 @@ function renderDays() {
 function daySheet(k) {
   sheetCtx = () => daySheet(k);
   const t = liveTable(k), w = waiting(k), hol = (cfg.holidays || []).includes(k), closed = (cfg.closed || []).includes(kdate(k).getDay());
-  const others = tables.filter(x => x.date === k && x.st !== "ok");
-  openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3>
-    ${t ? `<p class="lead" style="margin:0 0 8px">成立 ${t.uids.length}人　${mf(cnt(t.uids))}</p>
+  const others = tables.filter(x => x.date === k && x.id !== t?.id);
+  openSheet(`<h3>${lbl(k)} ${esc(t?.time || cfg.time)}〜</h3>
+    ${t ? `<p class="lead" style="margin:0 0 8px">${t.st === "done" ? "終了" : "成立"} ${t.uids.length}人　${mf(cnt(t.uids))}</p>
       <div class="list">${t.uids.map(u => personRow(u)).join("")}</div>
       <div class="acts"><button class="btn ghost" data-open="${t.id}">この会の操作</button></div>` : '<p class="lead" style="margin:0 0 8px">まだ成立していません</p>'}
     <h2 style="margin-top:14px">${t ? "会に入っていない「のめる」" : "「のめる」を押している人"}（${w.length}人）</h2>
@@ -320,7 +320,7 @@ function tableSheet(id) {
     ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "が抜けたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この会を取り消す</button>' : ""}
-      ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}
+      ${ok && (isPast(t) || (t.date === todayKey() && Date.now() >= Date.parse(t.date + "T" + t.time + ":00+09:00"))) ? '<button class="btn lamp" id="tDone">会を終了する</button>' : ""}
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
   if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
@@ -328,7 +328,15 @@ function tableSheet(id) {
     await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
   });
   if ($("tDone")) $("tDone").onclick = () => busy($("tDone"), async () => {
-    await setDoc(doc(db, "tables", t.id), { st: "done", doneAt: serverTimestamp() }, { merge: true }); await reload(); tableSheet(id); toast("済みにしました");
+    if (!(await ask(lbl(t.date) + "の会を終了しますか？\n追加参加の受付が閉じ、参加者には終了済みと表示されます。", "終了する"))) return;
+    await runTransaction(db, async tx => {
+      const ref = doc(db, "days", t.date), day = await tx.get(ref);
+      const table = doc(db, "tables", t.id), current = await tx.get(table);
+      if (current.data()?.st !== "ok") throw new Error("会の状態が変わりました");
+      tx.update(table, { st: "done", doneAt: serverTimestamp() });
+      if (day.data()?.table === t.id) tx.update(ref, { finished: true });
+    });
+    await reload(); tableSheet(id); toast("済みにしました");
   });
   $("sheet").onclick = e => {
     const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await reload(); tableSheet(id); }); }
