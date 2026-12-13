@@ -203,6 +203,7 @@
   .slot .sc { font-size:.75em; color:var(--sub); }
   .slot .sr { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none; }
   .slot .btn.sm { padding:7px 14px; font-size:.82em; }
+  .addr { display:inline-block; font-size:.8em; color:var(--sub); text-decoration:none; margin-top:4px; border-bottom:1px dotted var(--sub); }
   .shopcard { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:18px; box-shadow:var(--shadow); padding:10px 14px 10px 10px; margin:12px 0; text-decoration:none; color:var(--ink); }
   .shopcard img { width:52px; height:52px; border-radius:12px; object-fit:cover; flex:none; }
   .shopcard span { flex:1; min-width:0; } .shopcard b { display:block; font-size:.95em; } .shopcard small { color:var(--sub); font-size:.76em; }
@@ -252,7 +253,11 @@ const AREAS = ["秋田市", "男鹿・潟上", "由利本荘・にかほ", "大�
 const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カクテル", "焼酎", "お酒弱め", "ノンアルで参加"];
 const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
 const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
-const APP_VER = "12/13-4（お店の紹介）";
+// お店の住所（公式の表記）。地図はタップで開く
+const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
+const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
+const APP_VER = "12/13-5（お店の住所）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -437,7 +442,7 @@ function renderLogin() {
       <p style="text-align:center;margin:10px 0 0"><button class="again" id="eReset" style="margin:0">パスワードを忘れたとき</button></p>
     </div>
     <div class="note">利用者どうしでメッセージは送り合いません。会うのは、いつもお店の中だけです。</div>
-    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店を見る</b><small>Café &amp; Bar Sereness（秋田市・川反）</small></span><i>›</i></a>`;
+    <a class="shopcard" href="about.html"><img src="../img/cafe.webp" alt=""><span><b>会場のお店を見る</b><small>Café &amp; Bar Sereness（秋田市大町5-2-7 SCビル2F）</small></span><i>›</i></a>`;
   const authErr = e => {
     const c = e && e.code || "";
     toast(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") ? "メールアドレスかパスワードがちがいます"
@@ -537,7 +542,7 @@ function daySheet(k, quiet) {
   const free = TIMES().filter(tm => !slots.includes(tm));
   // 選んだ時間は、画面が自動で新しくなっても消えないように覚えておく
   if (pickTm.k !== k || !free.includes(pickTm.tm)) pickTm = { k, tm: free.includes(cfg.time) ? cfg.time : free[0] };
-  openSheet(`<h3>${lbl(k)}</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
+  openSheet(`<h3>${lbl(k)}</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>${addrLine()}
     <h4 class="sh">この日の募集</h4>
     ${slots.length ? `<div class="slots">${slots.map(row).join("")}</div>` : `<p class="lead" style="margin:0 0 4px">まだ誰も募集していません。時間を決めて、最初の募集をしてみましょう。</p>`}
     ${past ? "" : `<h4 class="sh">${mine ? "時間を変えて募集する" : "自分で時間を決めて募集する"}</h4>
@@ -566,7 +571,7 @@ const tSex = t => { const d = days[sid(t.date, t.time)]; return d && d.table ===
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = { f: id }; markSeen(id);
-  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p></div>
+  openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
     <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・抜けるのは${CANCEL_DAYS}日前まで<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
@@ -590,7 +595,7 @@ function planSheet(id, quiet) {
   const t = tables.find(x => x.id === id); if (!t) { if (quiet) closeSheet(); return; }
   sheetCtx = { id };
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
-  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>
+  openSheet(`<h3>${lbl(t.date)} ${esc(t.time)}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">抜けるのは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。<br><a href="about.html" style="color:var(--lamp);font-weight:700">お店の場所・当日の流れを見る ›</a></div>

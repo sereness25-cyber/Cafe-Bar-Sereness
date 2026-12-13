@@ -43,6 +43,10 @@
   .venue { display:flex; gap:14px; align-items:center; }
   .venue .ic { width:52px; height:52px; flex:none; border-radius:16px; display:grid; place-items:center; font-size:1.6em; background:linear-gradient(160deg,#efac66,#e08f45); box-shadow:0 6px 16px rgba(227,150,75,.3); }
   .venue p { margin:0; font-size:.9em; }
+  .place { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); }
+  .place .pin { font-size:1.6em; flex:none; }
+  .place span:nth-child(2) { flex:1; } .place small { display:block; color:var(--sub); font-size:.75em; } .place b { display:block; font-size:1em; line-height:1.6; } .place em { font-style:normal; font-size:.78em; color:var(--sub); }
+  .place i { font-style:normal; font-size:.8em; color:var(--lamp); font-weight:700; white-space:nowrap; }
   .flow { list-style:none; margin:0; padding:0; counter-reset:f; }
   .flow li { counter-increment:f; position:relative; padding:12px 0 12px 44px; border-top:1px dashed var(--line); font-size:.9em; }
   .flow li:first-child { border-top:0; }
@@ -86,10 +90,11 @@
 <main>
   <div class="hero">
     <img src="../img/cafe.webp" alt="ろうそくの灯りとセレネスのコーヒー">
-    <div class="cap"><small>CAFÉ &amp; BAR</small><h1>Café &amp; Bar Sereness</h1><p>秋田市・川反の、夜のカフェ</p></div>
+    <div class="cap"><small>CAFÉ &amp; BAR</small><h1>Café &amp; Bar Sereness</h1><p>秋田県秋田市大町5-2-7 SCビル2F（川反）</p></div>
   </div>
 
   <div class="card venue"><div class="ic">🍶</div><p>「のめる日」の会は、いつもこのお店で開きます。マスターとスタッフがいるので、はじめての方も、おひとりの方も安心してお越しください。</p></div>
+  <a class="card place" href="https://www.google.com/maps/search/?api=1&amp;query=Caf%C3%A9+%26+Bar+Sereness+%E7%A7%8B%E7%94%B0%E5%B8%82%E5%A4%A7%E7%94%BA5-2-7" target="_blank" rel="noopener"><span class="pin">📍</span><span><small>お店の住所</small><b>〒010-0921<br>秋田県秋田市大町5-2-7<br>SCビル2F</b><em>Café &amp; Bar Sereness（川反）</em></span><i>地図 ›</i></a>
 
   <h2><small>ABOUT</small>夜のカフェで、ほっとひと息。</h2>
   <p class="lead">あたたかいコーヒーと、焼きたてのホットサンドやスイーツ。お酒も飲めて、カラオケやゲームも楽しめる、ひとりでも誰とでも過ごせる夜のカフェです。お酒を飲まない方も、お気軽にどうぞ。</p>
@@ -103,7 +108,7 @@
 
   <h2><small>ON THE DAY</small>のめる日の、当日の流れ</h2>
   <div class="card"><ol class="flow">
-    <li><b>受付で「のめる日です」</b><span>アプリのニックネームを伝えてください。はじめての方は、身分証で年齢を確かめます。</span></li>
+    <li><b>受付で「のめる日です」</b><span>アプリのニックネームを伝えてください。</span></li>
     <li><b>同じ会のメンバーと同じ席へ</b><span>お店の人がご案内します。あとから加わる人もいます。</span></li>
     <li><b>好きなプランで、ゆっくり</b><span>お酒でも、ソフトドリンクでも。料金は下の表をご覧ください。</span></li>
     <li><b>お会計は各自、その日はお店で解散</b><span>送り迎えや2軒目のお誘いはなしで。また飲みたい人は、アプリの「また飲みたい」で。</span></li>
