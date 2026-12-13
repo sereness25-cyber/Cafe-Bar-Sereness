@@ -64,7 +64,8 @@ service cloud.firestore {
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
       allow delete: if (signedIn() && resource.data.uid == me()) || isAdmin();
-      allow update: if false;
+      // 運営は、掲示板のひとことだけを消せる
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msg']);
     }
 
     // 募集（日付＋時間）ごとの「成立した会と参加者」の記録。IDは「日付_時間」
