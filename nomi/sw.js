@@ -1,6 +1,6 @@
 // のめる日：ホーム画面のアプリ用。画面のファイルだけを手元に置き、電波が弱くても開けるようにする。
 // データ（Firebase）は毎回ネットから読む。画面のファイルも、つながるときは必ず新しいものを使う。
-const CACHE = "nomeruhi-v7";
+const CACHE = "nomeruhi-v8";
 const SHELL = ["./", "./index.html", "./admin.html", "./manifest.webmanifest", "./admin.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-180.png", "./icons/admin-192.png", "./icons/admin-512.png", "./icons/admin-apple-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -10,7 +10,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return; // Firebase などはさわらない
-  e.respondWith(fetch(e.request).then(r => {
+  // ブラウザに残った古いファイルを使わず、毎回サーバーに新しいものがないか確かめる
+  e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));

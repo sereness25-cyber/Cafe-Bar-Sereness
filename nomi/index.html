@@ -203,7 +203,10 @@
   .slot .sc { font-size:.75em; color:var(--sub); }
   .slot .sr { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none; }
   .slot .btn.sm { padding:7px 14px; font-size:.82em; }
-  .newslot { display:flex; gap:8px; } .newslot select { flex:0 0 110px; } .newslot .btn { flex:1; }
+  .tms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .tms button { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:9px 0; font-size:.92em; font-weight:700; color:var(--ink); }
+  .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
+  .tms button:active { transform:scale(.95); }
 </style>
 </head>
 <body>
@@ -245,6 +248,7 @@ const AREAS = ["秋田市", "男鹿・潟上", "由利本荘・にかほ", "大�
 const DRINKS = ["日本酒", "ビール", "ワイン", "ハイボール", "カクテル", "焼酎", "お酒弱め", "ノンアルで参加"];
 const GOALS = [["love", "恋人もほしい"], ["friend", "飲み友だちがほしい"]];
 const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
+const APP_VER = "12/13-2（時間を選んで募集）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "17:00", to: "23:00" };
@@ -262,7 +266,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
 let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
-let tab = "cal", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
+let pickTm = {}, tab = "cal", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
@@ -526,12 +530,14 @@ function daySheet(k, quiet) {
       <div class="sr">${st}<button class="btn sm ${on ? "ghost" : "lamp"}" data-tm="${tm}" ${past ? "disabled" : ""}>${on ? "取り消す" : open ? "加わる" : mine ? "こちらに変える" : "乗る"}</button></div></div>`;
   };
   const free = TIMES().filter(tm => !slots.includes(tm));
-  const def = free.includes(cfg.time) ? cfg.time : free[0];
+  // 選んだ時間は、画面が自動で新しくなっても消えないように覚えておく
+  if (pickTm.k !== k || !free.includes(pickTm.tm)) pickTm = { k, tm: free.includes(cfg.time) ? cfg.time : free[0] };
   openSheet(`<h3>${lbl(k)}</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>
     <h4 class="sh">この日の募集</h4>
     ${slots.length ? `<div class="slots">${slots.map(row).join("")}</div>` : `<p class="lead" style="margin:0 0 4px">まだ誰も募集していません。時間を決めて、最初の募集をしてみましょう。</p>`}
     ${past ? "" : `<h4 class="sh">${mine ? "時間を変えて募集する" : "自分で時間を決めて募集する"}</h4>
-    ${free.length ? `<div class="newslot"><select id="nTm">${free.map(tm => `<option ${tm === def ? "selected" : ""}>${tm}</option>`).join("")}</select><button class="btn lamp" id="nGo">🍶 この時間で募集</button></div>` : '<p class="lead">選べる時間はすべて募集中です。上から乗ってください。</p>'}`}
+    ${free.length ? `<div class="tms" id="nTm">${free.map(tm => `<button data-pk="${tm}" class="${tm === pickTm.tm ? "on" : ""}">${tm}</button>`).join("")}</div>
+      <button class="btn lamp wide" id="nGo" style="margin-top:10px">🍶 <span id="nTmL">${pickTm.tm}</span> で募集する</button>` : '<p class="lead">選べる時間はすべて募集中です。上から乗ってください。</p>'}`}
     <p style="font-size:.82em;color:var(--sub);margin-top:14px">同じ時間に男女1人ずつそろったら成立して、「予定」タブに出ます。名前は、成立するまで誰にも見えません。「のめる」を押せるのは1日に1つの時間だけです。</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
@@ -544,8 +550,12 @@ function daySheet(k, quiet) {
     await loadAll(); render();
     if (id) formedSheet(id); else { daySheet(k); toast(tm + "で「のめる」にしました。そろったらお知らせします"); }
   });
-  if ($("nGo")) $("nGo").onclick = () => go($("nGo"), $("nTm").value);
-  $("sheet").onclick = e => { const b = e.target.closest("[data-tm]"); if (b && !b.disabled) go(b, b.dataset.tm); };
+  if ($("nGo")) $("nGo").onclick = () => go($("nGo"), pickTm.tm);
+  $("sheet").onclick = e => {
+    const p = e.target.closest("[data-pk]");
+    if (p) { pickTm = { k, tm: p.dataset.pk }; $("nTm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === p)); $("nTmL").textContent = pickTm.tm; return; }
+    const b = e.target.closest("[data-tm]"); if (b && !b.disabled) go(b, b.dataset.tm);
+  };
 }
 const tSex = t => { const d = days[sid(t.date, t.time)]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
 function formedSheet(id) {
@@ -660,7 +670,8 @@ function renderMe() {
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
-    <button class="btn ghost wide" id="out">ログアウト</button>`;
+    <button class="btn ghost wide" id="out">ログアウト</button>
+    <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
