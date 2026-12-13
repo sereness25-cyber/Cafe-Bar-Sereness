@@ -75,7 +75,8 @@
             <form id="reserveForm">
                 <div class="form-group">
                     <label>ご予約日 <span class="required">必須</span></label>
-                    <input type="date" id="resDate" required>
+                    <input type="date" id="resDate" aria-describedby="availabilityMsg" required>
+                    <p id="availabilityMsg" aria-live="polite" style="margin:6px 0 0;font-size:0.9em;color:#953838;"></p>
                 </div>
                 
                 <div class="form-group">
@@ -113,7 +114,7 @@
                     <textarea id="resNote" rows="4" placeholder="例：〇〇のイベントに参加希望です、等"></textarea>
                 </div>
 
-                <button type="submit" class="submit-btn" id="submitBtn">予約を送信する</button>
+                <button type="submit" class="submit-btn" id="submitBtn" disabled>予約を送信する</button>
             </form>
             <div id="loadingMsg" style="color:var(--accent-color);">送信中...しばらくお待ちください。</div>
         </div>
@@ -129,14 +130,67 @@
     <script>
         const GAS_URL = "https://script.google.com/macros/s/AKfycbzQRAhDa8-BhxaB6IqsQ-hTmkAYLlu_x-5VK44U20hibIarUrgLSGz7wmZDgPgFsQKD6g/exec";
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const passedDate = urlParams.get('date');
-        if(passedDate) {
-            document.getElementById('resDate').value = passedDate;
+        const dateInput = document.getElementById('resDate');
+        const availabilityMsg = document.getElementById('availabilityMsg');
+        const submitBtn = document.getElementById('submitBtn');
+        const passedDate = new URLSearchParams(window.location.search).get('date');
+        if (passedDate) dateInput.value = passedDate;
+
+        let calendar = null;
+        let calendarUnavailable = false;
+        let submitting = false;
+
+        function isClosed(dateStr) {
+            const entries = calendar.filter(entry => entry.date === dateStr);
+            if (entries.some(entry => entry.type === '休業日')) return true;
+            // 水曜日でも、営業として登録された日は予約可能。
+            return new Date(dateStr + 'T12:00:00+09:00').getUTCDay() === 3
+                && !entries.some(entry => entry.type.startsWith('通常営業') || entry.type === '短縮営業');
         }
+
+        function updateAvailability() {
+            const date = dateInput.value;
+            const closed = !!(date && calendar && isClosed(date));
+            dateInput.setCustomValidity(closed ? 'この日は休業日です。別の日をお選びください。' : '');
+            availabilityMsg.textContent = calendarUnavailable
+                ? '営業日を確認できません。再読み込みするか、お電話でお問い合わせください。'
+                : !calendar ? '営業日を確認中です…' : closed ? dateInput.validationMessage : '';
+            submitBtn.disabled = !calendar || closed || submitting;
+            return !!(calendar && date && !closed);
+        }
+
+        async function readCalendar(url, signal) {
+            const response = await fetch(url, { cache: 'no-store', signal });
+            if (!response.ok) throw new Error('Calendar unavailable');
+            const data = await response.json();
+            if (!Array.isArray(data.calendar) || !data.calendar.length) throw new Error('Calendar unavailable');
+            return data.calendar;
+        }
+
+        async function checkCalendar() {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 6000);
+            const fallback = readCalendar('data.json', controller.signal).catch(() => null);
+            try {
+                calendar = await readCalendar(GAS_URL, controller.signal);
+            } catch {
+                calendar = await fallback;
+            } finally {
+                clearTimeout(timeout);
+                calendarUnavailable = !calendar;
+                updateAvailability();
+            }
+        }
+
+        dateInput.addEventListener('input', updateAvailability);
+        dateInput.addEventListener('change', updateAvailability);
+        updateAvailability();
+        checkCalendar();
 
         document.getElementById('reserveForm').addEventListener('submit', function(e) {
             e.preventDefault();
+            if (submitting || !updateAvailability()) return;
+            submitting = true;
             
             const btn = document.getElementById('submitBtn');
             const loading = document.getElementById('loadingMsg');
@@ -171,14 +225,16 @@
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
                     alert("エラーが発生しました。お手数ですが、お電話にてご連絡ください。\n詳細: " + (data.message || "不明なエラー"));
-                    btn.disabled = false;
+                    submitting = false;
+                    updateAvailability();
                     btn.style.display = 'block';
                     loading.style.display = 'none';
                 }
             })
             .catch(err => {
                 alert("通信エラーが発生しました。お手数ですがお電話にてご予約をお願いいたします。");
-                btn.disabled = false;
+                submitting = false;
+                updateAvailability();
                 btn.style.display = 'block';
                 loading.style.display = 'none';
             });

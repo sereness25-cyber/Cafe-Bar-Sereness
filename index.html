@@ -752,7 +752,7 @@
             });
         }
 
-        listHtml += `
+        if (!events.some(ev => ev.type === '休業日')) listHtml += `
             <div style="text-align: center; margin-top: 25px;">
                 <a href="reserve.html?date=${dateStr}" style="display: block; background: #A68B5B; color: white; padding: 12px; border-radius: 4px; text-decoration: none; font-weight: bold; letter-spacing: 0.1em; transition: 0.3s;">この日で予約する</a>
             </div>
