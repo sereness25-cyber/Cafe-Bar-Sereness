@@ -185,7 +185,13 @@
     .pick-state { margin-left:auto; font-size:.75em; font-weight:bold; padding:2px 8px; border-radius:999px; background:#eee; color:#888; }
     .pick-state.on { background:#2f7d6d; color:#fff; }
     .pick-hint { font-size:12px; color:#888; margin:4px 0 0; line-height:1.6; }
-    .pick-img { display:block; max-width:220px; width:100%; border-radius:8px; margin-top:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+    #pickSwitch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:10px 0 6px; }
+    #pickSwitch button { padding:0; min-height:44px; border:1px solid #d6b983; border-radius:10px; background:white; color:#714e20; font-size:clamp(11px,3.2vw,14px); font-weight:bold; cursor:pointer; }
+    #pickSwitch button[aria-pressed="true"] { background:#79542b; color:white; border-color:#79542b; }
+    #pickSlots { touch-action:pan-y pinch-zoom; }
+    #pickSlots section[hidden] { display:none; }
+    #pickSlots input[type=file] { box-sizing:border-box; max-width:100%; }
+    .pick-img { display:block; max-width:100%; max-height:min(24vh,180px); width:auto; height:auto; border-radius:8px; margin:8px auto 0; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .pick-ck { display:flex !important; align-items:center; gap:6px; font-size:13px; margin-top:8px !important; } .pick-ck input { width:auto !important; margin:0 !important; }
     .pick-btn { flex:1; padding:10px; border:none; border-radius:8px; background:#A68B5B; color:#fff; font-weight:bold; cursor:pointer; }
     .pick-btn.sub { background:#fff; color:#A68B5B; border:1px solid #A68B5B; }
@@ -277,7 +283,8 @@
         <div id="menu-section" style="display: none;">
             <details class="pick-card" id="pickBox">
                 <summary><b>📣 今日のおすすめ（店内QR用）</b><span id="pickState" class="pick-state">なし</span></summary>
-                <p class="pick-hint">最大3枚。表示中の画像だけを番号順に掲載します。「POP・印刷」からの登録は1枚目です。</p>
+                <p class="pick-hint">タップか横スワイプで切り替え。「POP・印刷」からの登録は1枚目です。</p>
+                <div id="pickSwitch" role="group" aria-label="編集するおすすめ"></div>
                 <div id="pickSlots"></div>
             </details>
             <input type="hidden" id="oldMenuName">
@@ -548,14 +555,41 @@
     // 1枚目は従来と同じ名前で保存し、追加分は別のメニュー行として管理する。
     const pickNames = ['今日のおすすめ', '今日のおすすめ2', '今日のおすすめ3'];
     const pickRow = n => (allData.menu || []).filter(m => m.timeMode === 'today' && m.name === pickNames[n]).pop();
-    document.getElementById('pickSlots').innerHTML = pickNames.map((_, n) => `
-            <section style="border-top:1px solid #E8D2A8;margin-top:12px;padding-top:12px">
-                <b>${n+1}枚目</b>
+    const pickSwitch = document.getElementById('pickSwitch');
+    const pickSlots = document.getElementById('pickSlots');
+    pickSwitch.innerHTML = pickNames.map((_, n) => `
+        <button type="button" id="pickChoice${n}" aria-controls="pickPanel${n}" onclick="selectPick(${n})">おすすめ${'①②③'[n]}</button>`).join('');
+    pickSlots.innerHTML = pickNames.map((_, n) => `
+            <section id="pickPanel${n}" aria-labelledby="pickChoice${n}" hidden>
                 <div id="pickNow${n}"></div>
-                <input type="file" id="pickFile${n}" accept="image/*" style="border:none; padding:0; margin-top:8px;">
+                <input type="file" id="pickFile${n}" aria-label="おすすめ${n+1}の画像" accept="image/*" style="border:none; padding:0; margin-top:8px;">
                 <label class="pick-ck"><input type="checkbox" id="pickToday${n}" checked> 今日だけ出す（次の朝5時に自動で消える）</label>
                 <div style="display:flex; gap:8px; margin-top:8px;"><button type="button" class="pick-btn" onclick="savePick(${n})">この画像を出す</button><button type="button" class="pick-btn sub" id="pickDel${n}" onclick="deletePick(${n})">この画像を消す</button></div>
             </section>`).join('');
+    let selectedPick = 0;
+    function selectPick(n) {
+        if (n < 0 || n >= pickNames.length) return;
+        selectedPick = n;
+        pickNames.forEach((_, i) => {
+            pickSwitch.children[i].setAttribute('aria-pressed', String(i === n));
+            pickSlots.children[i].hidden = i !== n;
+        });
+    }
+    selectPick(0);
+    let pickStart;
+    pickSlots.addEventListener('touchstart', e => {
+        pickStart = e.touches.length === 1 ? e.touches[0] : null;
+    }, { passive: true });
+    pickSlots.addEventListener('touchcancel', () => { pickStart = null; });
+    pickSlots.addEventListener('touchend', e => {
+        if (!pickStart) return;
+        const dx = e.changedTouches[0].clientX - pickStart.clientX;
+        const dy = e.changedTouches[0].clientY - pickStart.clientY;
+        pickStart = null;
+        if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            selectPick(selectedPick + (dx < 0 ? 1 : -1));
+        }
+    }, { passive: true });
     const pickUntil = () => { const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(5, 0, 0, 0); return d.toISOString(); };
     function renderPick() {
         const count = pickNames.filter((_, n) => renderPickSlot(n)).length;
