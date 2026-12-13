@@ -48,11 +48,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 飲める日の印：本人だけがつけ外しできる。中身は日付・ID・性別だけ（名前やプロフィールは入れない）
+    // 「のめる」：本人だけがつけ外しできる。中身は日付・時間・ID・性別だけ（名前やプロフィールは入れない）。1日に1つ
     match /marks/{id} {
       allow read: if registered() || isAdmin();
       allow create: if active()
-        && request.resource.data.keys().hasOnly(['date', 'uid', 'sex', 'at'])
+        && request.resource.data.keys().hasOnly(['date', 'time', 'uid', 'sex', 'at'])
+        && (!('time' in request.resource.data) || request.resource.data.time.matches('^[0-2][0-9]:[0-5][0-9]$'))
         && request.resource.data.sex == get(/databases/$(database)/documents/users/$(me())).data.sex
         && request.resource.data.uid == me()
         && id == request.resource.data.date + '_' + me();
@@ -60,10 +61,10 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // 日ごとの「成立した会と参加者」の記録
-    match /days/{date} {
+    // 募集（日付＋時間）ごとの「成立した会と参加者」の記録。IDは「日付_時間」
+    match /days/{id} {
       allow read: if registered() || isAdmin();
-      allow create, update: if (registered() || isAdmin()) && request.resource.data.date == date;
+      allow create, update: if (registered() || isAdmin()) && request.resource.data.date == id.split('_')[0];
       allow delete: if isAdmin();
     }
 
@@ -80,7 +81,7 @@ service cloud.firestore {
         || (signedIn() && me() in resource.data.uids && !(me() in request.resource.data.uids)
             && resource.data.uids.hasAll(request.resource.data.uids)
             && request.resource.data.uids.size() == resource.data.uids.size() - 1)
-        // 印をつけた人が自分だけ加わる
+        // 「のめる」を押した人が自分だけ加わる
         || (active() && !(me() in resource.data.uids) && me() in request.resource.data.uids
             && resource.data.st == 'ok'
             && request.resource.data.uids.hasAll(resource.data.uids)

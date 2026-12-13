@@ -124,6 +124,25 @@
   .sheet h3 { font-size:1.18em; }
   .askBox { border-radius:22px; padding:22px 20px 18px; box-shadow:var(--shadow2); line-height:1.7; }
   .toast { box-shadow:0 8px 24px rgba(15,20,32,.3); padding:11px 20px; }
+  .acal { padding:12px 10px; }
+  .cg { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+  .cg .wd { text-align:center; font-size:.72em; font-weight:700; color:var(--sub); padding-bottom:2px; } .cg .wd.sun { color:var(--pink); } .cg .wd.sat { color:var(--blue); }
+  .cd { min-width:0; min-height:74px; border:0; border-radius:12px; background:var(--soft); padding:4px 2px; display:flex; flex-direction:column; align-items:stretch; gap:2px; text-align:center; overflow:hidden; color:var(--ink); }
+  .cd.empty { background:transparent; }
+  .cd.off { background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--sub); }
+  .cd.has { background:#fdebd6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd.has { background:#3a2e22; } }
+  :root[data-theme="dark"] .cd.has { background:#3a2e22; }
+  .cd .d { font-weight:700; font-size:.82em; }
+  .cd.today .d { color:var(--pink); }
+  .cd .cl { font-size:.6em; color:var(--sub); }
+  .pl { display:flex; justify-content:center; align-items:center; gap:2px; font-size:.58em; font-weight:700; line-height:1.5; border-radius:6px; background:var(--card); color:var(--sub); white-space:nowrap; letter-spacing:0; }
+  .pl b { background:var(--soft); color:var(--ink); border-radius:4px; padding:0 3px; font-size:.95em; }
+  .pl.ok { background:var(--lamp); color:#fff; } .pl.ok b { background:rgba(255,255,255,.3); color:#fff; }
+  .legend .pl { display:inline-flex; font-size:.8em; padding:0 5px; vertical-align:middle; }
+  .cd .more { font-size:.55em; color:var(--sub); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.75em; color:var(--sub); margin-top:10px; }
+  .slotA { margin:12px 0 4px; } .slotA .sh2 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; } .slotA .sh2 b { font-size:1.15em; }
 </style>
 </head>
 <body>
@@ -158,7 +177,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WD = "日月火水木金土";
 const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
 const DAYS = 28, PAST = 60, NEED = 1;
-const DEFAULT_CFG = { closed: [1], time: "19:00" };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "17:00", to: "23:00" };
+// 設定で選べる時間（14:00〜23:30、30分ごと）
+const ALL_TIMES = Array.from({ length: 20 }, (_, i) => String(14 + Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00"));
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const lbl = k => { const d = kdate(k); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; };
@@ -240,53 +261,65 @@ const mf = c => `<span class="mf"><span class="m">男${c.m}</span> <span class="
 const enough = c => c.m >= NEED && c.f >= NEED;
 const short = c => [c.m < NEED ? "男性" + (NEED - c.m) : "", c.f < NEED ? "女性" + (NEED - c.f) : ""].filter(Boolean).join("・");
 const isOpenDay = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
-const liveTable = k => tables.find(t => t.date === k && t.st === "ok");
+// 募集は「日付＋時間」ごと
+const sid = (k, tm) => k + "_" + String(tm).replace(":", "");
+const mTime = m => m.time || cfg.time;
+const liveTables = k => tables.filter(t => t.date === k && t.st === "ok").sort((a, b) => String(a.time).localeCompare(String(b.time)));
+const slotsOf = k => [...new Set([...marks.filter(m => m.date === k).map(mTime), ...liveTables(k).map(t => t.time || cfg.time)])].sort();
+const slotTable = (k, tm) => liveTables(k).find(t => (t.time || cfg.time) === tm) || null;
+const waitingAt = (k, tm) => { const t = slotTable(k, tm), inT = t ? t.uids : []; return marks.filter(m => m.date === k && mTime(m) === tm && !inT.includes(m.uid)).map(m => m.uid); };
 const isPast = t => t.date < todayKey();
 const stTag = t => t.st === "cancelled" ? '<span class="tag cx">取り消し</span>' : (t.st === "done" || isPast(t)) ? '<span class="tag done">済み</span>' : '<span class="tag ok">成立</span>';
-const markUids = k => marks.filter(m => m.date === k).map(m => m.uid);
-const waiting = k => { const t = liveTable(k), inT = t ? t.uids : []; return markUids(k).filter(u => !inT.includes(u)); };
+const waiting = k => slotsOf(k).flatMap(tm => waitingAt(k, tm));
 
-/* ---------- 日ごと ---------- */
+/* ---------- 日ごと（カレンダー） ---------- */
 function renderDays() {
   const ks = Array.from({ length: DAYS }, (_, i) => plus(i));
   const vals = Object.values(users);
   const live = tables.filter(t => t.st === "ok" && !isPast(t));
   const sm = { m: vals.filter(u => u.sex === "m").length, f: vals.filter(u => u.sex === "f").length };
+  const first = kdate(ks[0]).getDay(), cells = [];
+  for (let i = 0; i < first; i++) cells.push('<div class="cd empty"></div>');
+  for (const k of ks) {
+    const d = kdate(k), open = isOpenDay(k), ts = liveTables(k), ws = slotsOf(k).filter(tm => !slotTable(k, tm));
+    const pills = [...ts.map(t => `<span class="pl ok">${esc(t.time || cfg.time)}<b>${t.uids.length}</b></span>`), ...ws.map(tm => `<span class="pl">${tm}<b>${waitingAt(k, tm).length}</b></span>`)];
+    cells.push(`<button class="cd ${open ? "" : "off"} ${k === todayKey() ? "today" : ""} ${ts.length ? "has" : ""}" data-k="${k}"><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span>
+      ${!open && !pills.length ? '<span class="cl">休み</span>' : pills.slice(0, 3).join("") + (pills.length > 3 ? `<span class="more">+${pills.length - 3}</span>` : "")}</button>`);
+  }
+  const plan = [...live].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   $("main").innerHTML = `<div class="stats">
       <div class="stat"><div class="n">${vals.length}</div><div class="l">会員（男${sm.m}・女${sm.f}）</div></div>
       <div class="stat"><div class="n">${marks.length}</div><div class="l">これからの「のめる」</div></div>
       <div class="stat"><div class="n">${live.length}</div><div class="l">これからの会</div></div>
       <div class="stat"><div class="n">${live.reduce((a, t) => a + t.uids.length, 0)}</div><div class="l">来店予定の人数</div></div></div>
-    ${reports.some(r => r.st === "open") ? `<button class="card" id="goRep" style="display:block;width:100%;text-align:left;border-color:var(--red)"><b style="color:var(--red)">未対応の通報が ${reports.filter(r => r.st === "open").length}件あります</b><div class="lead" style="margin:2px 0 0">タップして確かめる</div></button>` : ""}
-    <h2>これからの4週間</h2><p class="lead">日をタップすると、「のめる」を押した人と会のメンバーが見られます。会員には見えない名前も、ここでは見えます。この画面は自動で新しくなります。</p>
-    <div class="list">${ks.map(k => {
-      const t = liveTable(k), open = isOpenDay(k), w = waiting(k), c = cnt([...(t ? t.uids : []), ...w]);
-      const right = t ? `<span class="tag ok">成立 ${t.uids.length}人</span>` : c.m + c.f ? `<span class="tag">あと ${short(c)}</span>` : "";
-      return `<button class="item ${!open && !t ? "off" : ""}" data-k="${k}"><div class="main"><div class="t">${lbl(k)}${k === todayKey() ? "　今日" : ""}</div>
-        <div class="s">${!open ? "休み" + ((cfg.holidays || []).includes(k) ? "（臨時）" : "（定休日）") + "　" : ""}${c.m + c.f ? "のめる・参加 " + mf(c) : "まだなし"}</div></div>${right}</button>`;
-    }).join("")}</div>`;
-  $("main").onclick = e => { if (e.target.closest("#goRep")) { tab = "reports"; return render(); } const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
+    ${reports.some(r => r.st === "open") ? `<button class="card" id="goRep" style="display:block;width:100%;text-align:left"><b style="color:var(--red)">未対応の通報が ${reports.filter(r => r.st === "open").length}件あります</b><div class="lead" style="margin:2px 0 0">タップして確かめる</div></button>` : ""}
+    <h2>予定カレンダー</h2><p class="lead">日をタップすると、時間ごとの会と、募集している人が見られます。自動で新しくなります。</p>
+    <div class="card acal"><div class="cg">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
+      <div class="legend"><span><span class="pl ok">19:00<b>3</b></span> 成立した会（時間・人数）</span><span><span class="pl">20:00<b>1</b></span> 募集中（時間・人数）</span></div></div>
+    <h2>これからの会</h2>
+    ${plan.length ? `<div class="list">${plan.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(t.time || "")}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}</div></div><span class="tag ok">成立</span></button>`).join("")}</div>` : '<div class="empty">まだありません</div>'}`;
+  $("main").onclick = e => { if (e.target.closest("#goRep")) { tab = "reports"; return render(); } const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t); const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
 }
 function daySheet(k) {
   sheetCtx = () => daySheet(k);
-  const t = liveTable(k), w = waiting(k), hol = (cfg.holidays || []).includes(k), closed = (cfg.closed || []).includes(kdate(k).getDay());
+  const hol = (cfg.holidays || []).includes(k), closed = (cfg.closed || []).includes(kdate(k).getDay());
+  const slots = slotsOf(k), anyone = slots.length > 0;
   const others = tables.filter(x => x.date === k && x.st !== "ok");
-  openSheet(`<h3>${lbl(k)} ${esc(cfg.time)}〜</h3>
-    ${t ? `<p class="lead" style="margin:0 0 8px">成立 ${t.uids.length}人　${mf(cnt(t.uids))}</p>
-      <div class="list">${t.uids.map(u => personRow(u)).join("")}</div>
-      <div class="acts"><button class="btn ghost" data-open="${t.id}">この会の操作</button></div>` : '<p class="lead" style="margin:0 0 8px">まだ成立していません</p>'}
-    <h2 style="margin-top:14px">${t ? "会に入っていない「のめる」" : "「のめる」を押している人"}（${w.length}人）</h2>
-    ${w.length ? `<div class="list">${w.map(u => personRow(u)).join("")}</div>` : '<p class="lead">いません</p>'}
-    ${!t && w.length ? `<p class="lead" style="margin-top:8px">成立まで あと ${short(cnt(w)) || "0"}</p>` : ""}
-    ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの会：${others.map(x => x.id).join("、")}</p>` : ""}
+  openSheet(`<h3>${lbl(k)}${!isOpenDay(k) ? ' <span class="tag">休み</span>' : ""}</h3>
+    ${slots.length ? slots.map(tm => { const t = slotTable(k, tm), w = waitingAt(k, tm);
+      return `<div class="slotA"><div class="sh2"><b>${tm}〜</b>${t ? `<span class="tag ok">成立 ${t.uids.length}人</span> ${mf(cnt(t.uids))}` : `<span class="tag">募集中</span> ${mf(cnt(w))}　あと ${short(cnt(w)) || "0"}`}</div>
+        ${t ? `<div class="list">${t.uids.map(u => personRow(u)).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-open="${t.id}">この会の操作</button></div>` : ""}
+        ${w.length ? `${t ? '<p class="lead" style="margin:8px 0 4px">まだ会に入っていない人</p>' : ""}<div class="list">${w.map(u => personRow(u)).join("")}</div>` : ""}</div>`; }).join("")
+      : '<p class="lead">この日は、まだ誰も募集していません。</p>'}
+    ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの会：${others.map(x => esc((x.time || "") + "（" + (x.st === "cancelled" ? "取り消し" : "済み") + "）")).join("、")}</p>` : ""}
     <div class="acts">${closed ? '<span class="lead">定休日です（設定タブで変えられます）</span>' : `<button class="btn ${hol ? "ghost" : "red"}" id="dHol">${hol ? "臨時の休みを外す" : "この日を臨時の休みにする"}</button>`}<button class="btn ghost" id="dC">閉じる</button></div>`);
   $("dC").onclick = closeSheet;
   if ($("dHol")) $("dHol").onclick = () => busy($("dHol"), async () => {
-    if (!hol && (t || w.length) && !(await ask(lbl(k) + "を臨時の休みにしますか？\nすでに押されている「のめる」や成立した会は消えません。会を取り消すときは「この会の操作」から行ってください。", "休みにする"))) return;
+    if (!hol && anyone && !(await ask(lbl(k) + "を臨時の休みにしますか？\nすでに押されている「のめる」や成立した会は消えません。会を取り消すときは「この会の操作」から行ってください。", "休みにする"))) return;
     const c = { ...cfg, holidays: hol ? (cfg.holidays || []).filter(h => h !== k) : [...(cfg.holidays || []), k] };
     await setDoc(doc(db, "config", "app"), c); cfg = c; render(); closeSheet(); toast(hol ? "臨時の休みを外しました" : "臨時の休みにしました");
   });
-  $("sheet").onclick = e => { const o = e.target.closest("[data-open]"); if (o) tableSheet(o.dataset.open); const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u); };
+  $("sheet").onclick = e => { const o = e.target.closest("[data-open]"); if (o) return tableSheet(o.dataset.open); const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u); };
 }
 function personRow(u, extra = "") {
   const x = U(u);
@@ -344,30 +377,30 @@ function tableSheet(id) {
 // 会から1人外す。男女どちらかが0人になったら会は取り消し（残った人の「のめる」は残る）
 async function removeFromTable(t, u) {
   await runTransaction(db, async tx => {
-    const tref = doc(db, "tables", t.id), dref = doc(db, "days", t.date);
+    const tref = doc(db, "tables", t.id), dref = doc(db, "days", sid(t.date, t.time || cfg.time));
     const ts = await tx.get(tref), ds = await tx.get(dref);
     const cur = ts.exists() ? ts.data() : t, d = ds.exists() ? ds.data() : {};
     const left = (cur.uids || []).filter(x => x !== u), c = cnt(left);
     if (enough(c)) {
       tx.set(tref, { uids: left, leftBy: "admin", leftAt: serverTimestamp() }, { merge: true });
-      if (d.table === t.id) tx.set(dref, { date: t.date, uids: left, nm: c.m, nf: c.f }, { merge: true });
+      if (d.table === t.id) tx.set(dref, { date: t.date, time: t.time, uids: left, nm: c.m, nf: c.f }, { merge: true });
     } else {
       tx.set(tref, { st: "cancelled", cancelledBy: u, cancelNote: "運営が外したため", cancelledAt: serverTimestamp() }, { merge: true });
-      if (d.table === t.id) tx.set(dref, { date: t.date, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
+      if (d.table === t.id) tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
     }
   });
   await deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {});
 }
 // 会員を削除する。ログインのアカウント（Authentication）は、ここからは消せない
 async function deleteMember(uid) {
-  // 1. これからの会から外す（男女どちらかが0人になれば、その会は取り消し）
-  for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
-  // 2. 「のめる」をすべて消す
-  const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
-  await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
-  // 3. 会に残したプロフィール（cards）を消す
+  // 1. 会に残したプロフィール（cards）を消す（会から外すと探せなくなるので、先に）
   const ts = await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)));
   await Promise.all(ts.docs.map(d => deleteDoc(doc(db, "tables", d.id, "cards", uid)).catch(() => {})));
+  // 2. これからの会から外す（男女どちらかが0人になれば、その会は取り消し）
+  for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
+  // 3. 「のめる」をすべて消す
+  const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
+  await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
   // 4. また飲みたい（本人から・本人へ）を消す
   const [a1, a2] = await Promise.all([getDocs(query(collection(db, "again"), where("from", "==", uid))), getDocs(query(collection(db, "again"), where("to", "==", uid)))]);
   await Promise.all([...a1.docs, ...a2.docs].map(d => deleteDoc(doc(db, "again", d.id))));
@@ -377,9 +410,9 @@ async function deleteMember(uid) {
 // 会を取り消す（お店の都合）。メンバーの「のめる」も取り消して、すぐに組み直されないようにする
 async function cancelTable(t) {
   await runTransaction(db, async tx => {
-    const dref = doc(db, "days", t.date), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
+    const dref = doc(db, "days", sid(t.date, t.time || cfg.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
     tx.set(doc(db, "tables", t.id), { st: "cancelled", cancelledBy: "admin", cancelledAt: serverTimestamp() }, { merge: true });
-    if (d.table === t.id) tx.set(dref, { date: t.date, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
+    if (d.table === t.id) tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
   });
   await Promise.all(t.uids.map(u => deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {})));
 }
@@ -411,7 +444,7 @@ function renderUsers() {
 }
 function userSheet(uid) {
   sheetCtx = () => userSheet(uid);
-  const u = U(uid), mine = tables.filter(t => t.uids.includes(uid)).reverse(), myMarks = marks.filter(m => m.uid === uid).map(m => m.date).sort();
+  const u = U(uid), mine = tables.filter(t => t.uids.includes(uid)).reverse(), myMarkList = marks.filter(m => m.uid === uid).sort((a, b) => a.date.localeCompare(b.date)), myMarks = myMarkList.map(m => m.date);
   openSheet(`<h3>${nm(uid)} ${u.banned ? '<span class="tag ban">停止中</span>' : ""}</h3>
     <p class="lead" style="margin:0 0 8px">${sexName(u.sex)}・${u.age ? u.age + "歳" : ""}・${esc(u.area || "")}・${GOALS[u.goal] || ""}</p>
     <div>${(u.drinks || []).map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div>
@@ -419,7 +452,7 @@ function userSheet(uid) {
     <div class="card" style="margin-top:10px;font-size:.84em">
       <div>メールアドレス：${u.email ? `<a href="mailto:${esc(u.email)}" style="user-select:all;word-break:break-all">${esc(u.email)}</a>` : '<span style="color:var(--sub)">まだ入っていません（本人が次にアプリを開くと入ります）</span>'}</div>
       <div>登録：${ymd(u.createdAt) || "—"}　来なかった回数：<b>${u.noShow || 0}回</b>　通報された件数：<b>${repsTo(uid).length}件</b></div>
-      <div>これからの「のめる」：${myMarks.length ? myMarks.map(lbl).join("、") : "なし"}</div>
+      <div>これからの「のめる」：${myMarkList.length ? myMarkList.map(m => lbl(m.date) + " " + mTime(m)).join("、") : "なし"}</div>
       <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
       </div>
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
@@ -491,19 +524,20 @@ function renderCfg() {
   const c = { ...cfg, closed: [...(cfg.closed || [])], holidays: [...(cfg.holidays || [])] };
   const hols = () => c.holidays.filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="btn sm ghost" data-hol="${h}" style="padding:0 7px">×</button></span>`).join("") || '<span class="lead">なし</span>';
   $("main").innerHTML = `<h2>設定</h2><div class="card">
-      <div class="setrow">はじまる時間<select id="cTime">${["18:00", "18:30", "19:00", "19:30", "20:00"].map(t => `<option ${t === c.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="setrow">会員が選べる時間<span style="white-space:nowrap"><select id="cFrom">${ALL_TIMES.map(t => `<option ${t === (c.from || "17:00") ? "selected" : ""}>${t}</option>`).join("")}</select> 〜 <select id="cTo">${ALL_TIMES.map(t => `<option ${t === (c.to || "23:00") ? "selected" : ""}>${t}</option>`).join("")}</select></span></div>
+      <div class="setrow">最初に出す時間（おすすめ）<select id="cTime">${ALL_TIMES.map(t => `<option ${t === c.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="setrow" style="display:block">定休日（カレンダーで選べなくなる）<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${c.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
       <div class="setrow" style="display:block">臨時の休み・貸切の日<div class="row" style="margin-top:6px"><input type="date" id="cHol" min="${todayKey()}"><button class="btn ghost" id="cHolAdd">追加</button></div>
         <div id="hols" style="margin-top:8px">${hols()}</div></div>
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
-      <div class="note">時間を変えても、すでに成立している会の時間は変わりません。成立のきまり（男女1人ずつ以上）はアプリに組み込んであります。</div></div>
+      <div class="note">会員は、この範囲から30分ごとに時間を選んで募集します。範囲を変えても、すでにある募集や成立した会の時間は変わりません。成立のきまり（同じ時間に男女1人ずつ以上）はアプリに組み込んであります。</div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <div class="acts">${standalone() ? "" : '<button class="btn lamp" id="inst">📲 ホーム画面に追加</button>'}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
   $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); };
   $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); $("hols").innerHTML = hols(); toast("追加しました。「設定を保存」を押してください"); };
   $("hols").onclick = e => { const b = e.target.closest("[data-hol]"); if (!b) return; c.holidays = c.holidays.filter(h => h !== b.dataset.hol); $("hols").innerHTML = hols(); };
-  $("cSave").onclick = () => busy($("cSave"), async () => { c.time = $("cTime").value; c.holidays = c.holidays.filter(h => h >= plus(-1)); await setDoc(doc(db, "config", "app"), c); cfg = c; toast("保存しました"); });
+  $("cSave").onclick = () => busy($("cSave"), async () => { c.time = $("cTime").value; c.from = $("cFrom").value; c.to = $("cTo").value; if (c.from > c.to) return toast("選べる時間の、はじめと終わりが逆です"); c.holidays = c.holidays.filter(h => h >= plus(-1)); await setDoc(doc(db, "config", "app"), c); cfg = c; toast("保存しました"); });
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
 }
 
