@@ -137,6 +137,7 @@
 <div id="ask"></div>
 <div class="toast" id="toast"></div>
 
+<script src="profile.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -213,10 +214,25 @@ async function loadAll() {
   tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date) || (a.no || 0) - (b.no || 0));
 }
 /* ---------- 自動で最新にする ---------- */
-function stopLive() { unsubs.forEach(f => f()); unsubs = []; clearTimeout(liveT); }
+// 会員向けに公開するのは日別の共通タグだけ。管理者が画面を開いている間に更新する。
+let lastMood = "", lastMoodAt = 0, moodTimer;
+async function syncMood() {
+  if (!user || !unsubs.length || !navigator.onLine) return;
+  const summary = NomiProfile.summarize(marks, users, tables);
+  const key = JSON.stringify(summary);
+  if (key === lastMood && Date.now() - lastMoodAt < 3600000) return;
+  lastMood = key; lastMoodAt = Date.now();
+  try {
+    await setDoc(doc(db, "config", "mood"), { days: summary, updatedAt: serverTimestamp() });
+  } catch (e) {
+    lastMood = ""; console.error(e); toast("雰囲気の集計を更新できませんでした");
+  }
+}
+function stopLive() { clearInterval(moodTimer); lastMood = ""; unsubs.forEach(f => f()); unsubs = []; clearTimeout(liveT); }
 function startLive() {
   stopLive();
   const from = todayKey(), to = plus(DAYS - 1), past = plus(-PAST), err = e => console.error(e);
+  moodTimer = setInterval(syncMood, 3600000);
   const later = () => { clearTimeout(liveT); liveT = setTimeout(applyLive, 300); };
   unsubs.push(onSnapshot(doc(db, "config", "app"), x => { cfg = { ...DEFAULT_CFG, ...(x.exists() ? x.data() : {}) }; later(); }, err));
   unsubs.push(onSnapshot(collection(db, "users"), x => { users = {}; x.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() }); later(); }, err));
@@ -227,6 +243,7 @@ function startLive() {
 }
 function applyLive() {
   if (acting || $("ask").style.display === "grid") { clearTimeout(liveT); liveT = setTimeout(applyLive, 500); return; }
+  syncMood();
   // 設定タブの入力中と、検索の入力中は描き直さない
   if (tab !== "cfg" && document.activeElement?.id !== "uq") { const y = window.scrollY; render(); window.scrollTo(0, y); }
   const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) && $("sheet").contains(document.activeElement);
@@ -277,6 +294,7 @@ function daySheet(k) {
       <div class="acts"><button class="btn ghost" data-open="${t.id}">この会の操作</button></div>` : '<p class="lead" style="margin:0 0 8px">まだ成立していません</p>'}
     <h2 style="margin-top:14px">${t ? "会に入っていない「のめる」" : "「のめる」を押している人"}（${w.length}人）</h2>
     ${w.length ? `<div class="list">${w.map(u => personRow(u)).join("")}</div>` : '<p class="lead">いません</p>'}
+    ${(NomiProfile.summarize(marks,users,tables)[k] || []).map(tag => `<span class="tag ok">${esc(tag)}</span>`).join(" ")}
     ${!t && w.length ? `<p class="lead" style="margin-top:8px">成立まで あと ${short(cnt(w)) || "0"}</p>` : ""}
     ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの会：${others.map(x => x.id).join("、")}</p>` : ""}
     <div class="acts">${closed ? '<span class="lead">定休日です（設定タブで変えられます）</span>' : `<button class="btn ${hol ? "ghost" : "red"}" id="dHol">${hol ? "臨時の休みを外す" : "この日を臨時の休みにする"}</button>`}<button class="btn ghost" id="dC">閉じる</button></div>`);
@@ -567,7 +585,7 @@ onAuthStateChanged(auth, async u => {
       $("cp").onclick = async () => { try { await navigator.clipboard.writeText(u.uid); toast("コピーしました。Firebase のドキュメントIDに貼りつけてください"); } catch (e) { toast("コピーできませんでした。IDを長押しして選んでください"); } };
       return;
     }
-    await loadAll(); render(); startLive();
+    await loadAll(); render(); startLive(); syncMood();
   } catch (e) {
     console.error(e); $("tabs").hidden = true;
     const perm = String(e.message).includes("permission");

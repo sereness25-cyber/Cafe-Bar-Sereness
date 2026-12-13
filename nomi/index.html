@@ -304,6 +304,24 @@
     .login-card input {padding:7px 10px}
   }
   @media(max-width:359px){.upnext .faces{display:none}.dates .legend{font-size:10px}.dates .cal{gap:2px}}
+  .profile-extra {margin:18px 0;padding:14px;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}
+  .profile-extra label {font-weight:700;margin-top:16px}
+  .profile-extra .pick button {min-height:38px}
+  #avatars {display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  #avatars button {padding:4px;border-radius:17px;min-width:0;background:var(--soft);border:2px solid transparent;font-size:12px}
+  #avatars button.on {background:#fff0d7;color:#683d1e;border-color:#d58a3d}
+  #avatars .mascot {width:100%;display:block}
+  .ava .mascot {width:100%;height:100%}
+  .profile-tags {margin-top:6px;line-height:1.7;overflow-wrap:anywhere}
+  .profile-tags .same,.mood .chip {color:#145d50;background:#dcf6eb;font-weight:bold}
+  .profile-tags .chip {font-size:12px}
+  .profile-tags .shared {color:var(--green);font-weight:bold;font-size:13px;margin:6px 0}
+  .member-list {display:grid;gap:10px;margin:12px 0}
+  .member-list .member {background:var(--soft);border:0;border-radius:18px;padding:13px;flex-wrap:wrap;gap:10px;overflow-wrap:anywhere}
+  .member-list .again {width:100%;min-height:40px}
+  .member-list .chip:not(.same) {background:var(--card)}
+  .mood {padding:10px 14px;background:var(--soft);border-radius:14px;margin:10px 0}
+  .mood b {font-size:13px;display:block;margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -321,6 +339,7 @@
 <div id="ask"></div>
 <div class="toast" id="toast"></div>
 
+<script src="profile.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -377,7 +396,8 @@ function ask(msg, yes) {
   });
 }
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
-const avaOf = (name, uid) => {
+const avaOf = (name, uid, avatar) => {
+  if (NomiProfile.options.avatar.includes(avatar)) return `<div class="ava">${cat(avatar)}</div>`;
   const hue = hueOf(uid);
   return `<div class="ava" aria-hidden="true" style="background:linear-gradient(135deg,hsl(${hue},48%,45%),hsl(${(hue+36)%360},46%,30%))">${esc(Array.from(name || "?")[0])}</div>`;
 };
@@ -399,6 +419,7 @@ async function loadAll() {
   cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
   marks = ms.docs.map(d => d.data());
   days = {}; ds.docs.forEach(d => days[d.id] = d.data());
+  rememberHistory(ts);
   tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
   await Promise.all(tables.filter(t => t.st !== "cancelled").map(loadCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
@@ -430,9 +451,11 @@ function startLive() {
   unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), s => { days = {}; s.docs.forEach(d => days[d.id] = d.data()); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "tables"), where("uids", "array-contains", uid)), s => {
     const old = {}; tables.forEach(t => old[t.id] = t.cards);
+    rememberHistory(s);
     tables = s.docs.map(d => ({ id: d.id, ...d.data(), cards: cardsCache[d.id] || old[d.id] })).filter(t => t.date >= past);
     watchCards(); later();
   }, err));
+  unsubs.push(onSnapshot(doc(db, "config", "mood"), s => { dailyMood = s.data() || {}; later(); }, err));
   unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; later(); }, err));
   unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err));
 }
@@ -442,8 +465,8 @@ async function applyLive() {
   if (me.banned) { closeSheet(); stopLive(); return render(); }
   // 自分が入った会に、自分のプロフィールがまだなければ書き込む
   try {
-    await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard()))
-      .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
+    await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && (!isDone(t) || !t.cards[user.uid]) && !sameCard(t.cards[user.uid], myCard(t.date)))
+      .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard(t.date))));
   } catch (e) { console.error(e); }
   if (editing) return;
   const y = window.scrollY; render(true); window.scrollTo(0, y);
@@ -457,8 +480,8 @@ async function applyLive() {
 async function loadCards(t, readOnly) {
   const cs = await getDocs(collection(db, "tables", t.id, "cards"));
   t.cards = {}; cs.docs.forEach(d => t.cards[d.id] = d.data());
-  if (!readOnly && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard())) {
-    await setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard()); t.cards[user.uid] = myCard();
+  if (!readOnly && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && (!isDone(t) || !t.cards[user.uid]) && !sameCard(t.cards[user.uid], myCard(t.date))) {
+    await setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard(t.date)); t.cards[user.uid] = myCard(t.date);
   }
 }
 const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
@@ -482,7 +505,23 @@ const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "�
 const mfText = c => `男性${c.m}・女性${c.f}`;
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
-const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
+let historyByDate = [], dailyMood = {};
+function rememberHistory(snapshot) {
+  historyByDate = snapshot.docs.map(d => d.data()).filter(t => t.st !== "cancelled" && !t.noshow?.includes(user.uid));
+}
+function earlier(k) { return historyByDate.filter(t => t.date < k && isDone(t)); }
+function firstEligible(k) { return !historyByDate.some(t => t.date < k); }
+function mood(k, count) {
+  const tags = dailyMood.days?.[k];
+  const time = dailyMood.updatedAt?.toMillis?.();
+  if (count < 3 || !time || Date.now() - time > 864e5 || !Array.isArray(tags)) return "";
+  return `<div class="mood"><b>この日の雰囲気</b>${NomiProfile.publicTags.filter(v => tags.includes(v)).map(v => `<span class="chip">${v}</span>`).join("")}</div>`;
+}
+function sameCard(a,b) {
+  return !!a && Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(b).every(key => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+}
+const myCard = (date) => ({ ...NomiProfile.fields(me), firstVisit: me.firstVisit === true && firstEligible(date), uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "" });
 
 // 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
 async function tryForm(k) {
@@ -497,7 +536,7 @@ async function tryForm(k) {
     if (d.open && d.table) {
       const uids = [...cur, uid];
       tx.set(doc(db, "tables", d.table), { uids }, { merge: true });
-      tx.set(doc(db, "tables", d.table, "cards", uid), myCard());
+      tx.set(doc(db, "tables", d.table, "cards", uid), myCard(k));
       tx.set(dref, { date: k, uids, nm: (d.nm || 0) + (me.sex === "m" ? 1 : 0), nf: (d.nf || 0) + (me.sex === "f" ? 1 : 0) }, { merge: true });
       return d.table;
     }
@@ -509,7 +548,7 @@ async function tryForm(k) {
     const uids = [uid, partner.uid, ...others.filter(m => m.uid !== partner.uid).map(m => m.uid)];
     const no = (d.n || 0) + 1, id = k + "_" + no;
     tx.set(doc(db, "tables", id), { date: k, no, time: cfg.time, uids, st: "ok", createdAt: serverTimestamp() });
-    tx.set(doc(db, "tables", id, "cards", uid), myCard());
+    tx.set(doc(db, "tables", id, "cards", uid), myCard(k));
     tx.set(dref, { date: k, n: no, open: true, time: cfg.time, finished: false, table: id, uids, nm: c.m, nf: c.f }, { merge: true });
     return id;
   });
@@ -554,22 +593,43 @@ function renderReg(edit) {
   editing = true;
   $("tabs").hidden = !edit;
   const d = draft;
+  Object.assign(d, NomiProfile.fields(d));
+  const options = NomiProfile.options;
+  const multi = key => `<div class="pick" id="${key}">${options[key].map(v=>`<button data-v="${v}" class="${d[key].includes(v) ? "on" : ""}">${v}</button>`).join("")}</div>`;
   const sexLocked = edit && me && ["m", "f"].includes(me.sex);
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
+    <label>セレにゃんアバター</label>
+    <div id="avatars" class="pick"><button data-v="" class="${d.avatar ? "" : "on"}">頭文字</button>${options.avatar.map(v=>`<button data-v="${v}" class="${v === d.avatar ? "on" : ""}">${cat(v)}</button>`).join("")}</div>
     <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <label>性別</label>${sexLocked ? `<div class="lead" style="margin:4px 0 8px">${sexName(d.sex)}（登録後は変えられません）</div>` : pick("sx", [["m", "男性"], ["f", "女性"]], d.sex)}
     <label>どんな人と飲みたい？</label>${pick("gl", GOALS, d.goal)}
     <label>好きなお酒（いくつでも）</label><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
+    <section class="profile-extra"><b>もう少し自己紹介（任意）</b>
+      <label>趣味・好きなこと</label>${multi("hobbies")}
+      <label>性格</label>${multi("traits")}
+      ${[["style","好きな飲み会の雰囲気"],["tolerance","お酒の強さ"],["smoking","喫煙"]].map(([key,title])=>`<label>${title}</label>${pick(key,[["","未設定"],...options[key].map(v=>[v,v])],d[key])}`).join("")}
+      <label class="chk"><input id="firstVisit" type="checkbox" ${earlier(todayKey()).length ? "disabled" : d.firstVisit ? "checked" : ""}>「のめる日」に初参加です</label>
+      <label class="chk"><input id="shareMood" type="checkbox" ${d.shareMood ? "checked" : ""}>参加前の雰囲気の集計に協力する</label>
+      <small>同意した人が3人以上の日に、カラオケ・飲み会の雰囲気・初参加のうち、2人以上に共通する項目だけを匿名で表示します。</small>
+    </section>
     <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
     ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult"> 20歳以上で、独身です</label>
     <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
+  seg("avatars","avatar");
+  for (const key of ["style","smoking","tolerance"]) seg(key,key);
+  for (const key of ["hobbies","traits"]) $(key).onclick = e => {
+    const b=e.target.closest("[data-v]"); if (!b) return;
+    const v=b.dataset.v;
+    d[key]=d[key].includes(v) ? d[key].filter(x=>x!==v) : [...d[key],v];
+    b.classList.toggle("on");
+  };
   $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
-  if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
+  if (edit) $("back").onclick = () => { draft = null; tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
   $("done").onclick = () => busy($("done"), async () => {
     d.name = $("nm").value.trim(); d.area = $("ar").value; d.word = $("wd").value.trim();
     const age = parseInt($("ag").value, 10);
@@ -578,11 +638,11 @@ function renderReg(edit) {
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
     if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
-    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
+    const p = { ...NomiProfile.fields(d), firstVisit: $("firstVisit").checked, shareMood: $("shareMood").checked, name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲みたい日に「のめる」を押してみましょう");
+    await loadAll(); draft = null; tab = edit ? "me" : "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲みたい日に「のめる」を押してみましょう");
   });
 }
 
@@ -642,7 +702,7 @@ function tonight(k) {
 function nextPlan() {
   const t = tables.filter(t => t.st === "ok" && !isDone(t) && !ended(t.date)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   if (!t) return "";
-  const faces = t.uids.slice(0,3).map(u => avaOf(cardOf(t,u)?.name, u)).join("");
+  const faces = t.uids.slice(0,3).map(u => avaOf(cardOf(t,u)?.name, u, cardOf(t,u)?.avatar)).join("");
   return `<button class="upnext" id="nextPlan" data-id="${esc(t.id)}"><b><small>次の参加予定</small>${lbl(t.date)} ${esc(t.time)}〜</b><span class="faces">${faces}</span>${t.uids.length}人 ›</button>`;
 }
 function pips(c) {
@@ -691,6 +751,7 @@ function daySheet(k, quiet) {
     : on ? `あと${shortText(c)}、この日に「のめる」を押す人がいれば成立します。成立したら、ここと「予定」タブに出ます。`
     : c.m + c.f ? `この日は${mfText(c)}が「のめる」を押しています。成立まであと${shortText(c)}です。` : "「のめる」を押すと、この日の人数に入ります。男女各1人以上で成立します。";
   openSheet(`<h3>${lbl(k)} ${esc(meetingTime(k))}〜</h3>${venue()}
+    ${mood(k, c.m + c.f)}
     <div class="meter">${[["m", "男性", c.m], ["f", "女性", c.f]].map(([cl, nm, n]) => `<div class="mt ${cl}"><div class="seats">${Array.from({ length: Math.max(NEED, n) }, (_, i) => `<span class="seat ${n > i ? cl : ""}"></span>`).join("")}</div><div class="lbl"><b>${nm} ${n}人</b>${n < NEED && !open ? `<br>あと${NEED - n}人` : ""}</div></div>`).join("")}</div>
     <p class="mtag">${open ? "🎉 成立しています" : "男女各1人以上で成立"}</p>
     <p style="font-size:.88em">${msg}名前は、成立するまで誰にも見えません。</p>
@@ -728,14 +789,28 @@ function formedSheet(id) {
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
+function profileTags(c, self, date) {
+  const p = NomiProfile.fields(c), mine = NomiProfile.fields(me);
+  const common = self ? [] : p.hobbies.filter(v => mine.hobbies.includes(v));
+  const chip = (v, same=false) => `<span class="chip${same ? " same" : ""}">${esc(v)}</span>`;
+  const met = !self && earlier(date).some(t => t.uids.includes(c.uid) && !t.noshow?.includes(c.uid));
+  return `<div class="profile-tags">
+    ${c.firstVisit === true && !met ? chip("🔰 初参加") : ""}${met ? chip("以前も同じ会", true) : ""}
+    ${common.length ? `<div class="shared">共通の趣味 ${common.length}つ</div>${common.map(v=>chip(v,true)).join("")}` : ""}
+    <div>${p.hobbies.filter(v=>!common.includes(v)).map(v=>chip(v)).join("")}</div>
+    <div>${[...p.traits,p.style].filter(Boolean).map(v=>chip(v)).join("")}</div>
+    <div>${(Array.isArray(c.drinks) ? c.drinks : []).map(v=>chip(v,!self && me.drinks.includes(v))).join("")}</div>
+    <div class="meta">${[p.tolerance && "お酒："+p.tolerance,p.smoking && "喫煙："+p.smoking].filter(Boolean).join("　")}</div>
+    <div class="word">${esc(c.word)}</div></div>`;
+}
 function memberList(t, canAgain, canReport) {
   const rep = u => { if (!canReport) return ""; const done = reported[user.uid + "_" + u + "_" + t.id]; return `<div><button class="rep" data-rep="${u}" ${done ? "disabled" : ""}>${done ? "通報済み" : "運営に通報する"}</button></div>`; };
   const list = t.uids.map(u => cardOf(t, u) || { uid: u, pending: true });
-  return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
+  return `<div class="member-list">${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
     if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div>${rep(c.uid)}</div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
-    return `<div class="member">${avaOf(c.name, c.uid)}
+    return `<div class="member">${avaOf(c.name, c.uid, c.avatar)}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
-      ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
+      ${profileTags(c,self,t.date)}
       ${self ? "" : rep(c.uid)}
       ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">${cat("heart")} おたがい「また飲みたい」でした。次に同じ日に「のめる」を押せば、また一緒に飲めます。</div>` : ""}</div>
       ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
@@ -828,16 +903,16 @@ function renderPlan() {
 /* ---------- わたし ---------- */
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
-    <div class="card"><div class="member">${avaOf(me.name, user.uid)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
-      <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけです。「のめる」を押しただけでは、名前もプロフィールも誰にも見えません。</p>
+    <div class="card"><div class="member">${avaOf(me.name, user.uid, me.avatar)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
+      ${profileTags(myCard(todayKey()),true,todayKey())}</div></div>
+      <p class="lead" style="margin:10px 0 0">プロフィールは成立した会のメンバーだけに表示します。雰囲気の集計は${me.shareMood ? "参加中" : "オフ"}です。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
     ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
     <button class="btn ghost wide" id="out">ログアウト</button>`;
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
-  $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
+  $("edit").onclick = () => { draft = { ...NomiProfile.fields(me), firstVisit: me.firstVisit && !earlier(todayKey()).length, shareMood: me.shareMood === true, name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
 }
 /* ---------- ホーム画面に追加（アプリのように使う） ---------- */
@@ -874,7 +949,7 @@ function render(keep) {
     $("out").onclick = () => signOut(auth); return;
   }
   if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
-  if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
+  if (!["m", "f"].includes(me.sex)) { draft = { ...NomiProfile.fields(me), firstVisit: me.firstVisit && !earlier(todayKey()).length, shareMood: me.shareMood === true, name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
@@ -925,7 +1000,7 @@ function noticeNew() {
 }
 
 onAuthStateChanged(auth, async u => {
-  stopLive(); user = u; me = null; isAdmin = false;
+  stopLive(); dailyMood = {}; historyByDate = []; draft = null; user = u; me = null; isAdmin = false;
   if (!u) { render(); return; }
   $("main").innerHTML = '<div class="empty">読み込み中…</div>';
   try {
