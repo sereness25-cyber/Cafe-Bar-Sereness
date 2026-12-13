@@ -157,7 +157,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const WD = "日月火水木金土";
 const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
-const DAYS = 28, PAST = 60, NEED = 2;
+const DAYS = 28, PAST = 60, NEED = 1;
 const DEFAULT_CFG = { closed: [1], time: "19:00" };
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -334,14 +334,14 @@ function tableSheet(id) {
     const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await reload(); tableSheet(id); }); }
     const r = e.target.closest("[data-rm]"); if (r) { e.stopPropagation(); return busy(null, async () => {
       const u = r.dataset.rm, after = cnt(t.uids.filter(x => x !== u));
-      if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが2人より少なくなるので、この会はいったん取り消しになります（ほかの人の「のめる」は残ります）。"), "外す", true))) return;
+      if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが0人になるので、この会はいったん取り消しになります（ほかの人の「のめる」は残ります）。"), "外す", true))) return;
       await removeFromTable(t, u); await reload(); tableSheet(id); toast("外しました");
     }); }
     const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u);
   };
 }
 
-// 会から1人外す。男女2人ずつを下回ったら会は取り消し（残った人の「のめる」は残る）
+// 会から1人外す。男女どちらかが0人になったら会は取り消し（残った人の「のめる」は残る）
 async function removeFromTable(t, u) {
   await runTransaction(db, async tx => {
     const tref = doc(db, "tables", t.id), dref = doc(db, "days", t.date);
@@ -360,7 +360,7 @@ async function removeFromTable(t, u) {
 }
 // 会員を削除する。ログインのアカウント（Authentication）は、ここからは消せない
 async function deleteMember(uid) {
-  // 1. これからの会から外す（男女2人ずつを下回れば、その会は取り消し）
+  // 1. これからの会から外す（男女どちらかが0人になれば、その会は取り消し）
   for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
   // 2. 「のめる」をすべて消す
   const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
@@ -429,7 +429,7 @@ function userSheet(uid) {
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
   if ($("uDel")) $("uDel").onclick = () => busy($("uDel"), async () => {
-    if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「のめる」、「また飲みたい」を消します\n・これからの会から外します（男女が2人ずつを下回る会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
+    if (!(await ask(u.name + "さんを削除しますか？\n\n・プロフィール、「のめる」、「また飲みたい」を消します\n・これからの会から外します（男女どちらかが0人になる会は取り消し）\n・会のメンバーに見えていたプロフィールも消します\n・通報の記録と、参加した会の記録（名前なし）は残ります\n\n元にはもどせません。", "次へ", true))) return;
     if (!(await ask("本当に削除しますか？\n\nまた来てほしくない人は、削除ではなく「利用を止める」を使ってください。削除した人は、同じアカウントでもう一度登録できます。", "削除する", true))) return;
     await deleteMember(uid);
     closeSheet(); await reload(); toast(u.name + "さんを削除しました");
@@ -496,7 +496,7 @@ function renderCfg() {
       <div class="setrow" style="display:block">臨時の休み・貸切の日<div class="row" style="margin-top:6px"><input type="date" id="cHol" min="${todayKey()}"><button class="btn ghost" id="cHolAdd">追加</button></div>
         <div id="hols" style="margin-top:8px">${hols()}</div></div>
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
-      <div class="note">時間を変えても、すでに成立している会の時間は変わりません。成立のきまり（男女2人ずつ以上）はアプリに組み込んであります。</div></div>
+      <div class="note">時間を変えても、すでに成立している会の時間は変わりません。男女各1人以上で成立します。人数の上限はありません。</div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <div class="acts">${standalone() ? "" : '<button class="btn lamp" id="inst">📲 ホーム画面に追加</button>'}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
