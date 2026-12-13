@@ -303,7 +303,9 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-14（退会）";
+// 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
+const TERMS_VER = "2026-12-13";
+const APP_VER = "12/13-15（規約）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -540,6 +542,28 @@ function renderLogin() {
   $("eReset").onclick = () => { const e = $("em").value.trim(); if (!e) return toast("メールアドレスを入れてから押してください"); sendPasswordResetEmail(auth, e).then(() => toast("パスワードを決め直すメールを送りました")).catch(authErr); };
 }
 
+/* ---------- 利用規約への同意（登録済みで、まだ同意していない人） ---------- */
+function renderTermsAgree() {
+  $("tabs").hidden = true; editing = true;
+  $("main").innerHTML = `<h2>利用規約とプライバシーポリシー</h2>
+    <p class="lead">のめる日の利用規約とプライバシーポリシーを作りました。読んで同意すると、これまでどおり使えます。</p>
+    <div class="card"><p style="margin:0 0 10px;font-size:.9em">特に大事なところ</p><ul style="margin:0;padding-left:1.2em;font-size:.88em;line-height:1.8">
+      <li>会うのはお店の中だけ。その日はお店で解散します</li>
+      <li>募集のひとことに、電話番号・メールアドレス・LINE IDなどの連絡先は書けません</li>
+      <li>成立した会のキャンセルは、会の2日前までです</li>
+      <li>プロフィールは、成立した会のメンバーにだけ見えます</li>
+      <li>「わたし」の画面から、いつでも退会できます</li></ul>
+      <a class="btn ghost wide" href="terms.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">全文を読む</a></div>
+    <label class="chk"><input type="checkbox" id="terms"> 利用規約とプライバシーポリシーを読んで、同意します</label>
+    <div class="acts"><button class="btn ghost" id="out">ログアウト</button><button class="btn lamp" id="tOk">同意して使う</button></div>`;
+  $("out").onclick = () => signOut(auth);
+  $("tOk").onclick = () => busy($("tOk"), async () => {
+    if (!$("terms").checked) return toast("同意のチェックを入れてください");
+    await setDoc(doc(db, "users", user.uid), { termsVer: TERMS_VER, termsAt: serverTimestamp() }, { merge: true });
+    me = { ...me, termsVer: TERMS_VER }; editing = false; render(); toast("ありがとうございます");
+  });
+}
+
 /* ---------- プロフィール ---------- */
 function renderReg(edit) {
   editing = true;
@@ -555,7 +579,8 @@ function renderReg(edit) {
     <label>好きなお酒（いくつでも）</label><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
     <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
     ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult"> 20歳以上で、独身です</label>
-    <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>`}
+    <label class="chk"><input type="checkbox" id="agree"> 会うのはお店の中だけ、その日はお店で解散することに同意します</label>
+    <label class="chk"><input type="checkbox" id="terms"> <span><a href="terms.html" target="_blank" rel="noopener">利用規約とプライバシーポリシー</a>を読んで、同意します</span></label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
@@ -568,9 +593,9 @@ function renderReg(edit) {
     if (!(age >= 20 && age < 100)) return toast("20歳以上の方だけ使えます");
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
-    if (!edit && (!$("adult").checked || !$("agree").checked)) return toast("確認のチェックを入れてください");
+    if (!edit && (!$("adult").checked || !$("agree").checked || !$("terms").checked)) return toast("確認のチェックを入れてください");
     const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
-    if (!edit) p.createdAt = serverTimestamp();
+    if (!edit) { p.createdAt = serverTimestamp(); p.termsVer = TERMS_VER; p.termsAt = serverTimestamp(); }
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
     await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
@@ -962,6 +987,7 @@ function renderMe() {
     <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
     <button class="btn ghost wide" id="out">ログアウト</button>
+    <a href="terms.html" style="display:block;text-align:center;margin-top:16px;font-size:.82em;color:var(--sub)">利用規約・プライバシーポリシー</a>
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   $("quit").onclick = withdraw;
@@ -1039,6 +1065,7 @@ function render(keep) {
   }
   if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
   if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
+  if ((me.termsVer || "") < TERMS_VER) return renderTermsAgree();
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;

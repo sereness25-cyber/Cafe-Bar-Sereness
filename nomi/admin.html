@@ -486,7 +486,7 @@ function userSheet(uid) {
     ${u.word ? `<p style="margin:4px 0;font-size:.9em">「${esc(u.word)}」</p>` : ""}
     <div class="card" style="margin-top:10px;font-size:.84em">
       <div>メールアドレス：${u.email ? `<a href="mailto:${esc(u.email)}" style="user-select:all;word-break:break-all">${esc(u.email)}</a>` : '<span style="color:var(--sub)">まだ入っていません（本人が次にアプリを開くと入ります）</span>'}</div>
-      <div>登録：${ymd(u.createdAt) || "—"}　来なかった回数：<b>${u.noShow || 0}回</b>　通報された件数：<b>${repsTo(uid).length}件</b></div>
+      <div>登録：${ymd(u.createdAt) || "—"}　規約に同意：${u.termsAt ? ymd(u.termsAt) : "まだ"}　来なかった回数：<b>${u.noShow || 0}回</b>　通報された件数：<b>${repsTo(uid).length}件</b></div>
       <div>これからの「のめる」：${myMarkList.length ? myMarkList.map(m => lbl(m.date) + " " + mTime(m)).join("、") : "なし"}</div>
       <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
       </div>
