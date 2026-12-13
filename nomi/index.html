@@ -211,6 +211,27 @@
   .smsg { font-size:.8em; margin-top:4px; line-height:1.5; overflow-wrap:anywhere; }
   .slot .sl { min-width:0; flex:1; }
   .ml { margin-top:14px; } .mnote { font-size:.72em; color:var(--sub); margin:4px 0 0; }
+  .hero2 { background:var(--card); border-radius:20px; box-shadow:var(--shadow); padding:16px; margin:4px 0 6px; }
+  .hero2 p { margin:0 0 12px; font-size:.9em; line-height:1.7; color:var(--sub); } .hero2 p b { color:var(--ink); }
+  .big2 { font-size:1.05em; padding:14px 0; }
+  .h2s { display:flex; align-items:baseline; gap:8px; margin:20px 0 10px; } .h2s small { font-size:.6em; color:var(--sub); font-weight:700; }
+  .slot .sd { flex:none; width:44px; text-align:center; line-height:1.15; border-right:1px solid var(--line); padding-right:8px; margin-right:2px; }
+  .slot .sd b { display:block; font-size:1.05em; } .slot .sd small { font-size:.72em; color:var(--sub); }
+  .slot .stm { display:flex; align-items:center; gap:8px; } .slot .stm .st { font-size:.55em; }
+  .slot .sc { display:block; margin-top:2px; }
+  .sx { font-size:.72em; color:var(--sub); margin-top:3px; }
+  .slot .sr .sx { max-width:84px; text-align:right; }
+  .hint { font-size:.8em; color:var(--sub); margin:12px 0 0; line-height:1.7; }
+  .lnk { border:0; background:none; color:var(--lamp); font-weight:700; padding:0; font-size:1em; }
+  .sh small { font-weight:400; }
+  .dts { display:flex; gap:6px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; }
+  .dts::-webkit-scrollbar { display:none; }
+  .dts button { flex:none; width:54px; border:1px solid var(--line); background:var(--card); border-radius:12px; padding:6px 0; color:var(--ink); position:relative; }
+  .dts button small { display:block; font-size:.7em; color:var(--sub); } .dts button b { font-size:.95em; }
+  .dts button i { position:absolute; top:4px; right:5px; width:6px; height:6px; border-radius:50%; background:var(--lamp); }
+  .dts button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; } .dts button.on small { color:#fff; } .dts button.on i { background:#fff; }
+  .legend b.lg.off { background:transparent; border:1px dashed var(--line); }
+  .day .s { font-size:.72em; }
   .tms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
   .tms button { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:9px 0; font-size:.92em; font-weight:700; color:var(--ink); }
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
@@ -222,8 +243,8 @@
 <div class="demo" id="trial">知り合い限定のテスト版です。</div>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
-  <button data-t="cal"><span>📅</span>飲める日</button>
-  <button data-t="plan"><span>🍶</span>予定<i class="badge" id="bdg" hidden></i></button>
+  <button data-t="cal"><span>🍶</span>さがす</button>
+  <button data-t="plan"><span>📅</span>予定<i class="badge" id="bdg" hidden></i></button>
   <button data-t="me"><span>🙂</span>わたし</button>
 </nav>
 <div class="sheetBg" id="bg"></div>
@@ -260,7 +281,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-8（募集のひとこと）";
+const APP_VER = "12/13-9（見やすく）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -363,6 +384,7 @@ async function applyLive() {
   if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && $("sheet").contains(document.activeElement)) { clearTimeout(liveT); liveT = setTimeout(applyLive, 800); return; }
   const y = window.scrollY; render(true); window.scrollTo(0, y);
   if (sheetCtx && sheetCtx.k) daySheet(sheetCtx.k, true);
+  else if (sheetCtx && sheetCtx.n) newSheet();
   else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
   else if (sheetCtx && sheetCtx.f) formedSheet(sheetCtx.f);
   noticeNew();
@@ -504,7 +526,7 @@ function renderReg(edit) {
     if (!edit) p.createdAt = serverTimestamp();
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。飲みたい日に「のめる」を押してみましょう");
+    await loadAll(); tab = "cal"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
   });
 }
 
@@ -516,6 +538,59 @@ function pips(c) {
   const row = (n, cl) => Array.from({ length: Math.max(NEED, Math.min(n, 3)) }, (_, i) => `<i class="${cl}${n > i ? " on" : ""}"></i>`).join("");
   return `<span class="pp">${row(c.m, "m")}<b></b>${row(c.f, "f")}</span>`;
 }
+// 1つの募集の行（ホームの一覧と、日のシートで使う）
+function slotCard(k, tm, withDate) {
+  const c = counts(k, tm), open = !!slotTable(k, tm), mine = myMarkOf(k), myTm = mine ? mTime(mine) : null;
+  const t = myTable(k), inIt = t && t.time === tm, msg = slotMsg(k, tm);
+  const need = shortText(c);
+  const status = inIt ? `<span class="st ok">参加します</span>`
+    : open ? `<span class="st ok">成立</span>` : `<span class="st wait">あと${need}</span>`;
+  let act;
+  if (inIt) act = `<button class="btn sm ghost" data-t="${t.id}">予定を見る</button>`;
+  else if (t) act = `<span class="sx">この日は別の会に参加</span>`;
+  else if (myTm === tm) act = `<button class="btn sm ghost" data-off="${k}|${tm}">参加をやめる</button>`;
+  else act = `<button class="btn sm lamp" data-join="${k}|${tm}">参加する</button>`;
+  const dt = kdate(k);
+  return `<div class="slot ${inIt || myTm === tm ? "on" : ""}">
+    ${withDate ? `<div class="sd"><b>${dt.getMonth() + 1}/${dt.getDate()}</b><small>${WD[dt.getDay()]}</small></div>` : ""}
+    <div class="sl"><div class="stm">${tm}<small>〜</small> ${status}</div>
+      <div class="sc">${pips(c)} 男性${c.m}人・女性${c.f}人${!open && !inIt ? `（あと${need}で成立）` : ""}</div>
+      ${msg ? `<div class="smsg">💬 ${esc(msg)}</div>` : ""}
+      ${myTm === tm && !inIt ? `<div class="sx">参加待ちです。そろったらお知らせします</div>` : ""}</div>
+    <div class="sr">${act}</div></div>`;
+}
+// 「参加する」「参加をやめる」「募集する」の共通処理
+function slotAction(btn, k, tm, msg) {
+  const mine = myMarkOf(k), myTm = mine ? mTime(mine) : null;
+  const run = () => busy(btn, async () => {
+    const ref = doc(db, "marks", k + "_" + user.uid);
+    if (tm === myTm && msg == null) { await deleteDoc(ref); await loadAll(); render(); reopen(); toast("参加をやめました"); return; }
+    if (mine) await deleteDoc(ref);
+    const mk = { date: k, time: tm, uid: user.uid, sex: me.sex, at: serverTimestamp() };
+    if (msg) mk.msg = msg;
+    await setDoc(ref, mk);
+    pickTm.msg = "";
+    let id = null; try { id = await tryForm(k, tm); } catch (e) { console.error(e); }
+    await loadAll(); render();
+    if (id) formedSheet(id);
+    else { closeSheet(); toast(msg == null ? `${lbl(k)} ${tm}に参加しました。男女がそろったらお知らせします` : `${lbl(k)} ${tm}で募集しました。男女がそろったらお知らせします`); }
+  });
+  if (tm === myTm && msg == null) return ask(`${lbl(k)} ${tm}の参加をやめますか？`, "やめる").then(ok => ok && run());
+  if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${myTm}に参加待ちです。${tm}に変えますか？（1日に1つの時間だけ参加できます）`, "変える").then(ok => ok && run());
+  run();
+}
+function reopen() { if (sheetCtx && sheetCtx.k) daySheet(sheetCtx.k, true); }
+// 一覧やシートのボタン
+function slotClick(e) {
+  const j = e.target.closest("[data-join],[data-off],[data-t],[data-new]"); if (!j || j.disabled) return false;
+  if (j.dataset.t) { closeSheet(); planSheet(j.dataset.t); return true; }
+  if (j.dataset.new != null) { newSheet(j.dataset.new || null); return true; }
+  const [k, tm] = (j.dataset.join || j.dataset.off).split("|");
+  slotAction(j, k, tm);
+  return true;
+}
+// これからの日（休みと過ぎた日をのぞく）
+const openDays = () => upcoming().filter(k => isOpen(k) && daysUntil(k) >= 0);
 function renderCal() {
   const ks = upcoming(), first = kdate(ks[0]).getDay(), cells = [];
   for (let i = 0; i < first; i++) cells.push(`<div class="day empty"></div>`);
@@ -523,70 +598,81 @@ function renderCal() {
     const d = kdate(k), t = myTable(k);
     let cls = "day", s = "";
     if (!isOpen(k) && !t) { cls += " off"; s = "休み"; }
-    else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : `<span class="tm">${esc(t.time)}</span>成立`; }
-    else if (myMark(k)) { const tm = mTime(myMarkOf(k)); cls += " mark"; s = `<span class="tm">${tm}</span>${pips(counts(k, tm))}`; }
-    else { const n = slotsOf(k).length; s = n ? `<span class="bo">募集${n > 1 ? n : ""}</span>` : ""; if (n) cls += " live"; }
+    else if (t) { cls += isDone(t) ? " done" : " ok"; s = isDone(t) ? "済み" : `<span class="tm">${esc(t.time)}</span>参加`; }
+    else if (myMark(k)) { cls += " mark"; s = `<span class="tm">${mTime(myMarkOf(k))}</span>待ち`; }
+    else { const n = slotsOf(k).length; if (n) { cls += " live"; s = `<span class="bo">${n}件</span>`; } }
     if (k === todayKey()) cls += " today";
     const off = !isOpen(k) && !t;
     cells.push(`<button class="${cls}" data-k="${k}" ${off ? "disabled" : ""}><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span><span class="s">${s}</span></button>`);
   }
-  const waiting = upcoming().filter(k => myMark(k) && !myTable(k)).length;
-  $("main").innerHTML = `${installBanner()}<h2>飲める日</h2><p class="lead">日をタップして、時間を決めて募集するか、ほかの人の募集に乗りましょう。同じ時間に男女1人ずつそろうと成立です。</p>
+  // 募集中の一覧（日付・時間の順）
+  const list = [];
+  for (const k of openDays()) for (const tm of slotsOf(k)) list.push([k, tm]);
+  $("main").innerHTML = `${installBanner()}
+    <div class="hero2"><p>飲みたい日と時間に<b>男女1人ずつ</b>そろったら、Sereness で飲み会が成立します。</p>
+      <button class="btn lamp wide big2" data-new="">🍶 飲み会を募集する</button></div>
+    <h2 class="h2s">募集中の飲み会 <small>${list.length ? list.length + "件" : ""}</small></h2>
+    ${list.length ? `<div class="slots">${list.map(([k, tm]) => slotCard(k, tm, true)).join("")}</div>`
+      : `<div class="card empty" style="padding:22px 14px">いまは募集がありません。<br>最初の募集をしてみませんか？</div>`}
+    <h2 class="h2s">カレンダー</h2>
     <div class="card" style="padding:12px">
       <div class="cal">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><b class="lg mark"></b>のめるを押した日</span><span><b class="lg ok"></b>成立</span><span><span class="bo">募集</span> ほかの人が募集中</span><span>${pips({ m: 1, f: 2 })} 男性1人・女性2人</span></div>
+      <div class="legend"><span><span class="bo">2件</span> 募集あり</span><span><b class="lg mark"></b>参加待ち</span><span><b class="lg ok"></b>成立・参加</span><span><b class="lg off"></b>休み</span></div>
     </div>
-    <p class="lead" style="margin-top:10px;text-align:center">${waiting ? `いま <b style="color:var(--lamp)">${waiting}日</b> 待っています・` : ""}画面は自動で新しくなります</p>`;
+    <p class="lead" style="margin-top:10px;text-align:center">日をタップすると、その日の募集が見られます</p>`;
   bindInstall();
-  $("main").querySelector(".cal").onclick = e => { const b = e.target.closest("[data-k]"); if (b && !b.disabled) daySheet(b.dataset.k); };
+  $("main").onclick = e => {
+    if (slotClick(e)) return;
+    const b = e.target.closest(".cal [data-k]"); if (b && !b.disabled) daySheet(b.dataset.k);
+  };
 }
+// 日のシート：その日の募集の一覧と、この日に募集するボタン
 function daySheet(k, quiet) {
   if (myTable(k)) return planSheet(myTable(k).id, quiet);
   sheetCtx = { k };
-  const mine = myMarkOf(k), myTm = mine ? mTime(mine) : null, past = daysUntil(k) < 0, slots = slotsOf(k);
-  const row = tm => {
-    const c = counts(k, tm), open = !!slotTable(k, tm), on = tm === myTm;
-    const st = open ? `<span class="st ok">成立 ${c.m + c.f}人</span>` : `<span class="st wait">あと${shortText(c)}</span>`;
-    const msg = slotMsg(k, tm);
-    return `<div class="slot ${on ? "on" : ""}"><div class="sl"><div class="stm">${tm}<small>〜</small></div><div>${pips(c)} <span class="sc">${mfText(c)}</span></div>${msg ? `<div class="smsg">💬 ${esc(msg)}</div>` : ""}</div>
-      <div class="sr">${st}<button class="btn sm ${on ? "ghost" : "lamp"}" data-tm="${tm}" ${past ? "disabled" : ""}>${on ? "取り消す" : open ? "加わる" : mine ? "こちらに変える" : "乗る"}</button></div></div>`;
-  };
-  const free = TIMES().filter(tm => !slots.includes(tm));
-  // 選んだ時間は、画面が自動で新しくなっても消えないように覚えておく
-  if (pickTm.k !== k || !free.includes(pickTm.tm)) pickTm = { k, tm: free.includes(cfg.time) ? cfg.time : free[0], msg: pickTm.k === k ? pickTm.msg || "" : "" };
+  const slots = slotsOf(k), past = daysUntil(k) < 0, t = myTable(k);
   openSheet(`<h3>${lbl(k)}</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness</p>${addrLine()}
     <h4 class="sh">この日の募集</h4>
-    ${slots.length ? `<div class="slots">${slots.map(row).join("")}</div>` : `<p class="lead" style="margin:0 0 4px">まだ誰も募集していません。時間を決めて、最初の募集をしてみましょう。</p>`}
-    ${past ? "" : `<h4 class="sh">${mine ? "時間を変えて募集する" : "自分で時間を決めて募集する"}</h4>
-    ${free.length ? `<div class="tms" id="nTm">${free.map(tm => `<button data-pk="${tm}" class="${tm === pickTm.tm ? "on" : ""}">${tm}</button>`).join("")}</div>
-      <label for="nMsg" class="ml">ひとこと（${MSG_MAX}字まで・なくてもOK）</label><input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
-      <p class="mnote">募集している時間のところに、名前なしで出ます。連絡先やSNSは書けません。</p>
-      <button class="btn lamp wide" id="nGo" style="margin-top:6px">🍶 <span id="nTmL">${pickTm.tm}</span> で募集する</button>` : '<p class="lead">選べる時間はすべて募集中です。上から乗ってください。</p>'}`}
-    <p style="font-size:.82em;color:var(--sub);margin-top:14px">同じ時間に男女1人ずつそろったら成立して、「予定」タブに出ます。名前は、成立するまで誰にも見えません。「のめる」を押せるのは1日に1つの時間だけです。</p>
+    ${slots.length ? `<div class="slots">${slots.map(tm => slotCard(k, tm)).join("")}</div>` : `<p class="lead" style="margin:0 0 4px">この日はまだ募集がありません。</p>`}
+    ${past || t ? "" : `<button class="btn lamp wide" data-new="${k}" style="margin-top:14px">🍶 この日に${slots.length ? "別の時間で" : ""}募集する</button>`}
+    <p class="hint">同じ時間に男女1人ずつそろったら成立して、「予定」に出ます。名前は成立するまで誰にも見えません。参加できるのは1日に1つの時間だけです。</p>
     <div class="acts"><button class="btn ghost" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
-  const go = (btn, tm, msg) => busy(btn, async () => {
-    const ref = doc(db, "marks", k + "_" + user.uid);
-    if (tm === myTm) { await deleteDoc(ref); await loadAll(); render(); daySheet(k); toast("「のめる」を取り消しました"); return; }
-    if (mine) await deleteDoc(ref);
-    const mk = { date: k, time: tm, uid: user.uid, sex: me.sex, at: serverTimestamp() };
-    if (msg) mk.msg = msg;
-    await setDoc(ref, mk);
-    if (msg) pickTm.msg = "";
-    let id = null; try { id = await tryForm(k, tm); } catch (e) { console.error(e); }
-    await loadAll(); render();
-    if (id) formedSheet(id); else { daySheet(k); toast(tm + "で「のめる」にしました。そろったらお知らせします"); }
-  });
-  if ($("nMsg")) $("nMsg").oninput = e => { pickTm.msg = e.target.value; };
-  if ($("nGo")) $("nGo").onclick = () => {
+  $("sheet").onclick = slotClick;
+}
+// 募集する：日 → 時間 → ひとこと
+function newSheet(k0) {
+  const ds = openDays().filter(k => !myTable(k));
+  if (!ds.length) return toast("募集できる日がありません");
+  if (pickTm.k == null || !ds.includes(pickTm.k) || (k0 && pickTm.k !== k0)) pickTm = { k: k0 && ds.includes(k0) ? k0 : ds[0], tm: null, msg: pickTm.msg || "" };
+  sheetCtx = { n: 1 };
+  const k = pickTm.k, used = slotsOf(k), free = TIMES().filter(tm => !used.includes(tm));
+  if (!free.includes(pickTm.tm)) pickTm.tm = free.includes(cfg.time) ? cfg.time : free[0] || null;
+  const mine = myMarkOf(k);
+  openSheet(`<h3>飲み会を募集する</h3>
+    <h4 class="sh">① 日にち</h4>
+    <div class="dts" id="nDt">${ds.map(x => { const d = kdate(x); return `<button data-dk="${x}" class="${x === k ? "on" : ""}"><small>${WD[d.getDay()]}</small><b>${d.getMonth() + 1}/${d.getDate()}</b>${slotsOf(x).length ? "<i></i>" : ""}</button>`; }).join("")}</div>
+    <h4 class="sh">② 時間</h4>
+    ${free.length ? `<div class="tms" id="nTm">${free.map(tm => `<button data-pk="${tm}" class="${tm === pickTm.tm ? "on" : ""}">${tm}</button>`).join("")}</div>` : `<p class="lead">この日は、選べる時間がすべて募集中です。</p>`}
+    ${used.length ? `<p class="hint" style="margin-top:8px">この日は ${used.join("・")} の募集がすでにあります。<button class="lnk" data-see="${k}">そちらに参加する ›</button></p>` : ""}
+    <h4 class="sh">③ ひとこと <small>（${MSG_MAX}字まで・なくてもOK）</small></h4>
+    <input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
+    <p class="mnote">名前なしで募集の一覧に出ます。連絡先やSNSは書けません。</p>
+    ${mine ? `<p class="hint" style="color:var(--lamp)">${lbl(k)}は ${mTime(mine)} に参加待ちです。募集すると、そちらはやめになります。</p>` : ""}
+    <button class="btn lamp wide" id="nGo" style="margin-top:12px" ${pickTm.tm ? "" : "disabled"}>🍶 ${lbl(k)} ${pickTm.tm || ""} で募集する</button>
+    <div class="acts"><button class="btn ghost" id="shC">やめる</button></div>`);
+  const sel = $("nDt").querySelector(".on"); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+  $("shC").onclick = closeSheet;
+  $("nMsg").oninput = e => { pickTm.msg = e.target.value; };
+  $("nGo").onclick = () => {
     const msg = $("nMsg").value.trim().slice(0, MSG_MAX);
     if (msg && badMsg(msg)) return toast("連絡先やSNS、電話番号などは書けません");
-    go($("nGo"), pickTm.tm, msg);
+    slotAction($("nGo"), pickTm.k, pickTm.tm, msg);
   };
   $("sheet").onclick = e => {
-    const p = e.target.closest("[data-pk]");
-    if (p) { pickTm = { k, tm: p.dataset.pk }; $("nTm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === p)); $("nTmL").textContent = pickTm.tm; return; }
-    const b = e.target.closest("[data-tm]"); if (b && !b.disabled) go(b, b.dataset.tm);
+    const d = e.target.closest("[data-dk]"); if (d) { pickTm.k = d.dataset.dk; pickTm.tm = null; return newSheet(); }
+    const p = e.target.closest("[data-pk]"); if (p) { pickTm.tm = p.dataset.pk; $("nTm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === p)); $("nGo").innerHTML = `🍶 ${lbl(pickTm.k)} ${pickTm.tm} で募集する`; return; }
+    const s = e.target.closest("[data-see]"); if (s) daySheet(s.dataset.see);
   };
 }
 // キャンセルできる最後の日（会の2日前）
@@ -689,8 +775,8 @@ function renderPlan() {
   const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(isT ? tables.find(x => x.id === key).time : mTime(myMarkOf(key)))}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const names = t => t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。カレンダーで飲みたい日に「のめる」を押しましょう。</div>'}
-    <h2 style="margin-top:18px">募集中（人数を待っている）</h2>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "募集中", "あと" + shortText(c) + "で成立（いま" + mfText(c) + "）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
+  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「さがす」で募集に参加するか、自分で募集してみましょう。</div>'}
+    <h2 style="margin-top:18px">参加待ち（まだ成立していない）</h2>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
