@@ -284,7 +284,7 @@ function renderDays() {
     const d = kdate(k), open = isOpenDay(k), ts = liveTables(k), ws = slotsOf(k).filter(tm => !slotTable(k, tm));
     const pills = [...ts.map(t => `<span class="pl ok">${esc(t.time || cfg.time)}<b>${t.uids.length}</b></span>`), ...ws.map(tm => `<span class="pl">${tm}<b>${waitingAt(k, tm).length}</b></span>`)];
     cells.push(`<button class="cd ${open ? "" : "off"} ${k === todayKey() ? "today" : ""} ${ts.length ? "has" : ""}" data-k="${k}"><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span>
-      ${!open && !pills.length ? '<span class="cl">休み</span>' : pills.slice(0, 3).join("") + (pills.length > 3 ? `<span class="more">+${pills.length - 3}</span>` : "")}</button>`);
+      ${!open && !pills.length ? '<span class="cl">休み</span>' : pills.slice(0, 3).join("") + (pills.length > 3 ? `<span class="more">ほか${pills.length - 3}件</span>` : "")}</button>`);
   }
   const plan = [...live].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   $("main").innerHTML = `<div class="stats">

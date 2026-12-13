@@ -257,7 +257,7 @@ const goalName = g => (GOALS.find(x => x[0] === g) || ["", ""])[1];
 const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
-const APP_VER = "12/13-6（キャンセル）";
+const APP_VER = "12/13-7（人数の点）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -502,7 +502,8 @@ function renderReg(edit) {
 function upcoming() { const a = [], t = new Date(); for (let i = 0; i < DAYS; i++) a.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return a; }
 // 男女の人数を点で見せる（1人ずつで成立）
 function pips(c) {
-  const row = (n, cl) => Array.from({ length: NEED }, (_, i) => `<i class="${cl}${n > i ? " on" : ""}"></i>`).join("") + (n > NEED ? `<em>+${n - NEED}</em>` : "");
+  // 1人につき点1つ（せまいので3つまで）。「+1」のような書き方はしない
+  const row = (n, cl) => Array.from({ length: Math.max(NEED, Math.min(n, 3)) }, (_, i) => `<i class="${cl}${n > i ? " on" : ""}"></i>`).join("");
   return `<span class="pp">${row(c.m, "m")}<b></b>${row(c.f, "f")}</span>`;
 }
 function renderCal() {
