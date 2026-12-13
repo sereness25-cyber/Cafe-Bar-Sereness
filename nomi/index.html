@@ -305,7 +305,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-13";
-const APP_VER = "12/13-16（同意の文）";
+const APP_VER = "12/13-17（解散の文）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -521,7 +521,7 @@ function renderLogin() {
     </div>
     <details class="how"><summary>初めての方へ</summary>
       <ol class="steps"><li>プロフィールを登録。写真は不要です</li><li>日時を選んで募集するか、掲示板の募集に参加</li><li>同じ時間に男女各1人以上で成立。あとからの参加もできます</li><li>「また飲みたい」はお互いに選んだときだけ伝わります</li></ol>
-      <p>アプリ内での個別メッセージはありません。集合・解散はお店でお願いします。</p>
+      <p>アプリ内での個別メッセージはありません。集合はお店でお願いします。</p>
     </details>
     <details class="guestShop"><summary>お店・料金</summary>${shopInfo()}</details>`;
   const authErr = e => {
@@ -834,7 +834,7 @@ function formedSheet(id) {
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">🍶</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(t.time)}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
-    <div class="note">・お会計は各自、お店で払います<br>・その日はお店で解散。送り迎えや2軒目の誘いはなしで<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
+    <div class="note">・お会計は各自、お店で払います<br>・キャンセルは${cancelBy(t)}まで（会の${CANCEL_DAYS}日前まで）<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
 }
