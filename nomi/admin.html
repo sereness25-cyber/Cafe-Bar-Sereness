@@ -177,7 +177,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WD = "日月火水木金土";
 const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
 const DAYS = 28, PAST = 60, NEED = 1;
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "17:00", to: "23:00" };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
 // 設定で選べる時間（14:00〜23:30、30分ごと）
 const ALL_TIMES = Array.from({ length: 20 }, (_, i) => String(14 + Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00"));
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -524,7 +524,7 @@ function renderCfg() {
   const c = { ...cfg, closed: [...(cfg.closed || [])], holidays: [...(cfg.holidays || [])] };
   const hols = () => c.holidays.filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="btn sm ghost" data-hol="${h}" style="padding:0 7px">×</button></span>`).join("") || '<span class="lead">なし</span>';
   $("main").innerHTML = `<h2>設定</h2><div class="card">
-      <div class="setrow">会員が選べる時間<span style="white-space:nowrap"><select id="cFrom">${ALL_TIMES.map(t => `<option ${t === (c.from || "17:00") ? "selected" : ""}>${t}</option>`).join("")}</select> 〜 <select id="cTo">${ALL_TIMES.map(t => `<option ${t === (c.to || "23:00") ? "selected" : ""}>${t}</option>`).join("")}</select></span></div>
+      <div class="setrow">会員が選べる時間<span style="white-space:nowrap"><select id="cFrom">${ALL_TIMES.map(t => `<option ${t === (c.from || "19:00") ? "selected" : ""}>${t}</option>`).join("")}</select> 〜 <select id="cTo">${ALL_TIMES.map(t => `<option ${t === (c.to || "23:00") ? "selected" : ""}>${t}</option>`).join("")}</select></span></div>
       <div class="setrow">最初に出す時間（おすすめ）<select id="cTime">${ALL_TIMES.map(t => `<option ${t === c.time ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="setrow" style="display:block">定休日（カレンダーで選べなくなる）<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${c.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
       <div class="setrow" style="display:block">臨時の休み・貸切の日<div class="row" style="margin-top:6px"><input type="date" id="cHol" min="${todayKey()}"><button class="btn ghost" id="cHolAdd">追加</button></div>
