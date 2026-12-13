@@ -70,15 +70,20 @@ service cloud.firestore {
 
     // 成立した会：メンバーと運営だけが読める
     match /tables/{id} {
+      // キャンセルできるのは、会の2日前の日（日本時間）が終わるまで
+      function canCancel() {
+        let d = resource.data.date;
+        return request.time < timestamp.date(int(d[0:4]), int(d[5:7]), int(d[8:10])) - duration.value(33, 'h');
+      }
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if active() && me() in request.resource.data.uids
         && request.resource.data.uids.size() >= 2
         && request.resource.data.st == 'ok';
       allow update: if isAdmin()
-        // メンバーが状態を変える（参加者は変えない）
-        || (signedIn() && me() in resource.data.uids && request.resource.data.uids == resource.data.uids)
-        // メンバーが自分だけ抜ける
-        || (signedIn() && me() in resource.data.uids && !(me() in request.resource.data.uids)
+        // メンバーのキャンセルで、会を取り消しにする（参加者は変えない）。会の2日前まで
+        || (signedIn() && me() in resource.data.uids && request.resource.data.uids == resource.data.uids && canCancel())
+        // メンバーが自分だけキャンセルする。会の2日前まで
+        || (signedIn() && me() in resource.data.uids && !(me() in request.resource.data.uids) && canCancel()
             && resource.data.uids.hasAll(request.resource.data.uids)
             && request.resource.data.uids.size() == resource.data.uids.size() - 1)
         // 「のめる」を押した人が自分だけ加わる
