@@ -142,3 +142,8 @@ main:has(#gLogin) .shopcard {margin:0}
   #gLogin{padding-block:7px}
 }
 @media(max-width:365px){.welcome .skyline{left:9%}}
+.owner-tabs{display:grid;grid-template-columns:1.15fr 1fr;flex:none;background:var(--mtile);border:1px solid var(--line);border-radius:15px;padding:3px;margin-bottom:10px}
+.owner-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;background:transparent;color:var(--sub);font-size:clamp(12px,3.6vw,15px);font-weight:700;min-height:40px;padding:2px}
+.owner-tabs button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 5px #32143f22}
+.owner-tabs small{border-radius:12px;background:#9955aa18;min-width:18px;padding:2px;font-size:11px}
+@media(max-height:670px){.owner-tabs{margin-bottom:6px}.owner-tabs button{min-height:34px}.bh{margin:5px 0}}

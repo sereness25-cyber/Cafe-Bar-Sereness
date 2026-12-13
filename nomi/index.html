@@ -256,7 +256,7 @@
   .tms button.on { background:var(--lamp); border-color:var(--lamp); color:#fff; box-shadow:0 3px 10px rgba(227,150,75,.3); }
   .tms button:active { transform:scale(.95); }
 </style>
-<link rel="stylesheet" href="evening.css?v=1">
+<link rel="stylesheet" href="evening.css?v=2">
 </head>
 <body>
 <header><div class="logo"><small>Café &amp; Bar Sereness公式アプリ</small>のめる日</div>
@@ -320,7 +320,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
 let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
-let pickTm = {}, boardF = "all", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
+let pickTm = {}, boardF = "all", boardOwner = "others", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
@@ -621,6 +621,7 @@ function slotAction(btn, k, tm, msg) {
     const mk = { date: k, time: tm, uid, sex: me.sex, at: serverTimestamp() };
     if (msg) mk.msg = msg;
     marks = marks.filter(m => !(m.date === k && m.uid === uid)).concat([{ ...mk, at: Date.now() }]);
+    if (msg != null) { boardOwner = slotHead(k, tm)?.uid === uid ? "mine" : "others"; boardF = "all"; }
     pickTm.msg = "";
     const mayForm = !!slotTable(k, tm) || enough(counts(k, tm));
     closeSheet(); render(true);
@@ -678,15 +679,18 @@ function renderBoard() {
   const F = {
     all: ["すべて", () => true],
     today: ["今夜", x => x.k === todayKey()],
-    own: ["自分の募集", isOwn],
     f: ["女性を募集中", x => x.c.f < NEED],
     m: ["男性を募集中", x => x.c.m < NEED],
     ok: ["成立済み", x => !!slotTable(x.k, x.tm)],
     wk: ["7日以内", x => daysUntil(x.k) <= 7],
   };
   if (!F[boardF]) boardF = "all";
-  // 自分の募集は、いつも上に出す
-  const shown = list.filter(F[boardF][1]).sort((a, b) => (isOwn(b) - isOwn(a)) || (b.at - a.at));
+  const mineCount = list.filter(isOwn).length;
+  const owners = [["others","他の人からの募集",list.length - mineCount],["mine","あなたの募集",mineCount]];
+  const scope = boardOwner + ":" + boardF;
+  const tonight = list.filter(F.today[1]).length;
+  list = list.filter(x => !!isOwn(x) === (boardOwner === "mine"));
+  const shown = list.filter(F[boardF][1]).sort((a, b) => b.at - a.at);
   const post = x => {
     const who = x.h ? sexName(x.h.sex) : "", msg = x.h && x.h.msg, own = x.h && x.h.uid === user.uid;
     return `<div class="post ${own ? "own" : ""}">
@@ -696,19 +700,21 @@ function renderBoard() {
   };
   const previous = $("main").querySelector(".board-list");
   const scroll = previous?.scrollTop || 0;
-  const tonight = list.filter(F.today[1]).length;
   $("main").innerHTML = `<section class="evening board-intro">${nightSky}${serenyan}
       <h1>今夜、飲める人</h1>
       <p>${tonight ? "今夜の募集は" + tonight + "件" : isOpen(todayKey()) ? "男女各1人から成立" : "今夜はお休みです"}</p>
       <button class="btn" data-new="">＋ 募集する</button></section>
     <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
+    <div class="owner-tabs" role="group" aria-label="募集者">${owners.map(([id,label,total]) => `<button data-owner="${id}" aria-pressed="${boardOwner === id}">${label}<small>${total}</small></button>`).join("")}</div>
     <div class="fl">${Object.entries(F).map(([key,[nm,fn]]) => `<button data-f="${key}" aria-pressed="${key === boardF}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
-    <section class="board-list" aria-label="募集一覧">${shown.length ? shown.map(post).join("") : `<div class="card empty"><b>${list.length ? "この条件の募集はありません" : "まだ募集はありません"}</b><p>${list.length ? "別の条件でも探してみよう。" : "飲みたい日と時間を選んでみよう。"}</p>${list.length ? '<button class="btn ghost sm" data-f="all">すべて見る</button>' : '<button class="btn ghost sm" data-new="">最初の募集を作る</button>'}</div>`}</section>`;
+    <section class="board-list" aria-label="募集一覧">${shown.length ? shown.map(post).join("") : `<div class="card empty"><b>${list.length ? "この条件の募集はありません" : boardOwner === "mine" ? "あなたの募集はありません" : "他の人からの募集はありません"}</b><p>${list.length ? "別の条件でも探してみよう。" : "飲みたい日と時間を選んでみよう。"}</p>${list.length ? '<button class="btn ghost sm" data-f="all">すべて見る</button>' : '<button class="btn ghost sm" data-new="">募集を作る</button>'}</div>`}</section>`;
   const filters = $("main").querySelector(".fl"), selected = filters.querySelector(".on");
   filters.scrollLeft = selected.offsetLeft - (filters.clientWidth - selected.offsetWidth)/2;
-  if (previous?.dataset.filter === boardF) $("main").querySelector(".board-list").scrollTop = scroll;
-  $("main").querySelector(".board-list").dataset.filter = boardF;
+  if (previous?.dataset.filter === scope) $("main").querySelector(".board-list").scrollTop = scroll;
+  $("main").querySelector(".board-list").dataset.filter = scope;
   $("main").onclick = e => {
+    const owner = e.target.closest("[data-owner]");
+    if (owner) { boardOwner = owner.dataset.owner; return renderBoard(); }
     const f = e.target.closest("[data-f]"); if (f) { boardF = f.dataset.f; return renderBoard(); }
     slotClick(e);
   };
