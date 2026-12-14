@@ -310,7 +310,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-13";
-const APP_VER = "12/14-19（曜日ごとの時間）";
+const APP_VER = "12/14-20（写真のきまり）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -609,9 +609,9 @@ function renderReg(edit) {
   const sexLocked = edit && me && ["m", "f"].includes(me.sex);
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
-    <label>写真（なくても大丈夫です）</label>
+    <label>アイコンの写真（なくても大丈夫です）</label>
     <div class="phEdit"><div id="phv">${avaSelf(d.name || "？", d.photo)}</div><div><button class="btn sm ghost" id="phPick" type="button">${d.photo ? "写真を変える" : "写真をえらぶ"}</button>${d.photo ? ` <button class="btn sm ghost" id="phDel" type="button">外す</button>` : ""}
-      <div class="lead" style="margin:4px 0 0;font-size:.78em">本人がわかる写真にしてください。ほかの人が写っている写真や、はだかの写真はのせられません。</div></div>
+      <div class="lead" style="margin:4px 0 0;font-size:.78em">好きなお酒・料理・ペット・景色などの写真にしてください。<b>自分やほかの人の顔が写った写真</b>や、名前・住所・電話番号・車のナンバー・勤め先・学校などがわかる写真はのせられません。</div></div>
       <input type="file" id="phF" accept="image/*" hidden></div>
     <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
@@ -626,7 +626,9 @@ function renderReg(edit) {
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
   const keep = () => { d.name = $("nm").value; d.age = $("ag").value; d.area = $("ar").value; d.word = $("wd").value; if (!edit) { d._adult = $("adult").checked; d._terms = $("terms").checked; } };
   $("phPick").onclick = () => $("phF").click();
-  $("phF").onchange = async () => { try { const v = await shrinkPhoto($("phF").files[0]); keep(); d.photo = v; renderReg(edit); } catch (e) { toast(e.message || "写真を読み込めませんでした"); } };
+  $("phF").onchange = async () => { try { const v = await shrinkPhoto($("phF").files[0]); $("phF").value = ""; keep();
+    if (!(await ask("この写真に、顔（自分・ほかの人）や、名前・住所・車のナンバーなどの個人情報は写っていませんか？\n\n写っている写真は、運営が消すことがあります。", "写っていない"))) return;
+    d.photo = v; renderReg(edit); } catch (e) { toast(e.message || "写真を読み込めませんでした"); } };
   if ($("phDel")) $("phDel").onclick = () => { keep(); d.photo = ""; renderReg(edit); };
   $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
   if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
@@ -634,6 +636,7 @@ function renderReg(edit) {
     d.name = $("nm").value.trim(); d.area = $("ar").value; d.word = $("wd").value.trim();
     const age = parseInt($("ag").value, 10);
     if (!d.name) return toast("ニックネームを入れてください");
+    { const bad = badMsg(d.name) || badMsg(d.word); if (bad) return toast("ニックネームやひとことに、" + bad + "などの個人情報は書けません"); }
     if (!(age >= 20 && age < 100)) return toast("20歳以上の方だけ使えます");
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
