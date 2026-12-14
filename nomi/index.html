@@ -362,7 +362,7 @@ function ask(msg, yes) {
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
 function profileIcon(sex) {
   if (sex !== "m" && sex !== "f") return '<span class="ava" style="background:var(--soft);color:var(--sub)">？</span>';
-  return `<img class="ava" src="icons/profile-${sex}.png?v=59" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
+  return `<img class="ava" src="icons/profile-${sex}.png?v=61" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
 }
 async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
