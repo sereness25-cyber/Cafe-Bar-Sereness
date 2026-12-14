@@ -325,7 +325,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">${IC.pin}${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.6（アイコンを線の絵に）";
+const APP_VER = "1.0.7（読む回数を減らした）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
@@ -383,41 +383,46 @@ async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { awa
 const range = () => { const t = bizNow(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
 async function loadAll() {
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
+  // 見張り（startLive）で最初の中身が届いているものは、読み直さない（読む回数を減らす）
   const [cs, ms, ds, ts, as, rs] = await Promise.all([
-    getDoc(doc(db, "config", "app")),
-    getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
-    getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
-    getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid))),
+    got.cfg ? null : getDoc(doc(db, "config", "app")),
+    got.marks ? null : getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
+    got.days ? null : getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
+    got.tables ? null : getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid))),
     getDocs(query(collection(db, "again"), where("from", "==", uid))),
     getDocs(query(collection(db, "reports"), where("from", "==", uid))).catch(() => ({ docs: [] }))
   ]);
   reported = {}; rs.docs.forEach(d => reported[d.id] = true);
-  cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
-  marks = ms.docs.map(d => d.data());
-  days = {}; ds.docs.forEach(d => days[d.id] = d.data());
-  tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
-  await Promise.all(tables.filter(t => t.st !== "cancelled").map(loadCards));
+  if (cs) cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
+  if (ms) marks = ms.docs.map(d => d.data());
+  if (ds) { days = {}; ds.docs.forEach(d => days[d.id] = d.data()); }
+  if (ts) tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
+  await Promise.all(tables.filter(t => t.st !== "cancelled" && !cardSubs[t.id]).map(loadCards));
   myPC = {}; try { (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs.forEach(d => { const x = d.data(); myPC[x.date] = x; }); } catch (e) { console.error(e); }
   await Promise.all(tables.map(fillCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
-  try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
-  try { sent = sortMsgs((await getDocs(query(collection(db, "msgs"), where("from", "==", uid)))).docs); } catch (e) { sent = []; }
+  if (!got.inbox) try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
+  if (!got.sent) try { sent = sortMsgs((await getDocs(query(collection(db, "msgs"), where("from", "==", uid)))).docs); } catch (e) { sent = []; }
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
 }
 
 /* ---------- 自動で最新にする ---------- */
 // 印・日ごとの状態・自分の飲み会・設定・自分のプロフィールを見張り、変わったら画面を描き直す
-let cardSubs = {};
-function stopLive() { unsubs.forEach(f => f()); unsubs = []; Object.values(cardSubs).forEach(f => f()); cardSubs = {}; clearTimeout(liveT); }
+let cardSubs = {}, cardFirst = {}, got = {};   // got：見張りで最初の中身が届いたもの
+function stopLive() { unsubs.forEach(f => f()); unsubs = []; Object.values(cardSubs).forEach(f => f()); cardSubs = {}; cardFirst = {}; got = {}; clearTimeout(liveT); }
 // 飲み会のメンバーのプロフィール（cards）も見張る。あとからアプリを開いた人のプロフィールが、すぐに出る
 function watchCards() {
   const live = tables.filter(t => t.st !== "cancelled" && !isDone(t) && t.uids.includes(user.uid)).map(t => t.id);
   for (const id of Object.keys(cardSubs)) if (!live.includes(id)) { cardSubs[id](); delete cardSubs[id]; }
-  for (const id of live) if (!cardSubs[id]) cardSubs[id] = onSnapshot(collection(db, "tables", id, "cards"), s => {
-    const t = tables.find(x => x.id === id); if (!t) return;
-    t.cards = {}; s.docs.forEach(d => t.cards[d.id] = d.data()); cardsCache[id] = t.cards; liveLater();
-  }, () => { if (cardSubs[id]) { cardSubs[id](); delete cardSubs[id]; } });
+  for (const id of live) if (!cardSubs[id]) {
+    let done; cardFirst[id] = new Promise(r => done = r);
+    cardSubs[id] = onSnapshot(collection(db, "tables", id, "cards"), s => {
+      const t = tables.find(x => x.id === id); done();
+      if (!t) return;
+      t.cards = {}; s.docs.forEach(d => t.cards[d.id] = d.data()); cardsCache[id] = t.cards; liveLater();
+    }, () => { done(); if (cardSubs[id]) { cardSubs[id](); delete cardSubs[id]; } });
+  }
 }
 let cardsCache = {}, liveLater = () => {};
 let liveT = null;
@@ -425,18 +430,24 @@ function startLive() {
   stopLive();
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
   const later = liveLater = () => { clearTimeout(liveT); liveT = setTimeout(applyLive, 300); };
-  const err = e => console.error(e);
-  unsubs.push(onSnapshot(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)), s => { marks = s.docs.map(d => d.data()); later(); }, err));
-  unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), s => { days = {}; s.docs.forEach(d => days[d.id] = d.data()); later(); }, err));
+  // 最初の中身が届いたら got に印をつける。全部そろうまで待てるようにする（ログインのとき、同じものを2回読まないため）
+  const first = {}, keys = ["marks", "days", "tables", "cfg", "inbox", "sent"];
+  const ready = Promise.all(keys.map(k => new Promise(r => first[k] = r)));
+  const gotIt = k => { if (!got[k]) { got[k] = true; first[k](); } };
+  const err = k => e => { console.error(e); first[k] && first[k](); };
+  unsubs.push(onSnapshot(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)), s => { marks = s.docs.map(d => d.data()); gotIt("marks"); later(); }, err("marks")));
+  unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), s => { days = {}; s.docs.forEach(d => days[d.id] = d.data()); gotIt("days"); later(); }, err("days")));
   unsubs.push(onSnapshot(query(collection(db, "tables"), where("uids", "array-contains", uid)), s => {
     const old = {}; tables.forEach(t => old[t.id] = t.cards);
     tables = s.docs.map(d => ({ id: d.id, ...d.data(), cards: cardsCache[d.id] || old[d.id] })).filter(t => t.date >= past);
-    watchCards(); later();
-  }, err));
-  unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; later(); }, err));
-  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); later(); }, err));
-  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("from", "==", uid)), s => { sent = sortMsgs(s.docs); later(); }, err));
-  unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err));
+    watchCards(); gotIt("tables"); later();
+  }, err("tables")));
+  unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; gotIt("cfg"); later(); }, err("cfg")));
+  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); gotIt("inbox"); later(); }, err("inbox")));
+  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("from", "==", uid)), s => { sent = sortMsgs(s.docs); gotIt("sent"); later(); }, err("sent")));
+  unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err("me")));
+  // 最初の中身（飲み会のメンバーのプロフィールも）がそろうまで待つ。電波が悪いときは5秒で先へ進む
+  return Promise.race([ready.then(() => Promise.all(Object.values(cardFirst))), new Promise(r => setTimeout(r, 5000))]);
 }
 async function applyLive() {
   if (!user || !me) return;
@@ -1249,7 +1260,8 @@ onAuthStateChanged(auth, async u => {
       // 前の写真機能でのせた写真が残っていたら消す（いまはアイコンが男女別のイラスト）
       if (me.photo) { try { await setDoc(doc(db, "users", u.uid), { photo: "" }, { merge: true }); me.photo = ""; } catch (e) { console.error(e); } }
       if (u.email && me.email !== u.email && ["m", "f"].includes(me.sex)) { try { await setDoc(doc(db, "users", u.uid), { email: u.email }, { merge: true }); me.email = u.email; } catch (e) { console.error(e); } }
-      if (!me.banned) await loadAll();
+      // 先に見張りを始め、その中身を使う（同じものを2回読まない）。そろうまで画面は描き直さない
+      if (!me.banned) { acting++; try { await startLive(); await loadAll(); } finally { acting--; } }
     }
     render();
     if (me && !me.banned) noticeNew();
