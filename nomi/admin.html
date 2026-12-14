@@ -819,8 +819,16 @@ function repSheet(id) {
     <h2 style="margin-top:12px">飲み会</h2><div class="list"><button class="item" data-t="${esc(r.table)}"><div class="main"><div class="t">${lbl(r.date)}の飲み会</div><div class="s">${esc(r.table)}</div></div></button></div>
     <label>運営のメモ（対応したことなど）</label><input id="rMemo" maxlength="200" value="${esc(r.memo || "")}">
     <div class="acts"><button class="btn ${open ? "lamp" : "ghost"}" id="rSt">${open ? "対応済みにする" : "未対応に戻す"}</button><button class="btn ghost" id="rSave">メモを保存</button><button class="btn ghost" id="rC">閉じる</button></div>
-    <div class="note">同じ人への通報が重なるときや、危ないことがあったときは、通報された人を開いて「利用を止める」を押してください。</div>`);
+    <div class="note">同じ人への通報が重なるときや、危ないことがあったときは、通報された人を開いて「利用を止める」を押してください。</div>
+    <div class="acts"><button class="btn red" id="rDel">この通報を削除する</button></div>`);
   $("rC").onclick = closeSheet;
+  $("rDel").onclick = async () => {
+    if (!await ask("この通報を削除しますか？\n\n通報の内容と運営のメモが消え、元に戻せません。通報された人の「通報◯件」の数からも外れます。", "削除する", true)) return;
+    busy($("rDel"), async () => {
+      await deleteDoc(doc(db, "reports", id));
+      reports = reports.filter(x => x.id !== id); closeSheet(); render(); toast("通報を削除しました");
+    });
+  };
   $("rSave").onclick = () => busy($("rSave"), async () => { await setDoc(doc(db, "reports", id), { memo: $("rMemo").value.trim() }, { merge: true }); toast("メモを保存しました"); });
   $("rSt").onclick = () => busy($("rSt"), async () => {
     await setDoc(doc(db, "reports", id), open ? { st: "done", memo: $("rMemo").value.trim(), doneAt: serverTimestamp() } : { st: "open", memo: $("rMemo").value.trim() }, { merge: true });
