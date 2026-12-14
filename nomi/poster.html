@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>のめる日 ポスター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#362c40; --sub:#74687b; --line:#e9dfe6; --soft:#f5eff7; --accent:#78408b; --navy:#322543; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9e3ec; color:var(--ink); font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; }
+  .bar { max-width:210mm; margin:0 auto; padding:14px 16px; display:flex; gap:10px; align-items:center; justify-content:space-between; }
+  .bar p { margin:0; font-size:13px; color:var(--sub); }
+  .bar button { border:0; border-radius:999px; padding:10px 20px; font:inherit; font-weight:700; color:#fff; background:linear-gradient(120deg,#724488,#924f83); cursor:pointer; }
+  .wrap { overflow:hidden; padding:0 16px 30px; }
+  .page { width:210mm; height:297mm; margin:0 auto; background:#fffefd; display:flex; flex-direction:column; box-shadow:0 8px 28px #2a183a33; transform-origin:top left; }
+  .top { position:relative; isolation:isolate; overflow:hidden; color:#fff; padding:16mm 14mm 14mm; background:radial-gradient(ellipse at 92% 110%,#ecab8b,transparent 55%),linear-gradient(118deg,#322543 10%,#574172 60%,#97739a); }
+  .skyline { position:absolute; inset:0; z-index:-1; width:100%; height:100%; }
+  .cat { position:absolute; width:46mm; right:12mm; top:50%; transform:translateY(-50%) rotate(6deg); background:#fff; padding:2.5mm; border-radius:32%; box-shadow:0 0 0 1.6mm #ffffff30; }
+  .top small { display:block; color:#ffe0b1; font-size:5mm; font-weight:700; letter-spacing:.03em; }
+  .top .name { font-size:17mm; font-weight:700; letter-spacing:.12em; line-height:1.25; margin:1mm 0 3mm; }
+  .top h1 { margin:0; font-size:10mm; line-height:1.35; }
+  .top p { margin:2mm 0 0; color:#ffe7c1; font-size:5.4mm; }
+  .body { flex:1; padding:10mm 14mm 0; display:flex; flex-direction:column; }
+  h2 { margin:0 0 4mm; font-size:6.4mm; color:var(--accent); }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; margin-bottom:8mm; }
+  .step { background:var(--soft); border-radius:5mm; padding:5mm 4mm; text-align:center; }
+  .step .n { display:inline-grid; place-items:center; width:9mm; height:9mm; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:5mm; }
+  .step .ic { display:block; margin:2.5mm auto 1.5mm; width:12mm; height:12mm; stroke:var(--accent); stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .step b { display:block; font-size:5.2mm; line-height:1.35; }
+  .step span { display:block; margin-top:1.5mm; font-size:3.8mm; color:var(--sub); line-height:1.5; }
+  .main { display:flex; gap:8mm; align-items:center; }
+  .points { flex:1; margin:0; padding:0; list-style:none; }
+  .points li { position:relative; padding:2.6mm 0 2.6mm 8mm; border-bottom:.3mm dashed var(--line); font-size:4.6mm; line-height:1.5; }
+  .points li::before { content:""; position:absolute; left:1mm; top:4.4mm; width:3.6mm; height:3.6mm; border-radius:50%; background:#e6cfee; box-shadow:inset 0 0 0 1mm var(--accent); }
+  .points b { color:var(--ink); }
+  .qr { flex:none; text-align:center; }
+  .qr .box { width:62mm; height:62mm; padding:3.5mm; border:.8mm solid var(--line); border-radius:5mm; background:#fff; }
+  .qr .box svg { width:100%; height:100%; display:block; }
+  .qr p { margin:2.5mm 0 0; font-weight:700; font-size:4.6mm; color:var(--accent); }
+  .qr .url { margin-top:1mm; font-size:2.9mm; color:var(--sub); font-weight:500; word-break:break-all; }
+  .note { margin:auto 0 0; padding:6mm 0 0; font-size:3.4mm; color:var(--sub); line-height:1.6; }
+  .foot { margin-top:5mm; background:var(--navy); color:#fff; padding:6mm 14mm; display:flex; justify-content:space-between; align-items:center; gap:6mm; }
+  .foot b { font-size:6mm; letter-spacing:.04em; }
+  .foot span { font-size:3.6mm; color:#e4d6ea; line-height:1.6; text-align:right; }
+  @page { size:A4; margin:0; }
+  @media print {
+    body { background:#fff; }
+    .bar { display:none; }
+    .wrap { padding:0; overflow:visible; }
+    .page { box-shadow:none; transform:none !important; margin:0; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="bar"><p>A4で印刷できます（余白なし・背景を印刷にしてください）</p><button onclick="print()">印刷する</button></div>
+<div class="wrap"><div class="page" id="page">
+  <div class="top"><svg class="skyline" viewBox="0 0 360 136" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#443459" opacity=".52" d="M0 99h27V85h13v14h26V76h15v23h19V62h8V48h2v14h9v49h44V66h23v37h14V77h12v-9h9v32h27V75h26v18h11V55h21v42h16V70h14v29h24v37H0Z"/>
+  <path fill="#281e40" opacity=".65" d="M0 110h45v-9h27v11h21V96h25v15h20V84h21v24h23V86h19v24h31v-8h15v16h29V99h39V84h14v25h12V95h19v41H0Z"/>
+  <path stroke="#ffd89b" stroke-width="3" opacity=".78" stroke-dasharray="3 5" d="M141 91h14m-14 7h14m32-4h12m-12 6h12m118-8h11m-11 7h10m17 4h12m-12 7h12M214 81h6m-6 8h6"/>
+  <g fill="#ffe8b6"><path d="M192 12a13 13 0 1 0 15 18 14 14 0 0 1-15-18M225 28l1.7 6 5 1.5-5 1.5-1.7 6-1.7-6-5-1.5 5-1.5M334 17l1 4 4 1-4 1-1 4-1-4-4-1 4-1"/>
+  <circle cx="163" cy="40" r="1.4"/><circle cx="199" cy="56" r="1.4"/><circle cx="314" cy="11" r="1.2"/><circle cx="245" cy="14" r="1.4"/></g></svg>
+    <svg viewBox="457 9 390 380" class="cat" role="img" aria-label="手を振るセレにゃん">
+  <defs><clipPath id="wave"><polygon points="457,9 847,9 847,232 826,251 826,389 564,389 555,323 538,255 457,183"/></clipPath></defs>
+  <image href="icons/serenyan.jpg" width="1536" height="1024" clip-path="url(#wave)"/>
+</svg>
+    <small>Café &amp; Bar Sereness公式アプリ</small>
+    <div class="name">のめる日</div>
+    <h1>今夜、飲まない？</h1>
+    <p>男女各1人から、セレネスで乾杯。</p>
+  </div>
+  <div class="body">
+    <h2>つかいかた</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 12.5v5M9.5 15h5"/></svg><b>飲みたい日を<br>募集・参加</b><span>日と時間をえらぶだけ</span></div>
+      <div class="step"><span class="n">2</span><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2.2-5.5 5-5.5s5 2.5 5 5.5M11 20c0-3 2.2-5.5 5-5.5s5 2.5 5 5.5"/></svg><b>男女がそろったら<br>飲み会が成立</b><span>アプリでお知らせ</span></div>
+      <div class="step"><span class="n">3</span><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12l-1.2 6.5a4.9 4.9 0 0 1-9.6 0L6 3ZM12 14.3V21M8 21h8M6.5 6.5h11"/></svg><b>セレネスで<br>一緒に乾杯</b><span>お会計は各自で</span></div>
+    </div>
+    <div class="main">
+      <ul class="points">
+        <li><b>登録・参加は無料</b>。当日の飲食代だけです</li>
+        <li>お酒が飲めなくても大丈夫。<b>ノンアルコールだけの参加もOK</b></li>
+        <li>名前やプロフィールは、<b>成立した飲み会のメンバーにだけ</b>見えます</li>
+        <li id="stampLi">飲み会で来店すると<b>スタンプ</b>がたまります。<span id="goal">5</span>個で<b id="gift">ドリンク1杯</b></li>
+        <li><b>20歳以上・独身</b>の方がご利用いただけます</li>
+      </ul>
+      <div class="qr"><div class="box">QR</div><p>スマホで読みとって登録</p><div class="url">URL</div></div>
+    </div>
+    <p class="note">利用者どうしのメッセージや連絡先の交換はできません。くわしくはアプリの利用規約をご覧ください。困ったときは、お店のスタッフに声をかけてください。</p>
+  </div>
+  <div class="foot"><b>Café &amp; Bar Sereness</b><span>秋田市大町5-2-7 SCビル2F<br>OPEN 19:00（水曜定休）</span></div>
+</div></div>
+<script src="../vendor/qrcode.js"></script>
+<script>
+const URL_APP = "https://sereness25-cyber.github.io/Cafe-Bar-Sereness/nomi/";
+try { const q = qrcode(0, "M"); q.addData(URL_APP); q.make(); document.querySelector(".qr .box").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
+const Q = new URLSearchParams(location.search);
+if (Q.get("stamp") === "0" || Q.get("gift") === "") document.getElementById("stampLi").remove();
+else { if (+Q.get("goal") > 0) document.getElementById("goal").textContent = +Q.get("goal"); if (Q.get("gift")) document.getElementById("gift").textContent = Q.get("gift"); }
+document.querySelector(".qr .url").textContent = URL_APP.replace("https://", "");
+function fit() { const p = document.getElementById("page"), w = p.parentElement.clientWidth, s = Math.min(1, w / p.offsetWidth); p.style.transform = s < 1 ? `scale(${s})` : ""; p.parentElement.style.height = s < 1 ? p.offsetHeight * s + 30 + "px" : ""; }
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
