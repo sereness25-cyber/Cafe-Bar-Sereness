@@ -95,6 +95,7 @@
   .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0 6px; }
   .stamps span { aspect-ratio:1; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:1.15em; }
   .stamps span.on { border:2px solid var(--lamp); background:#fdf1e3; }
+  .vnote { background:var(--soft); border-radius:12px; padding:9px 12px; font-size:.82em; margin-top:10px; line-height:1.6; }
   .gift { background:#fdf1e3; border-radius:12px; padding:10px 12px; font-weight:700; margin-top:6px; }
   .ava.ph { padding:0; overflow:hidden; cursor:zoom-in; } .ava.ph img { width:100%; height:100%; object-fit:cover; display:block; }
   .phEdit { display:flex; align-items:center; gap:12px; margin:4px 0 8px; } .phEdit .ava { width:64px; height:64px; font-size:1.4em; }
@@ -323,7 +324,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "12/14-27（スタンプ5個でドリンク1杯）";
+const APP_VER = "12/14-28（わたしタブを整理）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
@@ -1124,24 +1125,25 @@ function stampCard() {
   return `<div class="card"><b>🍶 来店スタンプ</b> <span class="lead" style="margin:0">${n}個</span>
     <div class="stamps">${Array.from({ length: g }, (_, i) => `<span class="${i < shown ? "on" : ""}">${i < shown ? "🍶" : ""}</span>`).join("")}</div>
     ${ready ? `<div class="gift">🎁 特典が使えます：${esc(cfg.stampGift || "")}<br><span style="font-weight:400;font-size:.88em">お店でこの画面をスタッフに見せてください</span></div>` : `<p class="lead" style="margin:0">あと${g - n}回の来店で「${esc(cfg.stampGift || "")}」</p>`}
-    <p class="lead" style="margin:6px 0 0;font-size:.8em">会に参加してお店に来ると、1つたまります（会が終わったあと、お店が押します）。${me.gifts ? `これまでの特典：${me.gifts}回` : ""}</p></div>`;
+    <p class="lead" style="margin:6px 0 0;font-size:.8em">会に参加して来店すると1つたまります（会のあとにお店が押します）${me.gifts ? `。これまでの特典：${me.gifts}回` : ""}</p></div>`;
 }
 function renderMe() {
+  const vNote = me.verified ? "" : `<div class="vnote">🪪 本人確認はまだです。はじめてお店に来たとき、身分証（運転免許証など）を見せてください。済むと「✓ 本人確認済み」が付きます。${cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。</b>' : ""}</div>`;
   $("main").innerHTML = `<h2>わたし</h2>
-    <div class="card"><b>📩 運営とのメッセージ</b>${unread().length ? ` <b class="msgNew">新着 ${unread().length}</b>` : ""}
-      ${thread().length ? `<div class="chat">${thread().slice(-3).map(bubble).join("")}</div>` : '<p class="lead" style="margin:6px 0 0">運営への質問や連絡を、ここから送れます。</p>'}
-      <div class="acts"><button class="btn ghost" id="toChat">${thread().length ? "メッセージを見る・送る" : "運営にメッセージを送る"}</button></div></div>
-    ${stampCard()}
-    <div class="card"><b>🪪 本人確認</b> ${me.verified ? '<span class="vf">✓ 済み</span>' : ""}
-      <p class="lead" style="margin:6px 0 0">${me.verified ? `${ymdJ(me.verifiedAt)}にお店で確かめました。会のメンバーに見えるプロフィールに「✓ 本人確認済み」と出ます。` : "まだです。はじめてお店に来たとき、スタッフが身分証（運転免許証・マイナンバーカードなど）で、20歳以上であることと本人であることを確かめます。済むと、プロフィールに「✓ 本人確認済み」が付きます。身分証の番号や写しは残しません。"}${!me.verified && cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。先にお店へお越しください。</b>' : ""}</p></div>
-    <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
+    <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div style="flex:1;min-width:0"><div class="nm">${esc(me.name)}${me.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">プロフィールは、成立した会のメンバーにだけ公開されます。</p>
+      ${vNote}
+      <p class="lead" style="margin:10px 0 0;font-size:.82em">プロフィールは、成立した会のメンバーにだけ見えます。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
-    ${isAdmin ? `<div class="card"><b>運営用</b><p class="lead" style="margin:4px 0 10px">日ごとの「のめる」、成立した会、会員、設定は管理ページで見られます。</p><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none">管理ページを開く</a></div>` : ""}
-    <div class="card" style="font-size:.85em;color:var(--sub)">ログイン中：${esc(user.email || "")}（このメールアドレスは運営にも見えます。ほかの会員には見えません）<br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
-    ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-bottom:8px">📲 ホーム画面に追加するには</button>`}
-    <button class="btn ghost wide" id="out">ログアウト</button>
+    ${stampCard()}
+    <div class="card"><b>📩 運営とのメッセージ</b>${unread().length ? ` <b class="msgNew">新着 ${unread().length}</b>` : ""}
+      ${thread().length ? `<div class="chat">${thread().slice(-2).map(bubble).join("")}</div>` : '<p class="lead" style="margin:6px 0 0">質問や連絡は、ここから運営に送れます。</p>'}
+      <div class="acts"><button class="btn ghost" id="toChat">${thread().length ? "メッセージを見る・送る" : "運営にメッセージを送る"}</button></div></div>
+    ${isAdmin ? `<div class="card"><b>運営用</b><div class="acts"><a class="btn" href="admin.html" style="display:block;text-align:center;text-decoration:none;flex:1">管理ページを開く</a></div></div>` : ""}
+    <div class="card"><b>アカウント</b>
+      <div style="font-size:.82em;color:var(--sub);margin-top:6px;line-height:1.7">ログイン中：${esc(user.email || "")}<br>（メールアドレスは運営にだけ見えます）<br>ID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
+      ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-top:10px">📲 ホーム画面に追加するには</button>`}
+      <button class="btn ghost wide" id="out" style="margin-top:8px">ログアウト</button></div>
     <a href="terms.html" style="display:block;text-align:center;margin-top:16px;font-size:.82em;color:var(--sub)">利用規約・プライバシーポリシー</a>
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
