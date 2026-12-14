@@ -503,19 +503,20 @@ function tableSheet(id) {
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この飲み会を取り消す</button>' : ""}
       ${ok ? `<button class="btn" id="tMsg">${IC.mail}メンバー全員にメッセージ</button>` : ""}
-      ${t.st === "cancelled" ? '<button class="btn red" id="tDel">この記録を削除する</button>' : ""}
       ${ok ? `<button class="btn ${isPast(t) ? "lamp" : "ghost"}" id="tDone">${isPast(t) ? "済みにする" : "済みにする（前倒し）"}</button>` : ""}
+      <button class="btn ${t.st === "cancelled" ? "red" : "ghost"}" id="tDel" ${t.st === "cancelled" ? "" : 'style="color:var(--red)"'}>${t.st === "cancelled" ? "この記録を削除する" : "この飲み会を削除する"}</button>
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
   if ($("tDel")) $("tDel").onclick = async () => {
-    if (!await ask("取り消しになったこの飲み会の記録を削除しますか？\n\n元に戻せません。", "削除する", true)) return;
-    busy($("tDel"), async () => {
-      const cs = await getDocs(collection(db, "tables", t.id, "cards"));
-      await Promise.all(cs.docs.map(d => deleteDoc(d.ref)));
-      await deleteDoc(doc(db, "tables", t.id));
-      tables = tables.filter(x => x.id !== t.id);
-      closeSheet(); render(); toast("削除しました");
-    });
+    const soon = ok && !past;
+    const msg = t.st === "cancelled" ? "取り消しになったこの飲み会の記録を削除しますか？\n\n元に戻せません。"
+      : soon ? lbl(t.date) + "の飲み会（" + t.uids.length + "人）を削除しますか？\n\nメンバーのアプリからも消えます（お知らせは出ません）。お知らせを出したいときは「この飲み会を取り消す」を使ってください。\n\n元に戻せません。"
+      : "この飲み会の記録を削除しますか？\n\nメンバーの「終わった飲み会」からも消えます。押された来店スタンプはそのまま残ります。\n\n元に戻せません。";
+    if (!await ask(msg, "削除する", true)) return;
+    // 先に画面から消して、削除は裏で進める（待たせない）
+    tables = tables.filter(x => x.id !== t.id);
+    closeSheet(); render(); toast("削除しました");
+    deleteTable(t, soon).catch(async e => { console.error(e); toast("削除できませんでした。もう一度お試しください"); await reload(); });
   };
   if ($("tMsg")) $("tMsg").onclick = () => composeSheet(t.uids.filter(x => users[x]), lbl(t.date) + " " + tmL(t.time) + "〜 の飲み会のメンバー（" + t.uids.length + "人）", () => tableSheet(id));
   if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
@@ -592,6 +593,17 @@ async function deleteMember(uid) {
   await deleteDoc(doc(db, "users", uid));
 }
 // 飲み会を取り消す（お店の都合）。メンバーの「のめる」も取り消して、すぐに組み直されないようにする
+// 飲み会を削除：メンバーのプロフィール（cards）も消す。これからの飲み会なら、掲示板のその時間と「のめる」も空ける
+async function deleteTable(t, soon) {
+  const jobs = [getDocs(collection(db, "tables", t.id, "cards")).then(cs => Promise.all(cs.docs.map(d => deleteDoc(d.ref))))];
+  if (soon) {
+    const dref = doc(db, "days", sid(t.date, t.time || cfg.time));
+    jobs.push(getDoc(dref).then(ds => ds.exists() && ds.data().table === t.id ? setDoc(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true }) : null));
+    jobs.push(...t.uids.map(u => deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {})));
+  }
+  await Promise.all(jobs);
+  await deleteDoc(doc(db, "tables", t.id));
+}
 async function cancelTable(t) {
   await runTransaction(db, async tx => {
     const dref = doc(db, "days", sid(t.date, t.time || cfg.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};

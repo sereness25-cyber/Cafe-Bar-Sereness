@@ -1102,7 +1102,7 @@ function memberList(t, canAgain, canReport) {
 const PAIR_DAYS = 14, PAIR_MAX = 3;
 const pairId = o => [user.uid, o].sort().join("_");
 const pOther = p => p.a === user.uid ? p.b : p.a;
-const pSrc = p => tables.find(t => t.id === p.src);
+const pSrc = p => tables.find(t => t.id === p.src) || tables.find(t => t.uids.includes(p.a) && t.uids.includes(p.b)); // 元の飲み会が運営に削除されていたら、2人が一緒だったほかの飲み会から名前を引く
 const pName = p => { const t = pSrc(p), c = t && cardOf(t, pOther(p)); return c ? c.name : "相手の方"; };
 const pExpired = p => p.st === "open" && p.at && Date.now() - ms(p.at) > PAIR_DAYS * 864e5;
 const pTable = p => p.table && tables.find(t => t.id === p.table);
