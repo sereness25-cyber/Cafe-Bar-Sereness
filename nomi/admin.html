@@ -503,9 +503,20 @@ function tableSheet(id) {
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この飲み会を取り消す</button>' : ""}
       ${ok ? `<button class="btn" id="tMsg">${IC.mail}メンバー全員にメッセージ</button>` : ""}
+      ${t.st === "cancelled" ? '<button class="btn red" id="tDel">この記録を削除する</button>' : ""}
       ${ok ? `<button class="btn ${isPast(t) ? "lamp" : "ghost"}" id="tDone">${isPast(t) ? "済みにする" : "済みにする（前倒し）"}</button>` : ""}
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
+  if ($("tDel")) $("tDel").onclick = async () => {
+    if (!await ask("取り消しになったこの飲み会の記録を削除しますか？\n\n元に戻せません。", "削除する", true)) return;
+    busy($("tDel"), async () => {
+      const cs = await getDocs(collection(db, "tables", t.id, "cards"));
+      await Promise.all(cs.docs.map(d => deleteDoc(d.ref)));
+      await deleteDoc(doc(db, "tables", t.id));
+      tables = tables.filter(x => x.id !== t.id);
+      closeSheet(); render(); toast("削除しました");
+    });
+  };
   if ($("tMsg")) $("tMsg").onclick = () => composeSheet(t.uids.filter(x => users[x]), lbl(t.date) + " " + tmL(t.time) + "〜 の飲み会のメンバー（" + t.uids.length + "人）", () => tableSheet(id));
   if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
     if (!(await ask(lbl(t.date) + "の飲み会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の「のめる」も取り消します。", "取り消す", true))) return;
