@@ -226,6 +226,10 @@
   .sx { font-size:.72em; color:var(--sub); margin-top:3px; }
   .slot .sr .sx { max-width:84px; text-align:right; }
   .dayTag { display:inline-block; font-size:.72em; padding:1px 8px; border-radius:999px; background:var(--lamp); color:#fff; margin-right:6px; vertical-align:2px; }
+  .chat { max-height:48vh; overflow:auto; display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+  .bub { max-width:85%; align-self:flex-start; background:var(--soft); border-radius:14px 14px 14px 4px; padding:8px 12px; }
+  .bub.me { align-self:flex-end; background:#f3e6c8; border-radius:14px 14px 4px 14px; }
+  .bubT { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92em; } .bub .msgD { margin-top:2px; }
   .msgItem { border-top:1px solid var(--line); padding:10px 0; } .msgItem:first-of-type { border-top:0; }
   .msgD { font-size:.74em; color:var(--sub); } .msgNew { background:var(--lamp); color:#fff; border-radius:999px; padding:0 7px; margin-right:6px; font-size:.95em; }
   .msgT { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92em; margin-top:3px; } .msgItem.new .msgT { font-weight:700; }
@@ -314,7 +318,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "12/14-24（運営からのメッセージ）";
+const APP_VER = "12/14-25（運営とのメッセージ）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -338,7 +342,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
-let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {}, inbox = [];
+let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {}, inbox = [], sent = [];
 let pickTm = {}, boardF = "all", boardOwner = "others", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
@@ -405,6 +409,7 @@ async function loadAll() {
   await Promise.all(tables.map(fillCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
+  try { sent = sortMsgs((await getDocs(query(collection(db, "msgs"), where("from", "==", uid)))).docs); } catch (e) { sent = []; }
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
 }
@@ -438,6 +443,7 @@ function startLive() {
   }, err));
   unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); later(); }, err));
+  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("from", "==", uid)), s => { sent = sortMsgs(s.docs); later(); }, err));
   unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err));
 }
 async function applyLive() {
@@ -459,6 +465,7 @@ async function applyLive() {
   else if (sheetCtx && sheetCtx.n) newSheet();
   else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
   else if (sheetCtx && sheetCtx.f) formedSheet(sheetCtx.f);
+  else if (sheetCtx && sheetCtx.chat) chatSheet(true);
   noticeNew();
   autoForm();
 }
@@ -1048,7 +1055,8 @@ async function withdraw() {
     const myMarks = (await getDocs(query(collection(db, "marks"), where("uid", "==", uid)))).docs;
     const myAgain = (await getDocs(query(collection(db, "again"), where("from", "==", uid)))).docs;
     const myPCs = (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs;
-    const myMsgs = (await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }))).docs;
+    const myMsgs = [...(await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }))).docs,
+      ...(await getDocs(query(collection(db, "msgs"), where("from", "==", uid))).catch(() => ({ docs: [] }))).docs];
     await Promise.all([...myMarks, ...myAgain, ...myPCs, ...myMsgs].map(d => deleteDoc(d.ref)));
     await deleteDoc(doc(db, "users", uid));
     me = null; tables = []; marks = [];
@@ -1063,12 +1071,37 @@ const sortMsgs = docs => docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) 
 const unread = () => inbox.filter(m => !m.read);
 const msgDate = v => { const d = new Date(ms(v)); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 const msgItem = m => `<div class="msgItem ${m.read ? "" : "new"}"><div class="msgD">${m.read ? "" : '<b class="msgNew">新着</b>'}${msgDate(m.at)}　運営より</div><div class="msgT">${esc(m.text)}</div></div>`;
+const thread = () => [...inbox, ...sent].sort((a, b) => ms(a.at) - ms(b.at));
+const bubble = m => { const mine = m.from === user.uid;
+  return `<div class="bub ${mine ? "me" : ""}"><div class="bubT">${esc(m.text)}</div><div class="msgD">${mine ? "あなた" : "運営"}・${msgDate(m.at)}${mine ? (m.read ? "・既読" : "") : (m.read ? "" : '・<b class="msgNew">新着</b>')}</div></div>`; };
+let chatDraft = "";
+// 運営とのやりとり。ここから運営にメッセージを送れる
+function chatSheet(quiet) {
+  sheetCtx = { chat: 1 };
+  const list = thread();
+  openSheet(`<h3>📩 運営とのメッセージ</h3>
+    <div class="chat" id="chatBox">${list.length ? list.map(bubble).join("") : '<p class="lead" style="text-align:center">運営への質問や連絡を、ここから送れます。</p>'}</div>
+    <textarea id="cTx" maxlength="${CHAT_MAX}" rows="3" placeholder="運営へのメッセージ（${CHAT_MAX}字まで）" style="width:100%;box-sizing:border-box;margin-top:8px">${esc(chatDraft)}</textarea>
+    <p class="hint" style="margin:4px 0 0">送った内容は、運営だけが読みます。ほかの会員には見えません。急ぎのときは、お店にお電話ください（<a href="tel:07011479049">070-1147-9049</a>）。</p>
+    <div class="acts"><button class="btn ghost" id="cClose">閉じる</button><button class="btn lamp" id="cSend">送る</button></div>`);
+  const box = $("chatBox"); box.scrollTop = box.scrollHeight;
+  $("cTx").oninput = e => chatDraft = e.target.value;
+  $("cClose").onclick = closeSheet;
+  $("cSend").onclick = () => {
+    const text = $("cTx").value.trim(); if (!text) return toast("メッセージを入れてください");
+    const id = Date.now() + "_" + user.uid + "_in", m = { to: "admin", from: user.uid, text, at: serverTimestamp(), read: false };
+    sent = [{ id, ...m, at: Date.now() }, ...sent]; chatDraft = ""; chatSheet(); toast("運営に送りました");
+    setDoc(doc(db, "msgs", id), m).catch(e => { fail(e); sent = sent.filter(x => x.id !== id); chatDraft = text; chatSheet(); });
+  };
+  if (!quiet) markRead(unread());
+}
+const CHAT_MAX = 500;
 function msgSheet(list) {
   sheetCtx = null;
   openSheet(`<h3>📩 運営からのメッセージ</h3>${list.map(msgItem).join("")}
-    <p class="hint">このメッセージへの返事は、メール（<a href="mailto:${MAIL}">${MAIL}</a>）でお願いします。</p>
-    <div class="acts"><button class="btn lamp" id="mOk">読みました</button></div>`);
+    <div class="acts"><button class="btn ghost" id="mRe">返事を書く</button><button class="btn lamp" id="mOk">読みました</button></div>`);
   $("mOk").onclick = () => { closeSheet(); markRead(list); };
+  $("mRe").onclick = () => { markRead(list); chatSheet(); };
 }
 function markRead(list) {
   const ids = list.filter(m => !m.read).map(m => m.id); if (!ids.length) return;
@@ -1079,8 +1112,9 @@ function markRead(list) {
 /* ---------- わたし ---------- */
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
-    ${inbox.length ? `<div class="card"><b>📩 運営からのメッセージ</b>${inbox.slice(0, 10).map(msgItem).join("")}
-      <p class="hint" style="margin-top:6px">返事は、メール（<a href="mailto:${MAIL}">${MAIL}</a>）でお願いします。</p></div>` : ""}
+    <div class="card"><b>📩 運営とのメッセージ</b>${unread().length ? ` <b class="msgNew">新着 ${unread().length}</b>` : ""}
+      ${thread().length ? `<div class="chat">${thread().slice(-3).map(bubble).join("")}</div>` : '<p class="lead" style="margin:6px 0 0">運営への質問や連絡を、ここから送れます。</p>'}
+      <div class="acts"><button class="btn ghost" id="toChat">${thread().length ? "メッセージを見る・送る" : "運営にメッセージを送る"}</button></div></div>
     <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       <p class="lead" style="margin:10px 0 0">プロフィールは、成立した会のメンバーにだけ公開されます。</p>
@@ -1093,7 +1127,7 @@ function renderMe() {
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   $("quit").onclick = withdraw;
-  if (unread().length) markRead(unread());   // わたしを開いたら読んだことにする
+  $("toChat").onclick = () => chatSheet();
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "", photo: me.photo || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
@@ -1193,7 +1227,7 @@ function noticeNew() {
   const fresh = live.filter(t => !seen.includes(t.id));
   try { localStorage.setItem(KEY, JSON.stringify(live.map(t => t.id))); } catch (e) {}
   if (fresh.length) setTimeout(() => formedSheet(fresh[0].id), 300);
-  else { const nu = unread().filter(m => !msgShown.includes(m.id)); if (nu.length && !$("sheet").classList.contains("open")) { msgShown.push(...nu.map(m => m.id)); setTimeout(() => msgSheet(nu), 300); } }
+  else { const nu = unread().filter(m => !msgShown.includes(m.id)); if (nu.length && !(sheetCtx && sheetCtx.chat) && !$("sheet").classList.contains("open")) { msgShown.push(...nu.map(m => m.id)); setTimeout(() => msgSheet(nu), 300); } }
   const cancelled = tables.filter(t => t.st === "cancelled" && seen.includes(t.id) && t.cancelledBy !== user.uid && !isDone(t));
   if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の会は、お店の都合で取り消しになりました" : "の会は、1人都合が悪くなり取り消しになりました"));
 }
