@@ -401,34 +401,53 @@ async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { awa
 
 /* ---------- 読み込み ---------- */
 const range = () => { const t = bizNow(); return [dkey(t), dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + DAYS - 1))]; };
-async function loadAll() {
+// 見張りとは別に、ひらいたときに1回だけ読むもの（また飲みたい・通報・自分の参加プロフィール）。見張りと同時に読みはじめられる
+function readOnce(uid) {
+  const none = { docs: [] };
+  return {
+    as: getDocs(query(collection(db, "again"), where("from", "==", uid))).catch(e => { console.error(e); return none; }),
+    rs: getDocs(query(collection(db, "reports"), where("from", "==", uid))).catch(() => none),
+    pc: getDocs(query(collection(db, "pcards"), where("uid", "==", uid))).catch(e => { console.error(e); return none; })
+  };
+}
+// 読む回数と待ち時間を減らすため、たがいに関係のないものは同時に読む
+// later = true：終わった飲み会のメンバーなど、最初の画面に要らないものは、画面を出したあとに読む（その分を返す）
+async function loadAll(once, later) {
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
+  const o = once || readOnce(uid), none = { docs: [] };
   // 見張り（startLive）で最初の中身が届いているものは、読み直さない（読む回数を減らす）
-  const [cs, ms, ds, ts, as, rs] = await Promise.all([
+  const [cs, ms, ds, ts, as, rs, pc, ib, sn, pa, pb] = await Promise.all([
     got.cfg ? null : getDoc(doc(db, "config", "app")),
     got.marks ? null : getDocs(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to))),
     got.days ? null : getDocs(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to))),
     got.tables ? null : getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid))),
-    getDocs(query(collection(db, "again"), where("from", "==", uid))),
-    getDocs(query(collection(db, "reports"), where("from", "==", uid))).catch(() => ({ docs: [] }))
+    o.as, o.rs, o.pc,
+    got.inbox ? null : getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => none),
+    got.sent ? null : getDocs(query(collection(db, "msgs"), where("from", "==", uid))).catch(() => none),
+    got.pa ? null : getDocs(query(collection(db, "pairs"), where("a", "==", uid))).catch(e => { console.error(e); return none; }),
+    got.pb ? null : getDocs(query(collection(db, "pairs"), where("b", "==", uid))).catch(e => { console.error(e); return none; })
   ]);
   reported = {}; rs.docs.forEach(d => reported[d.id] = true);
   if (cs) cfg = withCfg(cs.exists() ? cs.data() : {});
   if (ms) marks = ms.docs.map(d => d.data());
   if (ds) { days = {}; ds.docs.forEach(d => days[d.id] = d.data()); }
   if (ts) tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
-  await Promise.all(tables.filter(t => t.st !== "cancelled" && !cardSubs[t.id]).map(loadCards));
-  myPC = {}; try { (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs.forEach(d => { const x = d.data(); myPC[x.date] = x; }); } catch (e) { console.error(e); }
-  await Promise.all(tables.map(fillCards));
+  if (ib) inbox = sortMsgs(ib.docs);
+  if (sn) sent = sortMsgs(sn.docs);
+  if (pa || pb) { pairs = {}; [...(pa || none).docs, ...(pb || none).docs].forEach(d => pairs[d.id] = { id: d.id, ...d.data() }); }
+  myPC = {}; pc.docs.forEach(d => { const x = d.data(); myPC[x.date] = x; });
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
-  if (!got.inbox) try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
-  if (!got.sent) try { sent = sortMsgs((await getDocs(query(collection(db, "msgs"), where("from", "==", uid)))).docs); } catch (e) { sent = []; }
-  if (!got.pa) try {
-    const [pa, pb] = await Promise.all([getDocs(query(collection(db, "pairs"), where("a", "==", uid))), getDocs(query(collection(db, "pairs"), where("b", "==", uid)))]);
-    pairs = {}; [...pa.docs, ...pb.docs].forEach(d => pairs[d.id] = { id: d.id, ...d.data() });
-  } catch (e) { console.error(e); }
   mutual = {};
-  await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
+  // 終わった飲み会のメンバーと、相手の「また飲みたい」を同時に読む
+  const rest = (async () => {
+    await Promise.all([
+      ...tables.filter(t => t.st !== "cancelled" && !cardSubs[t.id]).map(t => loadCards(t).catch(console.error)),
+      ...Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} })
+    ]);
+    await Promise.all(tables.map(fillCards));
+  })();
+  if (later) return { rest };
+  await rest;
 }
 
 /* ---------- 自動で最新にする ---------- */
@@ -1496,21 +1515,36 @@ onAuthStateChanged(auth, async u => {
   stopLive(); user = u; me = null; isAdmin = false;
   if (!u) { render(); return; }
   $("main").innerHTML = '<div class="empty">読み込み中…</div>';
+  // 前にこの端末で登録済みだった人は、プロフィールを読むのと同時に、掲示板などの読み込みも始める（開くまでを短くする）
+  const regKey = "nomeruhi_reg_" + u.uid, wasReg = (() => { try { return localStorage.getItem(regKey) === "1"; } catch (e) { return false; } })();
+  let ok = false, rest = null;
+  acting++;
   try {
+    const live = wasReg ? startLive() : null, once = wasReg ? readOnce(u.uid) : null;
     const [ps, as] = await Promise.all([getDoc(doc(db, "users", u.uid)), getDoc(doc(db, "admins", u.uid)).catch(() => null)]);
+    if (user !== u) return;   // 待っている間にログアウトした
     isAdmin = !!(as && as.exists());
     if (ps.exists()) {
       me = ps.data();
+      try { localStorage.setItem(regKey, "1"); } catch (e) {}
       // 運営が連絡できるように、ログインのメールアドレスをプロフィールに入れておく（運営と本人にだけ見える）
       // 前の写真機能でのせた写真が残っていたら消す（いまはアイコンが男女別のイラスト）
       if (me.photo) { try { await setDoc(doc(db, "users", u.uid), { photo: "" }, { merge: true }); me.photo = ""; } catch (e) { console.error(e); } }
       if (u.email && me.email !== u.email && ["m", "f"].includes(me.sex)) { try { await setDoc(doc(db, "users", u.uid), { email: u.email }, { merge: true }); me.email = u.email; } catch (e) { console.error(e); } }
       // 先に見張りを始め、その中身を使う（同じものを2回読まない）。そろうまで画面は描き直さない
-      if (!me.banned) { acting++; try { await startLive(); await loadAll(); } finally { acting--; } }
+      if (!me.banned) { await (live || startLive()); ({ rest } = await loadAll(once, true)); } else stopLive();
+    } else {
+      if (live) stopLive();
+      try { localStorage.removeItem(regKey); } catch (e) {}
     }
-    render();
-    if (me && !me.banned) noticeNew();
+    ok = true;
   } catch (e) { fail(e); $("main").innerHTML = '<div class="empty">読み込めませんでした。<br>しばらくしてから、ページを開き直してください。</div>'; }
+  finally { acting--; }
+  if (!ok || user !== u) return;
+  render();
+  if (me && !me.banned) noticeNew();
+  // 残りが届いたら、画面を新しくする（入力中は待つ）
+  if (rest) rest.then(() => { if (user === u) liveLater(); }).catch(console.error);
 });
 </script>
 </body>
