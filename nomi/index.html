@@ -320,11 +320,11 @@ const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
-const TERMS_VER = "2026-12-14.2";
-const APP_VER = "1.0（正式版）";
+const TERMS_VER = "2026-12-14";
+const APP_VER = "1.0.1（正式版）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: true };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
 // 選べる時間（30分ごと）。運営の設定の「from」から「to」まで
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -362,7 +362,7 @@ function ask(msg, yes) {
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
 function profileIcon(sex) {
   if (sex !== "m" && sex !== "f") return '<span class="ava" style="background:var(--soft);color:var(--sub)">？</span>';
-  return `<img class="ava" src="icons/profile-${sex}.png?v=59" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
+  return `<img class="ava" src="icons/profile-${sex}.png?v=61" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
 }
 async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
@@ -602,7 +602,7 @@ function renderLogin() {
 function renderTermsAgree() {
   $("tabs").hidden = true; editing = true;
   $("main").innerHTML = `<h2>利用規約とプライバシーポリシー</h2>
-    <p class="lead">${me.termsVer ? "正式公開にあわせて、利用規約を変えました（募集・参加は、お店で本人確認が済んだ方だけになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
+    <p class="lead">${me.termsVer ? "利用規約を変えました（成立した会のキャンセルは、運営へのメールになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
     <div class="card"><p style="margin:0 0 10px;font-size:.9em">特に大事なところ</p><ul style="margin:0;padding-left:1.2em;font-size:.88em;line-height:1.8">
       <li>募集のひとことに、電話番号・メールアドレス・LINE IDなどの連絡先は書けません</li>
       <li>成立した会は、アプリからはキャンセルできません。キャンセルは運営にメールでご連絡ください</li>
