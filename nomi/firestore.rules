@@ -16,17 +16,15 @@ service cloud.firestore {
     function vOk(d) { return !('verified' in d) || d.verified != true || myVerified(); }
     // 設定で「本人確認が済んだ人だけ参加できる」にしているか
     function needVerify() { return exists(/databases/$(database)/documents/config/app) && get(/databases/$(database)/documents/config/app).data.get('needVerify', false) == true; }
-    function photoOk(d) {
-      return !('photo' in d) || d.photo == ''
-        || (d.photo is string && d.photo.size() <= 90000 && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
-    }
+    // 写真はのせられない（プロフィールのアイコンは男女別の決まったイラスト）。前の写真を消すことだけできる
+    function photoOk(d) { return !('photo' in d) || d.photo == ''; }
     function profileOk() {
       let d = request.resource.data;
       return d.age is int && d.age >= 20 && d.age < 100
         && d.sex in ['m', 'f']
         && d.name is string && d.name.size() > 0 && d.name.size() <= 10
         && d.word is string && d.word.size() <= 40
-        // 写真：なし、または小さくした JPEG（アプリが自動で小さくする）
+        // 写真はのせられない
         && photoOk(d)
         // メールアドレスは、ログインしたアカウントのものだけ入れられる
         && (!('email' in d) || d.email == '' || d.email == request.auth.token.get('email', ''));

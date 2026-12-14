@@ -321,7 +321,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.1（正式版）";
+const APP_VER = "1.0.2（アイコンを男女別のイラストに）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
@@ -362,7 +362,7 @@ function ask(msg, yes) {
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
 function profileIcon(sex) {
   if (sex !== "m" && sex !== "f") return '<span class="ava" style="background:var(--soft);color:var(--sub)">？</span>';
-  return `<img class="ava" src="icons/profile-${sex}.png?v=61" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
+  return `<img class="ava" src="icons/profile-${sex}.png?v=62" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
 }
 async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
@@ -522,7 +522,7 @@ const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "�
 const mfText = c => `男性${c.m}・女性${c.f}`;
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
-const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", photo: "", verified: me.verified === true });
+const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", verified: me.verified === true });
 
 // 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
 async function tryForm(k, tm) {
@@ -1233,6 +1233,8 @@ onAuthStateChanged(auth, async u => {
     if (ps.exists()) {
       me = ps.data();
       // 運営が連絡できるように、ログインのメールアドレスをプロフィールに入れておく（運営と本人にだけ見える）
+      // 前の写真機能でのせた写真が残っていたら消す（いまはアイコンが男女別のイラスト）
+      if (me.photo) { try { await setDoc(doc(db, "users", u.uid), { photo: "" }, { merge: true }); me.photo = ""; } catch (e) { console.error(e); } }
       if (u.email && me.email !== u.email && ["m", "f"].includes(me.sex)) { try { await setDoc(doc(db, "users", u.uid), { email: u.email }, { merge: true }); me.email = u.email; } catch (e) { console.error(e); } }
       if (!me.banned) await loadAll();
     }
