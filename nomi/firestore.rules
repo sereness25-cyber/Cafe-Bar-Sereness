@@ -10,7 +10,12 @@ service cloud.firestore {
     // 利用を止められていない会員
     function active() { return registered() && get(/databases/$(database)/documents/users/$(me())).data.get('banned', false) != true; }
     // 運営だけが書きかえる項目
-    function adminKeys() { return ['banned', 'bannedAt', 'noShow']; }
+    function adminKeys() { return ['banned', 'bannedAt', 'noShow', 'verified', 'verifiedAt', 'stamps', 'gifts', 'giftAt']; }
+    // 本人確認済み：運営がお店で確かめた人だけ。会のプロフィールに「本人確認済み」と書けるのも、その人だけ
+    function myVerified() { return get(/databases/$(database)/documents/users/$(me())).data.get('verified', false) == true; }
+    function vOk(d) { return !('verified' in d) || d.verified != true || myVerified(); }
+    // 設定で「本人確認が済んだ人だけ参加できる」にしているか
+    function needVerify() { return exists(/databases/$(database)/documents/config/app) && get(/databases/$(database)/documents/config/app).data.get('needVerify', false) == true; }
     function photoOk(d) {
       return !('photo' in d) || d.photo == ''
         || (d.photo is string && d.photo.size() <= 90000 && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
@@ -36,7 +41,7 @@ service cloud.firestore {
           // 性別は登録後に変えられない（前の値が男女以外のときだけ選び直せる）
           && (!(resource.data.sex in ['m', 'f']) || request.resource.data.sex == resource.data.sex)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminKeys()))
-        // 運営は、利用停止と来なかった回数だけを書きかえられる。写真は消すことだけできる
+        // 運営は、利用停止・来なかった回数・本人確認・来店スタンプだけを書きかえられる。写真は消すことだけできる
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(adminKeys().concat(['photo']))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photo']) || request.resource.data.photo == ''));
       // 本人と運営が消せる（運営は管理ページの「会員を削除」）
@@ -69,7 +74,8 @@ service cloud.firestore {
         && (!('time' in request.resource.data) || request.resource.data.time.matches('^[0-2][0-9]:[0-5][0-9]$'))
         && request.resource.data.sex == get(/databases/$(database)/documents/users/$(me())).data.sex
         && request.resource.data.uid == me()
-        && id == request.resource.data.date + '_' + me();
+        && id == request.resource.data.date + '_' + me()
+        && (!needVerify() || myVerified());
       allow delete: if (signedIn() && resource.data.uid == me()) || isAdmin();
       // 運営は、掲示板のひとことだけを消せる
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msg']);
@@ -102,7 +108,7 @@ service cloud.firestore {
         allow read: if signedIn() && (me() in get(/databases/$(database)/documents/tables/$(id)).data.uids || isAdmin());
         allow create, update: if registered() && me() == uid
           && request.resource.data.uid == uid
-          && photoOk(request.resource.data)
+          && photoOk(request.resource.data) && vOk(request.resource.data)
           && me() in getAfter(/databases/$(database)/documents/tables/$(id)).data.uids;
         // 運営は、写真を消すことだけできる
         allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
@@ -125,7 +131,7 @@ service cloud.firestore {
         && id == request.resource.data.date + '_' + me()
         && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.time is string && request.resource.data.time.matches('^[0-2][0-9]:[0-5][0-9]$')
-        && photoOk(request.resource.data);
+        && photoOk(request.resource.data) && vOk(request.resource.data);
       // 運営は、写真を消すことだけできる
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
         && request.resource.data.photo == '';
