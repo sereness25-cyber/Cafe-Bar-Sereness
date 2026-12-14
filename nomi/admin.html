@@ -836,6 +836,9 @@ function renderCfg() {
         <div class="row" style="margin-top:6px;align-items:center;gap:8px"><select id="cGoal" style="width:auto">${[3, 5, 6, 8, 10, 12, 15, 20].map(n => `<option value="${n}" ${n === (c.stampGoal || 5) ? "selected" : ""}>${n}個</option>`).join("")}</select><span>で</span><input id="cGift" maxlength="20" value="${esc(c.stampGift || "")}" placeholder="例：ドリンク1杯"></div></div>
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
       <div class="note">会員は、その曜日の範囲から30分ごとに時間を選んで募集します。夜中の時間（翌1:00など）は、その前の日の夜の飲み会として数えます。範囲を変えても、すでにある募集や成立した飲み会の時間は変わりません。成立のきまり（同じ時間に男女1人ずつ以上）はアプリに組み込んであります。</div></div>
+    <h2>データの控え（CSV）</h2><div class="card" style="font-size:.85em">
+      <p style="margin:0 0 10px">Excel などで開ける形で、記録をこの端末に保存します。無料プランには自動のバックアップがないので、月に1回くらい保存しておくと安心です。個人情報が入っているので、保存したファイルの扱いに気をつけてください。</p>
+      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" data-csv="users">会員の一覧</button><button class="btn ghost" data-csv="tables">飲み会の記録</button><button class="btn ghost" data-csv="reports">通報の記録</button></div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <div class="acts">${standalone() ? "" : `<button class="btn lamp" id="inst">${IC.phone}ホーム画面に追加</button>`}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
@@ -850,6 +853,46 @@ function renderCfg() {
     const open = Object.entries(c.week).filter(([i]) => !c.closed.includes(+i)).map(([, w]) => w);
     if (open.length) { c.from = open.map(w => w.from).sort()[0]; c.to = open.map(w => w.to).sort().pop(); } c.holidays = c.holidays.filter(h => h >= plus(-1)); await setDoc(doc(db, "config", "app"), c); cfg = c; toast("保存しました"); });
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
+  document.querySelectorAll("[data-csv]").forEach(b => b.onclick = () => busy(b, () => exportCsv(b.dataset.csv)));
+}
+
+/* ---------- データの控え（CSV） ---------- */
+const ymdhm = v => { const t = ms(v); if (!t) return ""; const d = new Date(t); return ymd(t) + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const rawName = uid => (users[uid] && users[uid].name) || "（退会した人）";
+function downloadCsv(name, head, rows) {
+  const cell = v => { const x = v == null ? "" : String(v); return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const text = [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n");
+  // 先頭に BOM をつけて、Excel で文字化けしないようにする
+  const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+async function exportCsv(kind) {
+  const today = todayKey().replace(/-/g, "");
+  if (kind === "users") {
+    const list = Object.values(users).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+    downloadCsv(`nomeruhi_members_${today}.csv`,
+      ["ID", "ニックネーム", "性別", "年齢", "地域", "どんな人と飲みたいか", "好きなお酒", "ひとこと", "メールアドレス", "登録日", "規約に同意した日", "本人確認", "本人確認をした日", "来店スタンプ", "特典を渡した回数", "来なかった回数", "利用停止"],
+      list.map(u => [u.uid, u.name, sexName(u.sex), u.age, u.area, GOALS[u.goal] || "", (u.drinks || []).join("・"), u.word, u.email, ymd(u.createdAt), ymd(u.termsAt), u.verified ? "済み" : "まだ", ymd(u.verifiedAt), u.stamps || 0, u.gifts || 0, u.noShow || 0, u.banned ? "停止中" : ""]));
+    return toast(list.length + "人分を保存しました");
+  }
+  if (kind === "tables") {
+    // 管理ページは60日分だけ読んでいるので、控えのときは全部を読み直す
+    const all = (await getDocs(collection(db, "tables"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const st = t => t.st === "cancelled" ? "取り消し" : t.st === "done" ? "済み" : t.date < todayKey() ? "確認待ち" : "成立";
+    downloadCsv(`nomeruhi_nomikai_${today}.csv`,
+      ["ID", "日付", "時間", "状態", "人数", "男性", "女性", "メンバー", "来なかった人", "スタンプを押した人", "成立した日時", "取り消しの理由"],
+      all.map(t => { const c = cnt(t.uids || []); return [t.id, t.date, tmL(t.time), st(t), (t.uids || []).length, c.m, c.f, (t.uids || []).map(rawName).join("・"), (t.noshow || []).map(rawName).join("・"), (t.stamped || []).map(rawName).join("・"), ymdhm(t.createdAt),
+        t.st === "cancelled" ? (t.cancelledBy === "admin" ? "運営（お店の都合）" : (t.cancelNote || "メンバーが外れたため")) : ""]; }));
+    return toast(all.length + "件を保存しました");
+  }
+  if (kind === "reports") {
+    const list = [...reports].sort((a, b) => ms(a.at) - ms(b.at));
+    downloadCsv(`nomeruhi_reports_${today}.csv`,
+      ["ID", "通報した日時", "飲み会の日付", "通報した人", "通報された人", "理由", "くわしい内容", "状態", "運営のメモ"],
+      list.map(x => [x.id, ymdhm(x.at), x.date, rawName(x.from), rawName(x.to), REASONS[x.reason] || x.reason, x.text, x.st === "open" ? "未対応" : "対応済み", x.memo || ""]));
+    return toast(list.length + "件を保存しました");
+  }
 }
 
 /* ---------- ホーム画面に追加 ---------- */
