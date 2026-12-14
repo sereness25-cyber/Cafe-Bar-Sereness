@@ -376,6 +376,39 @@ function personRow(u, extra = "") {
     <div class="s">${esc(ageBand(x.age))}・${esc(x.area || "")}・${GOALS[x.goal] || ""}${x.noShow ? `　<span class="tag ns">来なかった ${x.noShow}回</span>` : ""}${repsTo(u).length ? `　<span class="tag ban">通報 ${repsTo(u).length}件</span>` : ""}${x.banned ? '　<span class="tag ban">停止中</span>' : ""}</div></div>${extra}</button>`;
 }
 
+/* ---------- 運営からのメッセージ（運営 → 会員の一方通行。会員の返事はメールで届く） ---------- */
+const MSG_MAX = 500;
+const msgWhen = v => { const d = new Date(ms(v)); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+async function loadMsgsTo(uid) {
+  try {
+    const list = (await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
+    if (!$("uMsgs")) return;
+    $("uMsgs").innerHTML = list.length ? `<div class="list">${list.map(m => `<div class="item"><div class="main"><div class="s">${msgWhen(m.at)}　${m.read ? "既読" : '<b style="color:var(--red)">未読</b>'}</div>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em">${esc(m.text)}</div></div><button class="btn sm ghost" data-mdel="${m.id}">消す</button></div>`).join("")}</div>` : '<p class="lead">まだ送っていません</p>';
+    $("uMsgs").onclick = e => { const b = e.target.closest("[data-mdel]"); if (!b) return; e.stopPropagation(); busy(b, async () => {
+      if (!(await ask("このメッセージを消しますか？\n会員の画面からも消えます。", "消す", true))) return;
+      await deleteDoc(doc(db, "msgs", b.dataset.mdel)); loadMsgsTo(uid); toast("消しました"); }); };
+  } catch (e) { console.error(e); if ($("uMsgs")) $("uMsgs").innerHTML = '<p class="lead">読み込めませんでした（ルールを最新にしてください）</p>'; }
+}
+function composeSheet(uids, who, back) {
+  sheetCtx = null;
+  openSheet(`<h3>✉ メッセージを送る</h3><p class="lead" style="margin:0 0 8px">あて先：${esc(who)}</p>
+    <textarea id="mTx" maxlength="${MSG_MAX}" rows="6" style="width:100%;box-sizing:border-box" placeholder="例：本日は貸切のため、21:00からのご案内になります。"></textarea>
+    <div class="lead" style="text-align:right;margin:2px 0 6px"><span id="mN">0</span>/${MSG_MAX}字</div>
+    <div class="note" style="margin:0">会員のアプリの「わたし」と、次にアプリを開いたときのお知らせに出ます。会員からの返事は、メール（c.b.sereness@gmail.com）に届きます。</div>
+    <div class="acts"><button class="btn ghost" id="mBack">もどる</button><button class="btn lamp" id="mSend">送る</button></div>`);
+  $("mTx").oninput = () => $("mN").textContent = $("mTx").value.length;
+  $("mBack").onclick = back;
+  $("mSend").onclick = () => busy($("mSend"), async () => {
+    const text = $("mTx").value.trim(); if (!text) return toast("メッセージを入れてください");
+    if (!uids.length) return toast("送れる会員がいません");
+    if (!(await ask(who + " にメッセージを送りますか？", "送る"))) return;
+    const now = Date.now();
+    await Promise.all(uids.map((to, i) => setDoc(doc(db, "msgs", now + "_" + i + "_" + to), { to, text, from: user.uid, at: serverTimestamp(), read: false })));
+    toast("送りました"); back();
+  });
+}
+
 /* ---------- 募集・会（掲示板と会の一覧をひとつに） ---------- */
 const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
 const needCheck = t => t.st === "ok" && isPast(t);   // 終わったのに「済み」にしていない会
@@ -423,9 +456,11 @@ function tableSheet(id) {
     ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "がキャンセルしたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この会を取り消す</button>' : ""}
+      ${ok ? '<button class="btn" id="tMsg">✉ メンバー全員にメッセージ</button>' : ""}
       ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
+  if ($("tMsg")) $("tMsg").onclick = () => composeSheet(t.uids.filter(x => users[x]), lbl(t.date) + " " + tmL(t.time) + "〜 の会のメンバー（" + t.uids.length + "人）", () => tableSheet(id));
   if ($("tCx")) $("tCx").onclick = () => busy($("tCx"), async () => {
     if (!(await ask(lbl(t.date) + "の会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の「のめる」も取り消します。", "取り消す", true))) return;
     await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
@@ -472,6 +507,9 @@ async function deleteMember(uid) {
   await Promise.all(pcs.docs.map(d => deleteDoc(d.ref).catch(() => {})));
   // 2. これからの会から外す（男女どちらかが0人になれば、その会は取り消し）
   for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
+  // メッセージも消す
+  const mm = await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }));
+  await Promise.all(mm.docs.map(d => deleteDoc(d.ref).catch(() => {})));
   // 3. 「のめる」をすべて消す
   const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
   await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
@@ -533,9 +571,11 @@ function userSheet(uid) {
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
     <h2>参加した会（${PAST}日前から）</h2>
     ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
+    ${users[uid] ? `<h2>メッセージ</h2><div id="uMsgs"><p class="lead">読み込み中…</p></div><div class="acts" style="margin-top:8px"><button class="btn lamp" id="uMsg">✉ メッセージを送る</button></div>` : ""}
     <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
+  if ($("uMsg")) { $("uMsg").onclick = () => composeSheet([uid], u.name + "さん", () => userSheet(uid)); loadMsgsTo(uid); }
   if ($("uPh")) $("uPh").onclick = () => busy($("uPh"), async () => {
     if (!(await ask(u.name + "さんの写真を消しますか？\n会のメンバーに見えている写真も消えます。本人はあとで別の写真をのせられます。", "消す", true))) return;
     await setDoc(doc(db, "users", uid), { photo: "" }, { merge: true });

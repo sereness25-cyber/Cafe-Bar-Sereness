@@ -226,6 +226,9 @@
   .sx { font-size:.72em; color:var(--sub); margin-top:3px; }
   .slot .sr .sx { max-width:84px; text-align:right; }
   .dayTag { display:inline-block; font-size:.72em; padding:1px 8px; border-radius:999px; background:var(--lamp); color:#fff; margin-right:6px; vertical-align:2px; }
+  .msgItem { border-top:1px solid var(--line); padding:10px 0; } .msgItem:first-of-type { border-top:0; }
+  .msgD { font-size:.74em; color:var(--sub); } .msgNew { background:var(--lamp); color:#fff; border-radius:999px; padding:0 7px; margin-right:6px; font-size:.95em; }
+  .msgT { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92em; margin-top:3px; } .msgItem.new .msgT { font-weight:700; }
   .nonal { font-size:.78em; opacity:.9; max-width:56%; }
   .hint { font-size:.8em; color:var(--sub); margin:12px 0 0; line-height:1.7; }
   .lnk { border:0; background:none; color:var(--lamp); font-weight:700; padding:0; font-size:1em; }
@@ -273,7 +276,7 @@
   <button data-t="cal"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg></span>カレンダー</button>
   <button data-t="plan"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM8 12l3 3 5-6"/></svg></span>予定<i class="badge" id="bdg" hidden></i></button>
   <button data-t="shop"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>お店・料金</button>
-  <button data-t="me"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 6 0 0 1 16 0Z"/></svg></span>わたし</button>
+  <button data-t="me"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 6 0 0 1 16 0Z"/></svg></span>わたし<i class="badge" id="bdgMe" hidden></i></button>
 </nav>
 <div class="sheetBg" id="bg"></div>
 <div class="sheet" id="sheet"></div>
@@ -283,7 +286,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, runTransaction, serverTimestamp, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDfgdBUZke42NkIcWZAGNWfll4VytwWKEM",
@@ -311,7 +314,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "12/14-23（キャンセルはメール）";
+const APP_VER = "12/14-24（運営からのメッセージ）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -335,7 +338,7 @@ const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
-let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {};
+let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {}, inbox = [];
 let pickTm = {}, boardF = "all", boardOwner = "others", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
@@ -401,6 +404,7 @@ async function loadAll() {
   myPC = {}; try { (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs.forEach(d => { const x = d.data(); myPC[x.date] = x; }); } catch (e) { console.error(e); }
   await Promise.all(tables.map(fillCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
+  try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
 }
@@ -433,6 +437,7 @@ function startLive() {
     watchCards(); later();
   }, err));
   unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; later(); }, err));
+  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); later(); }, err));
   unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err));
 }
 async function applyLive() {
@@ -738,7 +743,9 @@ function slotAction(btn, k, tm, msg) {
     } catch (e) { undo(e); } finally { acting--; }
   };
   if (tm === myTm && msg == null) return ask(`${lbl(k)} ${tmL(tm)}の参加をやめますか？`, "やめる").then(ok => ok && run());
-  if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${tmL(myTm)}に参加待ちです。${tmL(tm)}に変えますか？（1日に1つの時間だけ参加できます）`, "変える").then(ok => ok && run());
+  const NO_CANCEL = "\n\n※ 会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。";
+  if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${tmL(myTm)}に参加待ちです。${tmL(tm)}に変えますか？（1日に1つの時間だけ参加できます）` + NO_CANCEL, "変える").then(ok => ok && run());
+  if (msg == null) return ask(`${lbl(k)} ${tmL(tm)}〜 の会に参加しますか？` + NO_CANCEL, "参加する").then(ok => ok && run());
   run();
 }
 // 成立した会を1つだけ読み込む（全部を読み直さない）
@@ -889,6 +896,7 @@ function newSheet(k0) {
     <input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
     <p class="mnote">名前なしで掲示板に出ます。<b>電話番号・メールアドレス・LINE ID</b>などの連絡先は書けません。</p>
     ${mine ? `<p class="hint" style="color:var(--lamp)">${lbl(k)}は ${tmL(mTime(mine))} に参加待ちです。募集すると、そちらはやめになります。</p>` : ""}
+    <p class="hint" style="margin:10px 0 0;color:var(--ink)">⚠ 会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。</p>
     <button class="btn lamp wide" id="nGo" style="margin-top:12px" ${pickTm.tm ? "" : "disabled"}>🍶 ${lbl(k)} ${tmL(pickTm.tm)} で募集する</button>
     <div class="acts"><button class="btn ghost" id="shC">やめる</button></div>`);
   const sel = $("nDt").querySelector(".on"); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
@@ -1040,7 +1048,8 @@ async function withdraw() {
     const myMarks = (await getDocs(query(collection(db, "marks"), where("uid", "==", uid)))).docs;
     const myAgain = (await getDocs(query(collection(db, "again"), where("from", "==", uid)))).docs;
     const myPCs = (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs;
-    await Promise.all([...myMarks, ...myAgain, ...myPCs].map(d => deleteDoc(d.ref)));
+    const myMsgs = (await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }))).docs;
+    await Promise.all([...myMarks, ...myAgain, ...myPCs, ...myMsgs].map(d => deleteDoc(d.ref)));
     await deleteDoc(doc(db, "users", uid));
     me = null; tables = []; marks = [];
     try { await deleteUser(auth.currentUser); } catch (e) { console.warn(e); await signOut(auth); }
@@ -1049,9 +1058,29 @@ async function withdraw() {
   finally { acting--; }
 }
 
+/* ---------- 運営からのメッセージ（運営 → 会員の一方通行。返事はメールで） ---------- */
+const sortMsgs = docs => docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
+const unread = () => inbox.filter(m => !m.read);
+const msgDate = v => { const d = new Date(ms(v)); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const msgItem = m => `<div class="msgItem ${m.read ? "" : "new"}"><div class="msgD">${m.read ? "" : '<b class="msgNew">新着</b>'}${msgDate(m.at)}　運営より</div><div class="msgT">${esc(m.text)}</div></div>`;
+function msgSheet(list) {
+  sheetCtx = null;
+  openSheet(`<h3>📩 運営からのメッセージ</h3>${list.map(msgItem).join("")}
+    <p class="hint">このメッセージへの返事は、メール（<a href="mailto:${MAIL}">${MAIL}</a>）でお願いします。</p>
+    <div class="acts"><button class="btn lamp" id="mOk">読みました</button></div>`);
+  $("mOk").onclick = () => { closeSheet(); markRead(list); };
+}
+function markRead(list) {
+  const ids = list.filter(m => !m.read).map(m => m.id); if (!ids.length) return;
+  inbox = inbox.map(m => ids.includes(m.id) ? { ...m, read: true } : m); render(true);
+  ids.forEach(id => updateDoc(doc(db, "msgs", id), { read: true, readAt: serverTimestamp() }).catch(console.error));
+}
+
 /* ---------- わたし ---------- */
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
+    ${inbox.length ? `<div class="card"><b>📩 運営からのメッセージ</b>${inbox.slice(0, 10).map(msgItem).join("")}
+      <p class="hint" style="margin-top:6px">返事は、メール（<a href="mailto:${MAIL}">${MAIL}</a>）でお願いします。</p></div>` : ""}
     <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       <p class="lead" style="margin:10px 0 0">プロフィールは、成立した会のメンバーにだけ公開されます。</p>
@@ -1064,6 +1093,7 @@ function renderMe() {
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   $("quit").onclick = withdraw;
+  if (unread().length) markRead(unread());   // わたしを開いたら読んだことにする
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
   $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "", photo: me.photo || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
@@ -1144,6 +1174,7 @@ function render(keep) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const n = tables.filter(t => t.st !== "cancelled" && !isDone(t)).length;
   $("bdg").hidden = !n; $("bdg").textContent = n;
+  const u = unread().length; $("bdgMe").hidden = !u; $("bdgMe").textContent = u;
   ({ board: renderBoard, cal: renderCal, plan: renderPlan, shop: renderShop, me: renderMe })[tab]();
   if (!keep) window.scrollTo(0, 0);
   if (!unsubs.length) startLive();
@@ -1153,6 +1184,7 @@ $("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) retur
 const seenKey = () => "nomeruhi_seen_" + user.uid;
 function markSeen(id) { try { const a = JSON.parse(localStorage.getItem(seenKey())) || []; if (!a.includes(id)) localStorage.setItem(seenKey(), JSON.stringify([...a, id])); } catch (e) {} }
 // 前に見たときから新しく成立した卓があれば知らせる
+let msgShown = [];
 function noticeNew() {
   if (!me || (me.termsVer || "") < TERMS_VER) return;   // 規約に同意するまでは、お知らせを出さない
   const KEY = seenKey(); let seen = [];
@@ -1161,6 +1193,7 @@ function noticeNew() {
   const fresh = live.filter(t => !seen.includes(t.id));
   try { localStorage.setItem(KEY, JSON.stringify(live.map(t => t.id))); } catch (e) {}
   if (fresh.length) setTimeout(() => formedSheet(fresh[0].id), 300);
+  else { const nu = unread().filter(m => !msgShown.includes(m.id)); if (nu.length && !$("sheet").classList.contains("open")) { msgShown.push(...nu.map(m => m.id)); setTimeout(() => msgSheet(nu), 300); } }
   const cancelled = tables.filter(t => t.st === "cancelled" && seen.includes(t.id) && t.cancelledBy !== user.uid && !isDone(t));
   if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の会は、お店の都合で取り消しになりました" : "の会は、1人都合が悪くなり取り消しになりました"));
 }
