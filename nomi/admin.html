@@ -173,7 +173,7 @@
 <body>
 <header><div class="in"><span class="cat"></span><b><small>Café &amp; Bar Sereness</small>のめる日 管理</b><small id="who"></small></div></header>
 <nav class="tabs" id="tabs" hidden><div class="in">
-  <button data-t="days"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>ホーム</button><button data-t="board"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 4H21V17H10L4 21V17H3Z M7 9H17 M7 13H13"/></svg>掲示板</button><button data-t="tables"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 7H21V21H3Z M7 4V9 M17 4V9 M8 14L11 17L16 12"/></svg>会の一覧</button><button data-t="users"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8 M1 21Q1 15 8 15T15 21 M16 5Q22 8 16 12 M18 15Q23 16 23 21"/></svg>会員</button><button data-t="reports"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M5 22V4Q9 1 13 4T21 4V15Q17 18 13 15T5 15"/></svg>通報<i id="rBadge" class="tag ban" hidden></i></button><button data-t="cfg"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 6H8M12 6H21 M3 17H13M17 17H21 M12 6A2 2 0 1 1 8 6A2 2 0 1 1 12 6 M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17"/></svg>設定</button>
+  <button data-t="days"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>ホーム</button><button data-t="meet"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 4H21V17H10L4 21V17H3Z M7 9H17 M7 13H13"/></svg>募集・会</button><button data-t="users"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8 M1 21Q1 15 8 15T15 21 M16 5Q22 8 16 12 M18 15Q23 16 23 21"/></svg>会員</button><button data-t="reports"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M5 22V4Q9 1 13 4T21 4V15Q17 18 13 15T5 15"/></svg>通報<i id="rBadge" class="tag ban" hidden></i></button><button data-t="cfg"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 6H8M12 6H21 M3 17H13M17 17H21 M12 6A2 2 0 1 1 8 6A2 2 0 1 1 12 6 M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17"/></svg>設定</button>
 </div></nav>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <div class="sheetBg" id="bg"></div>
@@ -220,10 +220,10 @@ const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : 0)
 const ymd = v => { const t = ms(v); if (!t) return ""; const d = new Date(t); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); };
 
 let user = null, cfg = { ...DEFAULT_CFG }, users = {}, marks = [], days = {}, tables = [], reports = [];
-let rFilter = "open", bFilter = "all", tonightOnly = false;
+let rFilter = "open", mF = "wait", mTonight = false;
 const REASONS = { noshow: "連絡なしで来なかった", rude: "失礼な言葉や態度", pushy: "しつこい誘い・連絡先を聞かれた", drunk: "飲みすぎて迷惑だった", other: "その他" };
 const repsTo = uid => reports.filter(r => r.to === uid);
-let tab = "days", tFilter = "next", uFilter = "all", uq = "", sheetCtx = null, acting = 0, unsubs = [], liveT = null;
+let tab = "days", uFilter = "all", uq = "", sheetCtx = null, acting = 0, unsubs = [], liveT = null;
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
@@ -315,27 +315,37 @@ function renderDays() {
     cells.push(`<button class="cd ${open ? "" : "off"} ${k === todayKey() ? "today" : ""} ${ts.length ? "has" : ""}" data-k="${k}"><span class="d">${d.getDate() === 1 ? d.getMonth() + 1 + "/1" : d.getDate()}</span>
       ${!open && !pills.length ? '<span class="cl">休み</span>' : pills.slice(0, 3).join("") + (pills.length > 3 ? `<span class="more">ほか${pills.length - 3}件</span>` : "")}</button>`);
   }
-  const plan = [...live].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const now = todayKey(), meetings = liveTables(now);
+  const now = todayKey(), meetings = liveTables(now), tmr = plus(1);
+  // やること：未対応の通報、終わったのに確認していない会
+  const openReps = reports.filter(r => r.st === "open").length, checks = tables.filter(needCheck).length;
+  const todo = [
+    openReps ? `<button class="item" data-go="rep"><div class="main"><div class="t" style="color:var(--red)">未対応の通報 ${openReps}件</div><div class="s">内容を確かめて、対応したら「対応済み」にします</div></div>›</button>` : "",
+    checks ? `<button class="item" data-go="past"><div class="main"><div class="t">確認待ちの会 ${checks}件</div><div class="s">終わった会です。来なかった人をつけて「済みにする」を押します</div></div>›</button>` : "",
+  ].join("");
+  // 今夜・明日の来店予定（お店の準備用）
+  const visit = k => { const ts = liveTables(k).sort(byTime), n = ts.reduce((a, t) => a + t.uids.length, 0);
+    return `<h2>${k === now ? "今夜" : "明日"}の来店予定 <small style="font-size:.6em;color:var(--sub);font-weight:400">${lbl(k)}${isOpenDay(k) ? "" : "・休み"}　${n}人</small></h2>
+      ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
   const pending = slotsOf(now).filter(tm => !slotTable(now, tm));
   $("main").innerHTML = `<section class="night"><h2>☾　今夜の状況　${lbl(now)}${isOpenDay(now) ? "" : "・休業日"}</h2>
     <div><button data-quick="wait">募集中<strong>${pending.length}件</strong></button>
-    <button data-quick="ok">成立済み<strong>${meetings.length}件</strong></button>
+    <button data-quick="next">成立済み<strong>${meetings.length}件</strong></button>
     <button data-k="${now}">来店予定<strong>${meetings.reduce((n,t)=>n+t.uids.length,0)}人</strong></button></div></section>
+    <h2>やること</h2>${todo ? `<div class="list">${todo}</div>` : '<div class="empty" style="padding:14px">いまは、やることはありません ✓</div>'}
+    ${visit(now)}${visit(tmr)}
+    <h2>数字</h2>
     <div class="stats">
       <div class="stat"><div class="n">${vals.length}</div><div class="l">会員（男${sm.m}・女${sm.f}）</div></div>
-      <div class="stat"><div class="n">${marks.length}</div><div class="l">28日間の参加登録</div></div>
+      <div class="stat"><div class="n">${marks.length}</div><div class="l">募集・参加の数（28日間）</div></div>
       <div class="stat"><div class="n">${live.length}</div><div class="l">これからの会</div></div>
-      <div class="stat"><div class="n">${live.reduce((a, t) => a + t.uids.length, 0)}</div><div class="l">今後の来店予定（延べ）</div></div></div>
-    ${reports.some(r => r.st === "open") ? `<button class="card" id="goRep" style="display:block;width:100%;text-align:left"><b style="color:var(--red)">未対応の通報が ${reports.filter(r => r.st === "open").length}件あります</b><div class="lead" style="margin:2px 0 0">タップして確かめる</div></button>` : ""}
+      <div class="stat"><div class="n">${live.reduce((a, t) => a + t.uids.length, 0)}</div><div class="l">これからの来店予定（延べ）</div></div></div>
     <h2>予定カレンダー</h2><p class="lead">日付をタップして募集と参加者を確認</p>
     <div class="card acal"><div class="cg">${[...WD].map((w, i) => `<div class="wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("")}${cells.join("")}</div>
-      <div class="legend"><span><span class="pl ok" aria-hidden="true"></span> 成立済み</span><span><span class="pl" aria-hidden="true"></span> 募集中</span></div></div>
-    <h2>これからの会</h2>
-    ${plan.length ? `<div class="list">${plan.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}</div></div><span class="tag ok">成立</span></button>`).join("")}</div>` : '<div class="empty">まだありません</div>'}`;
+      <div class="legend"><span><span class="pl ok" aria-hidden="true"></span> 成立済み</span><span><span class="pl" aria-hidden="true"></span> 募集中</span></div></div>`;
   $("main").onclick = e => { const quick = e.target.closest("[data-quick]");
-    if (quick) { tab = "board"; tonightOnly = true; bFilter = quick.dataset.quick; render(); window.scrollTo(0,0); return; }
-    if (e.target.closest("#goRep")) { rFilter = "open"; tab = "reports"; return render(); } const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t); const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
+    if (quick) { tab = "meet"; mTonight = true; mF = quick.dataset.quick; render(); window.scrollTo(0,0); return; }
+    const go = e.target.closest("[data-go]");
+    if (go) { if (go.dataset.go === "rep") { rFilter = "open"; tab = "reports"; } else { tab = "meet"; mTonight = false; mF = "past"; } render(); return window.scrollTo(0, 0); } const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t); const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
 }
 function daySheet(k) {
   sheetCtx = () => daySheet(k);
@@ -366,16 +376,36 @@ function personRow(u, extra = "") {
     <div class="s">${esc(ageBand(x.age))}・${esc(x.area || "")}・${GOALS[x.goal] || ""}${x.noShow ? `　<span class="tag ns">来なかった ${x.noShow}回</span>` : ""}${repsTo(u).length ? `　<span class="tag ban">通報 ${repsTo(u).length}件</span>` : ""}${x.banned ? '　<span class="tag ban">停止中</span>' : ""}</div></div>${extra}</button>`;
 }
 
-/* ---------- 会の一覧 ---------- */
-function renderTables() {
-  const f = { next: t => t.st === "ok" && !isPast(t), past: t => t.st !== "cancelled" && (isPast(t) || t.st === "done"), cx: t => t.st === "cancelled" }[tFilter];
-  let list = tables.filter(f); if (tFilter !== "next") list = list.reverse();
-  $("main").innerHTML = `<div class="seg" id="tSeg">${[["next", "これから"], ["past", "終わった会（" + PAST + "日分）"], ["cx", "取り消し"]].map(([v, l]) => `<button data-f="${v}" class="${v === tFilter ? "on" : ""}">${l}</button>`).join("")}</div>
-    ${list.length ? `<div class="list">${list.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(tmL(t.time))}　${t.uids.length}人 ${mf(cnt(t.uids))}</div>
-      <div class="s">${t.uids.map(nm).join("・")}${(t.noshow || []).length ? `　<span class="tag ns">来なかった ${(t.noshow || []).length}人</span>` : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<div class="empty">ありません</div>'}`;
+/* ---------- 募集・会（掲示板と会の一覧をひとつに） ---------- */
+const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+const needCheck = t => t.st === "ok" && isPast(t);   // 終わったのに「済み」にしていない会
+const tableRow = t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div>
+  <div class="s">${t.uids.map(nm).join("・")}${(t.noshow || []).length ? `　<span class="tag ns">来なかった ${(t.noshow || []).length}人</span>` : ""}</div></div>${needCheck(t) ? '<span class="tag ns">確認待ち</span>' : stTag(t)}</button>`;
+const postRow = x => `<button class="item" data-b="${x.k}|${esc(x.tm)}"><div class="main">
+  <div class="t">${lbl(x.k)} ${esc(tmL(x.tm))}〜 ${x.t ? '<span class="tag ok">成立</span>' : '<span class="tag">募集中</span>'}</div>
+  ${x.mm ? `<div style="font-size:.92em;margin:2px 0;overflow-wrap:anywhere">💬 ${esc(x.mm.msg)}</div>` : ""}
+  <div class="s">募集：${x.h ? nm(x.h.uid) + "（" + sexName(x.h.sex) + "）・" + agoA(x.h.at) : "—"}　${mf(cntAt(x))}</div></div></button>`;
+function renderMeet() {
+  const now = todayKey(), when = k => !mTonight || k === now, posts = boardPosts().filter(x => when(x.k));
+  const S = {
+    wait: ["募集中", posts.filter(x => !x.t), postRow, "成立していない募集です。タップすると、ひとことや募集を消せます。"],
+    msg: ["ひとことあり", posts.filter(x => !!x.mm), postRow, "ひとことが付いた募集です。規約に合わないひとことは、タップして消してください。"],
+    next: ["これからの会", tables.filter(t => t.st === "ok" && !isPast(t) && when(t.date)).sort(byTime), tableRow, "成立した会です。タップすると、メンバーを外したり、会を取り消したりできます。"],
+    past: ["終わった会", tables.filter(t => t.st !== "cancelled" && (isPast(t) || t.st === "done") && when(t.date)).sort(byTime).reverse(), tableRow, "「確認待ち」の会は、来なかった人がいれば「来なかった」を押し、「済みにする」を押してください。"],
+    cx: ["取り消し", tables.filter(t => t.st === "cancelled" && when(t.date)).sort(byTime).reverse(), tableRow, "取り消しになった会です（" + PAST + "日分）。"],
+  };
+  if (!S[mF]) mF = "wait";
+  const [, list, row, note] = S[mF];
+  $("main").innerHTML = `<h2>募集・会</h2>
+    <div class="period"><button data-period="all" aria-pressed="${!mTonight}">ぜんぶ</button><button data-period="today" aria-pressed="${mTonight}">今夜だけ</button></div>
+    <div class="seg filters" style="grid-template-columns:repeat(3,1fr)">${Object.entries(S).map(([v, [l, xs]]) => `<button data-f="${v}" aria-pressed="${v === mF}" class="${v === mF ? "on" : ""}">${l}<b>${xs.length}</b></button>`).join("")}</div>
+    <p class="lead">${note}</p>
+    ${list.length ? `<div class="list">${list.map(row).join("")}</div>` : '<div class="empty">ありません</div>'}`;
   $("main").onclick = e => {
-    const s = e.target.closest("[data-f]"); if (s) { tFilter = s.dataset.f; return render(); }
-    const b = e.target.closest("[data-t]"); if (b) tableSheet(b.dataset.t);
+    const pd = e.target.closest("[data-period]"); if (pd) { mTonight = pd.dataset.period === "today"; return render(); }
+    const f = e.target.closest("[data-f]"); if (f) { mF = f.dataset.f; return render(); }
+    const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t);
+    const b = e.target.closest("[data-b]"); if (b) { const [k, tm] = b.dataset.b.split("|"); postSheet(k, tm); }
   };
 }
 function tableSheet(id) {
@@ -540,26 +570,6 @@ function boardPosts() {
   for (let i = 0; i < DAYS; i++) { const k = plus(i); for (const tm of slotsOf(k)) out.push({ k, tm, h: slotHeadA(k, tm), mm: slotMsgA(k, tm), t: slotTable(k, tm), w: waitingAt(k, tm) }); }
   return out.sort((a, b) => ms(b.h && b.h.at) - ms(a.h && a.h.at));
 }
-function renderBoard() {
-  const all = boardPosts().filter(x => !tonightOnly || x.k === todayKey());
-  const F = { all:["すべて",()=>true], wait:["募集中",x=>!x.t], ok:["成立済み",x=>!!x.t], msg:["ひとことあり",x=>!!x.mm] };
-  const list = all.filter(F[bFilter][1]);
-  if (tonightOnly) list.sort((a,b) => String(a.tm).localeCompare(String(b.tm)));
-  $("main").innerHTML = `<h2>募集管理</h2>
-    <div class="period"><button data-period="all" aria-pressed="${!tonightOnly}">今日から28日間</button><button data-period="today" aria-pressed="${tonightOnly}">今夜</button></div>
-    <div class="seg filters">${Object.entries(F).map(([v,[l,fn]]) => `<button data-f="${v}" aria-pressed="${v===bFilter}" class="${v===bFilter?'on':''}">${l}<b>${all.filter(fn).length}</b></button>`).join("")}</div>
-    ${list.length ? `<div class="posts">${list.map(x => `<button class="item" data-b="${x.k}|${esc(x.tm)}"><div class="main">
-      <div class="t">${lbl(x.k)} ${esc(tmL(x.tm))}〜 ${x.t ? '<span class="tag ok">成立</span>' : '<span class="tag">募集中</span>'}</div>
-      ${x.mm ? `<div style="font-size:.92em;margin:2px 0;overflow-wrap:anywhere">💬 ${esc(x.mm.msg)}</div>` : ""}
-      <div class="s">募集：${x.h ? nm(x.h.uid) + "（" + sexName(x.h.sex) + "）・" + agoA(x.h.at) : "—"}　${mf(cntAt(x))}</div></div></button>`).join("")}</div>`
-      : '<div class="empty">ありません</div>'}`;
-  $("main").onclick = e => {
-    const period = e.target.closest("[data-period]");
-    if (period) { tonightOnly = period.dataset.period === "today"; return render(); }
-    const s = e.target.closest("[data-f]"); if (s) { bFilter = s.dataset.f; return render(); }
-    const b = e.target.closest("[data-b]"); if (b) { const [k, tm] = b.dataset.b.split("|"); postSheet(k, tm); }
-  };
-}
 const cntAt = x => cnt([...(x.t ? x.t.uids : []), ...x.w]);
 function postSheet(k, tm) {
   sheetCtx = () => postSheet(k, tm);
@@ -696,7 +706,7 @@ function render() {
   $("main").onclick = null;
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
-  ({ days: renderDays, board: renderBoard, tables: renderTables, users: renderUsers, reports: renderReports, cfg: renderCfg })[tab]();
+  ({ days: renderDays, meet: renderMeet, users: renderUsers, reports: renderReports, cfg: renderCfg })[tab]();
   const no = reports.filter(r => r.st === "open").length; $("rBadge").hidden = !no; $("rBadge").textContent = no;
 }
 async function reload() { await loadAll(); render(); }
