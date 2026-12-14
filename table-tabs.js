@@ -55,8 +55,31 @@
     ".tt-pages img[hidden]{display:none}" +
     ".tt-zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:14px}" +
     ".tt-zoom img{max-width:100%;max-height:100%;border-radius:8px}" +
+    // となりのタブへ、すべるように切りかえる（対応しているブラウザは、ページ全体を画面ごとスライド。上の店名とタブの列は動かさない）
+    "@view-transition{navigation:auto}" +
+    ".tt-page{view-transition-name:tt-page}" +
+    "::view-transition-old(root){display:none}::view-transition-new(root){animation:none}::view-transition-group(tt-page){animation:none;overflow:hidden}" +
+    "::view-transition-old(tt-page){animation:.3s cubic-bezier(.2,.8,.2,1) both ttOutL}::view-transition-new(tt-page){animation:.3s cubic-bezier(.2,.8,.2,1) both ttInR}" +
+    "html.tt-back::view-transition-old(tt-page){animation-name:ttOutR}html.tt-back::view-transition-new(tt-page){animation-name:ttInL}" +
+    "@keyframes ttOutL{to{transform:translateX(-35%);opacity:0}}@keyframes ttOutR{to{transform:translateX(35%);opacity:0}}" +
+    "@keyframes ttInR{from{transform:translateX(35%);opacity:0}}@keyframes ttInL{from{transform:translateX(-35%);opacity:0}}" +
+    // 対応していないブラウザ：中身だけを、出るときと入るときに短くスライド
+    "html.tt-out-next .tt-body{transition:transform .16s ease-in,opacity .16s ease-in;transform:translateX(-22%);opacity:0}" +
+    "html.tt-out-prev .tt-body{transition:transform .16s ease-in,opacity .16s ease-in;transform:translateX(22%);opacity:0}" +
+    "html.tt-in-next .tt-body{animation:ttInR .26s cubic-bezier(.2,.8,.2,1) both}html.tt-in-prev .tt-body{animation:ttInL .26s cubic-bezier(.2,.8,.2,1) both}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
   (document.head || document.documentElement).appendChild(st);
+  var VT = "PageRevealEvent" in window;   // ページをまたぐスライド（View Transitions）に対応しているか
+  var inDir = ""; try { inDir = sessionStorage.getItem("ttDir") || ""; sessionStorage.removeItem("ttDir"); } catch (e) {}
+  if (inDir === "prev") document.documentElement.classList.add("tt-back");
+  addEventListener("pagereveal", function (e) { if (!inDir && e.viewTransition) e.viewTransition.skipTransition(); });
+  // dir: "next"（右のタブへ）/ "prev"（左のタブへ）
+  function go(href, dir) {
+    try { sessionStorage.setItem("ttDir", dir); } catch (e) {}
+    if (VT) { location.assign(href); return; }
+    document.documentElement.classList.add(dir === "next" ? "tt-out-next" : "tt-out-prev");
+    setTimeout(function () { location.assign(href); }, 140);
+  }
   function build() {
     var head = document.createElement("header"); head.className = "tt-head";
     head.innerHTML = "<b>Café &amp; Bar Sereness</b><small>" + (web ? "メニュー" : "店内メニュー") + "</small>";
@@ -68,9 +91,19 @@
     var foot = document.createElement("p"); foot.className = "tt-foot";
     foot.innerHTML = web ? '<a href="reserve.html">WEB予約はこちら</a>　｜　<a href="menu.html">料金システム</a><br><a href="index.html">ホームページを見る</a>' : 'ご注文は、スタッフにお声がけください。<br><a href="index.html">ホームページを見る</a>';
     document.body.appendChild(foot);
+    // タブの下の中身を1つにまとめる（切りかえのとき、ここだけをスライドさせる）
+    var page = document.createElement("div"); page.className = "tt-page tt-body";
+    [].slice.call(document.body.childNodes).forEach(function (el) { if (el !== head && el !== nav && el.tagName !== "SCRIPT") page.appendChild(el); });
+    document.body.insertBefore(page, nav.nextSibling);
+    if (!VT && inDir) { document.documentElement.classList.add(inDir === "prev" ? "tt-in-prev" : "tt-in-next"); setTimeout(function () { document.documentElement.classList.remove("tt-in-prev", "tt-in-next"); }, 400); }
+    nav.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a"); if (!a || a.classList.contains("on") || e.metaKey || e.ctrlKey) return;
+      var list = [].slice.call(nav.querySelectorAll("a")), i = list.indexOf(a), c = list.indexOf(nav.querySelector("a.on"));
+      e.preventDefault(); go(a.href, i < c ? "prev" : "next");
+    });
     var on = nav.querySelector(".on"); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
     var full = null;
-    if (cur === "pick") { full = document.createElement("section"); full.className = "tt-pickfull"; nav.parentNode.insertBefore(full, nav.nextSibling); }
+    if (cur === "pick") { full = document.createElement("section"); full.className = "tt-pickfull"; page.insertBefore(full, page.firstChild); }
     function fit() {
       if (full) full.style.setProperty("--top", (head.offsetHeight + nav.offsetHeight) + "px");
     }
@@ -170,13 +203,13 @@
       var next = neighbor(dx < 0 ? 1 : -1);
       if (next) {
         going = true;
-        location.assign(next.href);
+        go(next.href, dx < 0 ? "next" : "prev");
       } else if (cur === "pick" && dx > 0) {
         var prev = document.querySelector(".tt-pager button");
         if (prev) prev.click();
       }
     }, { passive: true });
-    addEventListener("pageshow", function () { start = null; going = false; });
+    addEventListener("pageshow", function () { start = null; going = false; document.documentElement.classList.remove("tt-out-next", "tt-out-prev"); });
     // はじめての人に、1回だけ教える
     try {
       if (!localStorage.getItem("srSwipeHint")) {
