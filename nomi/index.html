@@ -1351,7 +1351,8 @@ function stampCard() {
     <p class="lead" style="margin:6px 0 0;font-size:.8em">飲み会に参加して来店すると1つたまります（飲み会のあとにお店が押します）${me.gifts ? `。これまでの特典：${me.gifts}回` : ""}</p></div>`;
 }
 function renderMe() {
-  const vNote = me.verified ? "" : `<div class="vnote">${IC.id}本人確認はまだです。はじめてお店に来たとき、身分証（運転免許証など）を見せてください。済むと「✓ 本人確認済み」が付きます。${cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。</b>' : ""}</div>`;
+  // 本人確認の案内は出さない（設定で「本人確認が済んだ人だけ」にしているときだけ、募集・参加できない理由を出す）
+  const vNote = me.verified || !cfg.needVerify ? "" : `<div class="vnote">${IC.id}<b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。</b>お店で身分証（運転免許証など）を見せてください。</div>`;
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member">${profileIcon(me.sex)}<div style="flex:1;min-width:0"><div class="nm">${esc(me.name)}${me.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
