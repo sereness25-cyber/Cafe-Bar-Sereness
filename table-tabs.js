@@ -76,6 +76,13 @@
     ".tt-slot{flex:0 0 100%;width:100%;min-width:0}" +
     ".tt-slot iframe{display:block;width:100%;height:70vh;border:0;background:#fff}" +
     "html.tt-embed body{min-height:0!important}html.tt-embed .tt-head,html.tt-embed .tt-nav{display:none!important}html.tt-embed .tt-pickfull{height:var(--ph,560px)}" +
+    // アプリにする（ホーム画面に追加）
+    ".tt-head{position:relative}.tt-app{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(255,247,238,.12);border:1px solid rgba(224,201,154,.55);color:#F3DDB0;border-radius:10px;padding:4px 6px;font:700 9.5px/1.1 'Hiragino Sans','Noto Sans JP',sans-serif;cursor:pointer}.tt-app i{font-style:normal;font-size:15px;line-height:1}" +
+    ".tt-sheet{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}" +
+    ".tt-sheet>div{background:#FFF9F1;color:#3E2A20;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));font:14px/1.75 'Hiragino Sans','Noto Sans JP',sans-serif;box-sizing:border-box}" +
+    ".tt-sheet h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}.tt-sheet h3 img{width:44px;height:44px;border-radius:10px}" +
+    ".tt-sheet ol{margin:10px 0 6px;padding-left:1.4em}.tt-sheet li{margin:4px 0}.tt-sheet b{color:#A0652B}.tt-sheet p{margin:6px 0;color:#7a604c;font-size:12.5px}" +
+    ".tt-sheet button{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:13px;font:700 15px 'Hiragino Sans','Noto Sans JP',sans-serif;background:#3E2A20;color:#FFF7EE}.tt-sheet button.sub{background:#efe6da;color:#3E2A20}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
   (document.head || document.documentElement).appendChild(st);
   var VT = "PageRevealEvent" in window;   // ページをまたぐスライド（View Transitions）に対応しているか
@@ -97,6 +104,7 @@
     var pkTab = nav.querySelector("a.pk");
     document.body.insertBefore(nav, document.body.firstChild);
     document.body.insertBefore(head, nav);
+    if (!EMBED) appButton(head);
     var foot = document.createElement("p"); foot.className = "tt-foot";
     foot.innerHTML = web ? '<a href="reserve.html">WEB予約はこちら</a>　｜　<a href="menu.html">料金システム</a><br><a href="index.html">ホームページを見る</a>' : 'ご注文は、スタッフにお声がけください。<br><a href="index.html">ホームページを見る</a>';
     document.body.appendChild(foot);
@@ -172,6 +180,33 @@
       try { if (p.length) localStorage.setItem(PK, JSON.stringify(p)); else localStorage.removeItem(PK); } catch (e) {}
       apply(p);
     });
+  }
+  // アプリにする：ホーム画面に追加すると、URLの欄やブラウザのボタンのない、アプリの画面で開ける
+  var installEv = null;
+  addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEv = e; });
+  function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function appButton(head) {
+    if (standalone()) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "tt-app"; b.innerHTML = "<i>📲</i>アプリ"; b.setAttribute("aria-label", "アプリにする（ホーム画面に追加）");
+    b.onclick = appSheet; head.appendChild(b);
+  }
+  function appSheet() {
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var inApp = /Line\/|Instagram|FBAN|FBAV|FB_IAB|Twitter|MicroMessenger/i.test(ua);
+    var steps;
+    if (installEv) steps = "<p>下のボタンを押して「インストール（追加）」を選ぶと、ホーム画面にアイコンができます。</p>";
+    else if (ios && inApp) steps = "<ol><li>まず画面の下の <b>コンパスのボタン</b>（または右上の「…」→「ブラウザで開く」）で、<b>Safariで開きます</b></li><li>Safariで、<b>共有ボタン</b>（四角に↑）を押します（見つからないときは「…」の中）</li><li><b>「ホーム画面に追加」</b>→<b>「追加」</b>を押します</li></ol>";
+    else if (ios) steps = "<ol><li>画面の下の <b>共有ボタン</b>（四角に↑）を押します（見つからないときは「…」の中）</li><li><b>「ホーム画面に追加」</b>を押します</li><li>右上の <b>「追加」</b>を押します</li></ol>";
+    else if (inApp) steps = "<ol><li>右上のメニュー（⋮ や …）から <b>「ブラウザで開く」</b>を選びます</li><li>Chromeのメニュー（⋮）→ <b>「ホーム画面に追加」</b>を押します</li></ol>";
+    else steps = "<ol><li>ブラウザのメニュー（⋮）を押します</li><li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押します</li></ol>";
+    var sh = document.createElement("div"); sh.className = "tt-sheet";
+    sh.innerHTML = '<div role="dialog" aria-label="アプリにする"><h3><img src="img/app-menu-180.png" alt="">セレネスのメニューをアプリに</h3>' +
+      "<p>ホーム画面に追加すると、アイコンからすぐ開けて、URLの欄のない全画面のメニューになります。</p>" + steps +
+      (installEv ? '<button type="button" class="go">ホーム画面に追加する</button>' : "") + '<button type="button" class="sub">閉じる</button></div>';
+    sh.onclick = function (e) { if (e.target === sh || e.target.classList.contains("sub")) sh.remove(); };
+    var go = sh.querySelector(".go");
+    if (go) go.onclick = function () { installEv.prompt(); installEv.userChoice.then(function () { installEv = null; sh.remove(); }); };
+    document.body.appendChild(sh);
   }
   // 1つの画面にする：今のページの中身を1枚目に置き、ほかのタブは横に並べて（必要になったら）中に読みこむ
   var shellGo = null;

@@ -1,0 +1,17 @@
+{
+  "id": "menu-app",
+  "name": "セレネス メニュー",
+  "short_name": "セレネス",
+  "description": "Café & Bar Sereness のメニュー・料金",
+  "start_url": "table.html?t=pick&w=1&app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3E2A20",
+  "theme_color": "#3E2A20",
+  "lang": "ja",
+  "icons": [
+    { "src": "img/app-menu-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/app-menu-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
