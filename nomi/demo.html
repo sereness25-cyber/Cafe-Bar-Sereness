@@ -207,7 +207,7 @@ function renderStart() {
 function renderReg() {
   const d = draft;
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-  $("main").innerHTML = `<h2>プロフィール</h2><p class="lead">成立した会のメンバーにだけ見えます。</p>
+  $("main").innerHTML = `<h2>プロフィール</h2><p class="lead">成立した飲み会のメンバーにだけ見えます。</p>
     <label>ニックネーム</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <label>性別</label>${pick("sx", [["m", "男性"], ["f", "女性"]], d.sex)}
@@ -306,11 +306,11 @@ function planSheet(k) {
     ${memberList(k, pl.st === "done")}
     ${pl.st === "done" ? `<div class="note">「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。</div>`
       : `<div class="note">取り消しは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
-         <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>取り消す</button><button class="btn ghost" id="shD">試作：会が終わったことにする</button></div>`}
+         <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>取り消す</button><button class="btn ghost" id="shD">試作：飲み会が終わったことにする</button></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
   if ($("shX")) $("shX").onclick = async () => {
-    if (!(await ask(lbl(k) + "の会を取り消しますか？\nほかのメンバーには「1人都合が悪くなりました」と届き、またメンバーを待つ状態に戻ります。", "取り消す"))) return;
+    if (!(await ask(lbl(k) + "の飲み会を取り消しますか？\nほかのメンバーには「1人都合が悪くなりました」と届き、またメンバーを待つ状態に戻ります。", "取り消す"))) return;
     delete S.plans[k]; delete S.marks[k]; save(); closeSheet(); render(); toast("取り消しました");
   };
   if ($("shD")) $("shD").onclick = () => { pl.st = "done"; save(); render(); planSheet(k); toast("「また飲みたい」を選べるようになりました"); };
@@ -327,9 +327,9 @@ function renderPlan() {
   const wait = Object.keys(S.marks).filter(k => S.marks[k] && !S.plans[k] && daysUntil(k) >= 0).sort();
   const card = (k, st, t) => `<button class="card" data-k="${k}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(k)} ${S.cfg.time}〜</b><span class="st ${st}">${t}</span></div>
     <div class="meta" style="font-size:.8em;color:var(--sub)">${S.plans[k] ? S.plans[k].members.map(id => esc(P(id).name)).join("・") + " と" : (() => { const b = shortBy(k); return "あと" + (b.m ? "男性" + b.m + "人" : "") + (b.m && b.f ? "・" : "") + (b.f ? "女性" + b.f + "人" : ""); })()}</div></button>`;
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(k => card(k, "ok", "成立")).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
+  $("main").innerHTML = `<h2>成立した飲み会</h2>${ok.length ? ok.map(k => card(k, "ok", "成立")).join("") : '<div class="empty">まだありません。カレンダーで飲める日に印をつけましょう。</div>'}
     <h2 style="margin-top:18px">人数を待っている日</h2>${wait.length ? wait.map(k => card(k, "wait", "待ち")).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
-    ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">「また飲みたい」を選べます。</p>${done.map(k => card(k, "done", "済み")).join("")}` : ""}`;
+    ${done.length ? `<h2 style="margin-top:18px">終わった飲み会</h2><p class="lead">「また飲みたい」を選べます。</p>${done.map(k => card(k, "done", "済み")).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k; if (S.plans[k]) planSheet(k); else daySheet(k); };
 }
 
@@ -339,7 +339,7 @@ function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><div class="member"><div class="ava" style="background:radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)">${esc(me.name[0])}</div><div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
-      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した会のメンバーにだけ。年齢は「30代前半」のように表示されます。</p></div>
+      <p class="lead" style="margin:10px 0 0">ほかの人に見えるのは、成立した飲み会のメンバーにだけ。年齢は「30代前半」のように表示されます。</p></div>
     <h2 style="margin-top:18px">運営用の設定（試作）</h2>
     <div class="card">
       <div class="setrow" style="border-top:0">1卓の人数<select id="cSize"><option value="4" ${S.cfg.size === 4 ? "selected" : ""}>4人（男女2人ずつ）</option><option value="6" ${S.cfg.size === 6 ? "selected" : ""}>6人（男女3人ずつ）</option></select></div>
@@ -347,7 +347,7 @@ function renderMe() {
       <div class="setrow" style="display:block">定休日<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${S.cfg.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
     </div>
     <button class="btn ghost wide" id="reset">試作をはじめからにする</button>`;
-  $("cSize").onchange = e => { S.cfg.size = +e.target.value; save(); toast("1卓" + S.cfg.size + "人にしました（成立済みの会はそのまま）"); };
+  $("cSize").onchange = e => { S.cfg.size = +e.target.value; save(); toast("1卓" + S.cfg.size + "人にしました（成立済みの飲み会はそのまま）"); };
   $("cTime").onchange = e => { S.cfg.time = e.target.value; save(); toast("はじまる時間を変えました"); };
   $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; S.cfg.closed = S.cfg.closed.includes(v) ? S.cfg.closed.filter(x => x !== v) : [...S.cfg.closed, v]; b.classList.toggle("on"); save(); };
   $("reset").onclick = async () => { if (!(await ask("登録と予定をすべて消して、はじめからにしますか？", "消す"))) return; try { localStorage.removeItem(KEY); } catch (e) {} load(); render(); };
