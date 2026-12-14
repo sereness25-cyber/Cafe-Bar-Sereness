@@ -325,6 +325,7 @@ function renderDays() {
   const todo = [
     openReps ? `<button class="item" data-go="rep"><div class="main"><div class="t" style="color:var(--red)">未対応の通報 ${openReps}件</div><div class="s">内容を確かめて、対応したら「対応済み」にします</div></div>›</button>` : "",
     unreadIn().length ? `<button class="item" data-go="msg"><div class="main"><div class="t" style="color:var(--red)">会員からの未読メッセージ ${unreadIn().length}件</div><div class="s">${[...new Set(unreadIn().map(m => nm(m.from)))].join("・")}</div></div>›</button>` : "",
+    banDue().length ? `<button class="item" data-go="ns"><div class="main"><div class="t" style="color:var(--red)">利用停止の確認 ${banDue().length}人</div><div class="s">連絡なしで${NOSHOW_BAN}回来なかった人です（${banDue().map(u => esc(u.name || "")).join("・")}）</div></div>›</button>` : "",
     checks ? `<button class="item" data-go="past"><div class="main"><div class="t">確認待ちの飲み会 ${checks}件</div><div class="s">終わった飲み会です。来なかった人をつけて「済みにする」を押します</div></div>›</button>` : "",
   ].join("");
   // 今夜・明日の来店予定（お店の準備用）
@@ -351,6 +352,7 @@ function renderDays() {
     if (quick) { tab = "meet"; mTonight = true; mF = quick.dataset.quick; render(); window.scrollTo(0,0); return; }
     const go = e.target.closest("[data-go]");
     if (go && go.dataset.go === "msg") return inboxSheet();
+    if (go && go.dataset.go === "ns") return banDueSheet();
     if (go) { if (go.dataset.go === "rep") { rFilter = "open"; tab = "reports"; } else { tab = "meet"; mTonight = false; mF = "past"; } render(); return window.scrollTo(0, 0); } const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t); const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
 }
 function daySheet(k) {
@@ -476,7 +478,7 @@ function tableSheet(id) {
       t.st === "cancelled" ? "" :
       past ? `<span class="btn sm ${ns.includes(u) ? "red" : "ghost"}" data-ns="${esc(u)}">${ns.includes(u) ? "来なかった ✓" : "来なかった"}</span>`
            : `${t.date === todayKey() && users[u] && !users[u].verified ? `<span class="btn sm lamp" data-vf="${esc(u)}">本人確認</span> ` : ""}<span class="btn sm ghost" data-rm="${esc(u)}">飲み会から外す</span>`)).join("")}</div>
-    ${ok && t.date === todayKey() && t.uids.some(u => users[u] && !users[u].verified) ? '<div class="note" style="margin:8px 0 0">今夜はじめて来る人は、身分証で20歳以上と本人であることを確かめて「本人確認」を押してください（身分証の番号や写しは残しません）。</div>' : ""}
+    ${ok && t.date === todayKey() && t.uids.some(u => users[u] && !users[u].verified) ? '<div class="note" style="margin:8px 0 0">今夜はじめて来る人は、店長が身分証で20歳以上と本人であることを確かめて「本人確認」を押してください（身分証の番号や写しは残しません）。</div>' : ""}
     ${past && t.st !== "cancelled" ? '<div class="note">連絡なしで来なかった人は「来なかった」を押してください。会員ごとの回数に数えられます（もう一度押すと取り消し）。</div>' : ""}
     ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "がキャンセルしたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
@@ -495,7 +497,9 @@ function tableSheet(id) {
     const n = await syncStamps(t.id); await reload(); tableSheet(id); toast(n > 0 ? "済みにしました。来店した" + n + "人に、スタンプを1つずつ押しました" : "済みにしました");
   });
   $("sheet").onclick = e => {
-    const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await syncStamps(t.id); await reload(); tableSheet(id); }); }
+    const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { const u = n.dataset.ns, on = !(t.noshow || []).includes(u);
+      await toggleNoShow(t, u); await syncStamps(t.id); await reload(); tableSheet(id);
+      if (on && await afterNoShow(u, t)) { await reload(); tableSheet(id); } }); }
     const v = e.target.closest("[data-vf]"); if (v) { e.stopPropagation(); return busy(null, async () => { if (await verifyMember(v.dataset.vf)) { await reload(); tableSheet(id); } }); }
     const r = e.target.closest("[data-rm]"); if (r) { e.stopPropagation(); return busy(null, async () => {
       const u = r.dataset.rm, after = cnt(t.uids.filter(x => x !== u));
@@ -575,9 +579,49 @@ async function syncStamps(id) {
 }
 // 本人確認：お店で身分証を見て、20歳以上と本人であることを確かめたら押す
 async function verifyMember(uid) {
-  if (!(await ask(nm(uid) + "さんの本人確認をしますか？\n\n身分証（運転免許証・マイナンバーカードなど）で、\n・20歳以上であること\n・本人であること\nを確かめてから押してください。\n身分証の番号や写しは、記録しないでください。", "確かめた"))) return false;
+  if (!(await ask(nm(uid) + "さんの本人確認をしますか？（本人確認は店長が行います）\n\n身分証（運転免許証・マイナンバーカードなど）で、\n・20歳以上であること\n・本人であること\nを確かめてから押してください。\n身分証の番号や写しは、記録しないでください。", "確かめた"))) return false;
   await setDoc(doc(db, "users", uid), { verified: true, verifiedAt: serverTimestamp() }, { merge: true });
   toast(nm(uid) + "さんを本人確認済みにしました"); return true;
+}
+// 来なかった人の扱い（利用規約 第6条）：1回目は注意のメッセージ、2回で利用停止
+const NOSHOW_BAN = 2;
+const banDue = () => Object.values(users).filter(u => !u.banned && (u.noShow || 0) >= NOSHOW_BAN);
+const warnText = (name, t) => `${name}さん、${lbl(t.date)} ${tmL(t.time)}〜 の飲み会に、ご連絡なくお越しになりませんでした。行けなくなったときは、前もって運営にご連絡ください（メールまたはお店の電話）。連絡なしで来なかったことが${NOSHOW_BAN}回になると、利用を止めることになります（利用規約 第6条）。`;
+async function banMember(uid) {
+  const fut = tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid)), myMarks = marks.filter(m => m.uid === uid).map(m => m.date);
+  await setDoc(doc(db, "users", uid), { banned: true, bannedAt: serverTimestamp() }, { merge: true });
+  for (const t of fut) await removeFromTable(t, uid);
+  await Promise.all(myMarks.map(k => deleteDoc(doc(db, "marks", k + "_" + uid)).catch(() => {})));
+}
+// 「来なかった」を付けたあと：1回目なら注意のメッセージ、2回目なら利用停止をすすめる
+async function afterNoShow(uid, t) {
+  const x = users[uid]; if (!x || x.banned) return false;
+  const c = x.noShow || 0;
+  if (c >= NOSHOW_BAN) {
+    if (!(await ask(`${x.name}さんは、連絡なしで来なかったのが${c}回になりました。\n利用規約（第6条）のとおり、利用を止めますか？\n\n・これからの「のめる」と、成立している飲み会から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます`, "止める", true))) return false;
+    await banMember(uid); toast(x.name + "さんの利用を止めました"); return true;
+  }
+  if (c === 1) {
+    const text = warnText(x.name, t);
+    if (!(await ask(`${x.name}さんに、注意のメッセージを送りますか？\n\n「${text}」`, "送る"))) return false;
+    await setDoc(doc(db, "msgs", Date.now() + "_0_" + uid), { to: uid, text, from: "admin", at: serverTimestamp(), read: false });
+    toast("注意のメッセージを送りました"); return true;
+  }
+  return false;
+}
+function banDueSheet() {
+  sheetCtx = () => banDueSheet();
+  const list = banDue();
+  openSheet(`<h3>利用停止の確認</h3><p class="lead" style="margin:0 0 8px">連絡なしで${NOSHOW_BAN}回来なかった人です。前もって連絡があった場合などは、その人の飲み会で「来なかった」を外してください。</p>
+    ${list.length ? `<div class="list">${list.map(u => personRow(u.uid, `<span class="btn sm red" data-ban="${esc(u.uid)}">止める</span>`)).join("")}</div>` : '<div class="empty">いません</div>'}
+    <div class="acts"><button class="btn ghost" id="bdC">閉じる</button></div>`);
+  $("bdC").onclick = closeSheet;
+  $("sheet").onclick = e => {
+    const b = e.target.closest("[data-ban]"); if (b) { e.stopPropagation(); return busy(null, async () => { const uid = b.dataset.ban;
+      if (!(await ask(nm(uid) + "さんの利用を止めますか？\n・これからの「のめる」と、成立している飲み会から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます", "止める", true))) return;
+      await banMember(uid); await reload(); banDueSheet(); toast("利用を止めました"); }); }
+    const p = e.target.closest("[data-u]"); if (p) userSheet(p.dataset.u);
+  };
 }
 async function toggleNoShow(t, u) {
   await runTransaction(db, async tx => {
@@ -668,9 +712,7 @@ function userSheet(uid) {
     } else {
       const fut = tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid));
       if (!(await ask(u.name + "さんの利用を止めますか？\n・これからの「のめる」（" + myMarks.length + "日）を外します\n・成立している飲み会（" + fut.length + "件）から外します\n・本人がアプリを開くと「ご利用を止めています」と出ます", "止める", true))) return;
-      await setDoc(doc(db, "users", uid), { banned: true, bannedAt: serverTimestamp() }, { merge: true });
-      for (const t of fut) await removeFromTable(t, uid);
-      await Promise.all(myMarks.map(k => deleteDoc(doc(db, "marks", k + "_" + uid)).catch(() => {})));
+      await banMember(uid);
     }
     await reload(); userSheet(uid); toast(u.banned ? "再開しました" : "利用を止めました");
   });
