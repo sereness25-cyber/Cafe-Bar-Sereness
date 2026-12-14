@@ -503,7 +503,7 @@ function tableSheet(id) {
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この飲み会を取り消す</button>' : ""}
       ${ok ? `<button class="btn" id="tMsg">${IC.mail}メンバー全員にメッセージ</button>` : ""}
-      ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}
+      ${ok ? `<button class="btn ${isPast(t) ? "lamp" : "ghost"}" id="tDone">${isPast(t) ? "済みにする" : "済みにする（前倒し）"}</button>` : ""}
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
   if ($("tMsg")) $("tMsg").onclick = () => composeSheet(t.uids.filter(x => users[x]), lbl(t.date) + " " + tmL(t.time) + "〜 の飲み会のメンバー（" + t.uids.length + "人）", () => tableSheet(id));
@@ -511,10 +511,17 @@ function tableSheet(id) {
     if (!(await ask(lbl(t.date) + "の飲み会（" + t.uids.length + "人）を取り消しますか？\nメンバーには「お店の都合で取り消しになりました」と出ます。メンバーのこの日の「のめる」も取り消します。", "取り消す", true))) return;
     await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
   });
-  if ($("tDone")) $("tDone").onclick = () => busy($("tDone"), async () => {
+  if ($("tDone")) $("tDone").onclick = async () => {
+    // 飲み会の日が終わる前（次の日の朝5時より前）に済みにするとき：会員のアプリでもすぐ「終わった飲み会」になり、この時間にはもう参加できない
+    if (!isPast(t) && !await ask("まだ飲み会の日が終わっていません。\n\n前倒しで済みにすると、会員のアプリでもすぐ「終わった飲み会」になり、「また飲みたい」が押せるようになります。この時間の飲み会には、もうだれも参加できなくなります（元に戻せません）。", "済みにする")) return;
+    busy($("tDone"), async () => {
     await setDoc(doc(db, "tables", t.id), { st: "done", doneAt: serverTimestamp() }, { merge: true });
+    // 掲示板のこの時間を「終わり」にする（あとから参加を押した人が、終わった飲み会に入らないように）
+    const dref = doc(db, "days", sid(t.date, t.time || cfg.time)), ds = await getDoc(dref);
+    if (ds.exists() && ds.data().table === t.id) await setDoc(dref, { date: t.date, done: true }, { merge: true });
     const n = await syncStamps(t.id); await reload(); tableSheet(id); toast(n > 0 ? "済みにしました。来店した" + n + "人に、スタンプを1つずつ押しました" : "済みにしました");
-  });
+    });
+  };
   $("sheet").onclick = e => {
     const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { const u = n.dataset.ns, on = !(t.noshow || []).includes(u);
       await toggleNoShow(t, u); await syncStamps(t.id); await reload(); tableSheet(id);
