@@ -225,6 +225,7 @@
   .slot .sc { display:block; margin-top:2px; }
   .sx { font-size:.72em; color:var(--sub); margin-top:3px; }
   .slot .sr .sx { max-width:84px; text-align:right; }
+  .dayTag { display:inline-block; font-size:.72em; padding:1px 8px; border-radius:999px; background:var(--lamp); color:#fff; margin-right:6px; vertical-align:2px; }
   .nonal { font-size:.78em; opacity:.9; max-width:56%; }
   .hint { font-size:.8em; color:var(--sub); margin:12px 0 0; line-height:1.7; }
   .lnk { border:0; background:none; color:var(--lamp); font-weight:700; padding:0; font-size:1em; }
@@ -310,7 +311,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-13";
-const APP_VER = "12/14-20（写真のきまり）";
+const APP_VER = "12/14-21（予定の整理）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -467,6 +468,7 @@ const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
 // 男女それぞれ1人以上そろったら成立。人数の上限はなく、あとから「のめる」を押した人も加わる
 const NEED = 1;
 const isOpen = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.holidays || []).includes(k);
+const dayTag = k => { const n = daysUntil(k); return n === 0 ? '<span class="dayTag">今夜</span>' : n === 1 ? '<span class="dayTag">明日</span>' : ""; };
 const myTable = k => tables.find(t => t.date === k && t.st !== "cancelled");
 const myMark = k => !!myMarkOf(k);
 const isDone = t => t.st === "done" || daysUntil(t.date) < 0;
@@ -762,6 +764,7 @@ function renderBoard() {
   const owners = [["others","他の人からの募集",list.length - mineCount],["mine","あなたの募集",mineCount]];
   const scope = boardOwner + ":" + boardF;
   const tonight = list.filter(F.today[1]).length;
+  const soon = tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && [0, 1].includes(daysUntil(t.date))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   list = list.filter(x => !!isOwn(x) === (boardOwner === "mine"));
   const shown = list.filter(F[boardF][1]).sort((a, b) => b.at - a.at);
   const post = x => {
@@ -776,7 +779,7 @@ function renderBoard() {
   $("main").innerHTML = `<section class="evening board-intro">${nightSky}${serenyan}
       <h1>今夜、飲める人</h1>
       <p>${tonight ? "今夜の募集は" + tonight + "件" : isOpen(todayKey()) ? "男女各1人から成立" : "今夜はお休みです"}</p>
-      <p class="nonal">🥤 お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>
+      ${soon ? `<p class="nonal"><button class="lnk" data-t="${soon.id}" style="color:inherit;font-weight:700;text-decoration:underline;padding:0;text-align:left">🍶 ${daysUntil(soon.date) ? "明日" : "今夜"} ${esc(tmL(soon.time))}〜 あなたの会があります ›</button></p>` : `<p class="nonal">🥤 お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>`}
       <button class="btn" data-new="">＋ 募集する</button></section>
     <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
     <div class="owner-tabs" role="group" aria-label="募集者">${owners.map(([id,label,total]) => `<button data-owner="${id}" aria-pressed="${boardOwner === id}">${label}<small>${total}</small></button>`).join("")}</div>
@@ -966,15 +969,20 @@ function reportSheet(t, to) {
   });
 }
 function renderPlan() {
-  const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => a.date.localeCompare(b.date));
+  const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  // 取り消しになった、これからの会（自分でキャンセルしたものは出さない）
+  const cx = tables.filter(t => t.st === "cancelled" && !isDone(t) && (t.uids || []).includes(user.uid) && t.cancelledBy !== user.uid);
   const ok = live.filter(t => !isDone(t)), done = live.filter(isDone).reverse();
   const wait = upcoming().filter(k => myMark(k) && !myTable(k));
-  const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(tmL(isT ? tables.find(x => x.id === key).time : mTime(myMarkOf(key))))}〜</b><span class="st ${st}">${txt}</span></div>
+  const card = (key, isT, st, txt, sub) => `<button class="card" ${isT ? "data-t" : "data-k"}="${key}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${dayTag(isT ? tables.find(x => x.id === key).date : key)}${lbl(isT ? tables.find(x => x.id === key).date : key)} ${esc(tmL(isT ? tables.find(x => x.id === key).time : mTime(myMarkOf(key))))}〜</b><span class="st ${st}">${txt}</span></div>
     <div style="font-size:.8em;color:var(--sub)">${sub}</div></button>`;
   const ownOf = (k, tm) => { const h = slotHead(k, tm); return h && h.uid === user.uid ? `<span class="ownTag" style="display:inline;margin-right:6px">あなたの募集</span>` : ""; };
-  const names = t => ownOf(t.date, t.time) + t.uids.filter(u => u !== user.uid).map(u => esc((cardOf(t, u) || { name: "？" }).name)).join("・") + " と";
-  $("main").innerHTML = `<h2>成立した会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
-    <h2 style="margin-top:18px">参加待ち（まだ成立していない）</h2>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", ownOf(k, mTime(myMarkOf(k))) + "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
+  // メンバー：人数と、わかっている人の名前（まだアプリを開いていない人は「ほか○人」）
+  const names = t => { const o = t.uids.filter(u => u !== user.uid), kn = o.map(u => cardOf(t, u)).filter(Boolean).map(c => esc(c.name)), un = o.length - kn.length;
+    return ownOf(t.date, t.time) + `${t.uids.length}人${tSex(t)}` + (kn.length ? "：" + kn.join("・") + (un ? ` ほか${un}人` : "") : ""); };
+  $("main").innerHTML = `<h2>これからの会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
+    <h2 style="margin-top:18px">成立待ち</h2><p class="lead">男女がそろうと成立して、お知らせします。</p>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", ownOf(k, mTime(myMarkOf(k))) + "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
+    ${cx.length ? `<h2 style="margin-top:18px">取り消しになった会</h2>${cx.map(t => `<div class="card" style="opacity:.75"><b>${lbl(t.date)} ${esc(tmL(t.time))}〜</b><div style="font-size:.8em;color:var(--sub)">${t.cancelledBy === "admin" ? "お店の都合で取り消しになりました。" : "1人都合が悪くなり、取り消しになりました。"}この日の募集に、もう一度参加できます。</div></div>`).join("")}` : ""}
     ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
