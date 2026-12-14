@@ -118,6 +118,14 @@
   .sheet h3 { margin:0 0 6px; }
   #ask { display:none; place-items:center; padding:16px; z-index:60; }
   .askBox { background:var(--card); border-radius:18px; padding:18px; max-width:360px; width:100%; white-space:pre-wrap; }
+  /* アプリの中で読む利用規約 */
+  .termsView h1 { font-size:1.15em; margin:0 0 4px; } .termsView h2 { font-size:1.05em; margin:24px 0 8px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  .termsView h3 { font-size:.95em; margin:18px 0 4px; } .termsView p, .termsView li { font-size:.9em; } .termsView ol, .termsView ul { padding-left:1.4em; margin:4px 0; }
+  .termsView .tw { overflow-x:auto; margin:8px 0; } .termsView table { border-collapse:collapse; width:100%; min-width:480px; font-size:.82em; }
+  .termsView th, .termsView td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; } .termsView th { background:var(--soft); }
+  .termsView .toc { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 0; } .termsView .toc a { font-size:.85em; border:1px solid var(--line); border-radius:999px; padding:6px 14px; text-decoration:none; font-weight:700; }
+  .termsView .date, .termsView .ind { color:var(--sub); font-size:.85em; }
+  .sheet .termsView a { color:var(--lamp); } .sheet .termsView h2 { font-size:1.12em; } .sheet .termsView h3 { font-size:.98em; }
   .toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:999px; font-size:.85em; z-index:70; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center; }
   .toast.on { opacity:1; }
   .fx { text-align:center; padding:10px 0; } .fx .big { font-size:3em; animation:pop .6s; } @keyframes pop { 0% { transform:scale(.3); } 70% { transform:scale(1.15); } 100% { transform:scale(1); } }
@@ -683,7 +691,7 @@ function renderTermsAgree() {
       <li>成立した飲み会は、アプリからはキャンセルできません。キャンセルは運営にメールでご連絡ください</li>
       <li>プロフィールは、成立した飲み会のメンバーにだけ見えます</li>
       <li>「わたし」の画面から、いつでも退会できます</li></ul>
-      <a class="btn ghost wide" href="terms.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">全文を読む</a></div>
+      <a class="btn ghost wide" href="terms.html" data-terms style="display:block;text-align:center;text-decoration:none;margin-top:12px">全文を読む</a></div>
     <label class="chk"><input type="checkbox" id="terms"> 利用規約とプライバシーポリシーを読んで、同意します</label>
     <div class="acts"><button class="btn ghost" id="out">ログアウト</button><button class="btn lamp" id="tOk">同意して使う</button></div>`;
   $("out").onclick = () => signOut(auth);
@@ -694,7 +702,32 @@ function renderTermsAgree() {
   });
 }
 
+/* ---------- 利用規約をアプリの中で読む ---------- */
+// ページを移ると、ホーム画面のアプリではページごと入れかわり、入力中の内容が消える。下から出る画面で読み、閉じると元の画面にもどる
+let termsHtml = null;
+async function showTerms() {
+  sheetCtx = null;
+  openSheet(`<div class="termsView"><p class="lead">読み込み中…</p></div>`);
+  try {
+    if (!termsHtml) {
+      const r = await fetch("terms.html"), dom = new DOMParser().parseFromString(await r.text(), "text/html"), m = dom.querySelector("main");
+      m.querySelectorAll(".foot, script").forEach(x => x.remove());
+      termsHtml = m.innerHTML;
+    }
+    openSheet(`<div class="acts" style="margin:0 0 6px"><button class="btn" data-tclose>閉じる</button></div><div class="termsView">${termsHtml}</div><div class="acts"><button class="btn lamp" data-tclose>閉じる</button></div>`);
+    $("sheet").scrollTop = 0;
+    $("sheet").onclick = e => {
+      if (e.target.closest("[data-tclose]")) return closeSheet();
+      const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); const t = $("sheet").querySelector(a.getAttribute("href")); if (t) t.scrollIntoView({ behavior: "smooth" }); }
+    };
+  } catch (e) { console.error(e); closeSheet(); location.href = "terms.html"; }
+}
+document.addEventListener("click", e => { const a = e.target.closest("a[data-terms]"); if (!a) return; e.preventDefault(); showTerms(); });
+
 /* ---------- プロフィール ---------- */
+// 登録の入力途中の内容は、この端末に残す（アプリが開き直されても消えないように）。登録したら消す
+const regDraftKey = () => "nomeruhi_regdraft_" + (user ? user.uid : "");
+function loadRegDraft() { try { const d = JSON.parse(localStorage.getItem(regDraftKey())); return d && typeof d === "object" && Array.isArray(d.drinks) ? d : null; } catch (e) { return null; } }
 function renderReg(edit) {
   editing = true;
   $("tabs").hidden = !edit;
@@ -710,12 +743,18 @@ function renderReg(edit) {
     <label>好きなお酒（いくつでも）</label><p class="hint" style="margin:0 0 6px">飲めない方は「ノンアルで参加」をえらんでください。ノンアルコールだけの参加もOKです。</p><div class="pick" id="dk">${DRINKS.map(t => `<button data-v="${t}" class="${d.drinks.includes(t) ? "on" : ""}">${t}</button>`).join("")}</div>
     <label>ひとこと（40字まで）</label><input id="wd" maxlength="40" value="${esc(d.word)}" placeholder="例：日本酒を少しずつ覚えています">
     ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult" ${d._adult ? "checked" : ""}> 20歳以上で、独身です</label>
-    <label class="chk"><input type="checkbox" id="terms" ${d._terms ? "checked" : ""}> <span><a href="terms.html" target="_blank" rel="noopener">利用規約とプライバシーポリシー</a>を読んで、同意します</span></label>`}
+    <label class="chk"><input type="checkbox" id="terms" ${d._terms ? "checked" : ""}> <span><a href="terms.html" data-terms>利用規約とプライバシーポリシー</a>を読んで、同意します</span></label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; if (f === "sex") $("profilePreview").innerHTML = profileIcon(d.sex); $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
   $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
   if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
+  if (!edit) {
+    const keep = () => { if (!$("nm") || !$("adult")) return; d.name = $("nm").value; d.age = $("ag").value; d.area = $("ar").value; d.word = $("wd").value; d._adult = $("adult").checked; d._terms = $("terms").checked;
+      try { localStorage.setItem(regDraftKey(), JSON.stringify(d)); } catch (e) {} };
+    ["nm", "ag", "ar", "wd", "adult", "terms"].forEach(id => { $(id).oninput = keep; $(id).onchange = keep; });
+    ["sx", "gl", "dk"].forEach(id => $(id) && $(id).addEventListener("click", () => setTimeout(keep)));
+  }
   $("done").onclick = () => busy($("done"), async () => {
     d.name = $("nm").value.trim(); d.area = $("ar").value; d.word = $("wd").value.trim();
     const age = parseInt($("ag").value, 10);
@@ -728,6 +767,7 @@ function renderReg(edit) {
     const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
     if (!edit) { p.createdAt = serverTimestamp(); p.termsVer = TERMS_VER; p.termsAt = serverTimestamp(); }
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
+    if (!edit) try { localStorage.removeItem(regDraftKey()); } catch (e) {}
     me = { ...me, ...p };
     await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : cfg.needVerify && !me.verified ? "登録しました。募集・参加の前に、お店で本人確認をお願いします" : "登録しました。募集に参加するか、自分で募集してみましょう");
   });
@@ -1387,7 +1427,7 @@ function renderMe() {
       <div style="font-size:.82em;color:var(--sub);margin-top:6px;line-height:1.7">ログイン中：${esc(user.email || "")}<br>（メールアドレスは運営にだけ見えます）<br>ID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
       ${standalone() ? "" : `<button class="btn ghost wide" id="inst2" style="margin-top:10px">${IC.phone}ホーム画面に追加するには</button>`}
       <button class="btn ghost wide" id="out" style="margin-top:8px">ログアウト</button></div>
-    <a href="terms.html" style="display:block;text-align:center;margin-top:16px;font-size:.82em;color:var(--sub)">利用規約・プライバシーポリシー</a>
+    <a href="terms.html" data-terms style="display:block;text-align:center;margin-top:16px;font-size:.82em;color:var(--sub)">利用規約・プライバシーポリシー</a>
     <button class="lnk" id="quit" style="display:block;margin:18px auto 0;color:var(--sub);font-weight:400;font-size:.8em;text-decoration:underline">退会する</button>
     <p style="text-align:center;font-size:.72em;color:var(--sub);margin-top:14px">画面のバージョン：${APP_VER}</p>`;
   $("quit").onclick = withdraw;
@@ -1465,7 +1505,7 @@ function render(keep) {
     $("main").innerHTML = `<div class="hero"><div class="big">${IC.glass}</div><h1>ご利用を止めています</h1><p>くわしくは Café &amp; Bar Sereness にお問い合わせください。</p></div><button class="btn ghost wide" id="out">ログアウト</button>`;
     $("out").onclick = () => signOut(auth); return;
   }
-  if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
+  if (!me) { draft = draft || loadRegDraft() || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
   if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
   if ((me.termsVer || "") < TERMS_VER) return renderTermsAgree();
   $("tabs").hidden = false;
