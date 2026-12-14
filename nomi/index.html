@@ -91,6 +91,11 @@
   .ava { width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center; color:#fff; font-weight:700; }
   .member .nm { font-weight:700; } .member .meta { font-size:.78em; color:var(--sub); }
   .member .word { font-size:.88em; margin-top:2px; }
+  .vf { display:inline-block; font-size:.7em; font-weight:700; padding:1px 8px; border-radius:999px; background:#e2efe9; color:var(--green); vertical-align:middle; white-space:nowrap; }
+  .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0 6px; }
+  .stamps span { aspect-ratio:1; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:1.15em; }
+  .stamps span.on { border:2px solid var(--lamp); background:#fdf1e3; }
+  .gift { background:#fdf1e3; border-radius:12px; padding:10px 12px; font-weight:700; margin-top:6px; }
   .ava.ph { padding:0; overflow:hidden; cursor:zoom-in; } .ava.ph img { width:100%; height:100%; object-fit:cover; display:block; }
   .phEdit { display:flex; align-items:center; gap:12px; margin:4px 0 8px; } .phEdit .ava { width:64px; height:64px; font-size:1.4em; }
   .phBig { position:fixed; inset:0; z-index:99; background:rgba(0,0,0,.82); display:grid; place-items:center; padding:16px; }
@@ -318,10 +323,10 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "12/14-25（運営とのメッセージ）";
+const APP_VER = "12/14-26（本人確認・来店スタンプ）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 10, stampGift: "ドリンク1杯", needVerify: false };
 // 選べる時間（30分ごと）。運営の設定の「from」から「to」まで
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -543,7 +548,7 @@ const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "�
 const mfText = c => `男性${c.m}・女性${c.f}`;
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
-const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", photo: me.photo || "" });
+const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", photo: me.photo || "", verified: me.verified === true });
 
 // 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
 async function tryForm(k, tm) {
@@ -750,6 +755,7 @@ function slotAction(btn, k, tm, msg) {
     } catch (e) { undo(e); } finally { acting--; }
   };
   if (tm === myTm && msg == null) return ask(`${lbl(k)} ${tmL(tm)}の参加をやめますか？`, "やめる").then(ok => ok && run());
+  if (cfg.needVerify && !me.verified) return toast("いまは、本人確認が済んだ方だけ募集・参加できます。お店で身分証を見せてください（「わたし」に説明があります）");
   const NO_CANCEL = "\n\n※ 会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。";
   if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${tmL(myTm)}に参加待ちです。${tmL(tm)}に変えますか？（1日に1つの時間だけ参加できます）` + NO_CANCEL, "変える").then(ok => ok && run());
   if (msg == null) return ask(`${lbl(k)} ${tmL(tm)}〜 の会に参加しますか？` + NO_CANCEL, "参加する").then(ok => ok && run());
@@ -944,7 +950,7 @@ function memberList(t, canAgain, canReport) {
   return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
     if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div>${rep(c.uid)}</div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
     return `<div class="member">${self ? avaSelf(c.name, c.photo) : avaOf(c.name, c.uid, c.photo)}
-      <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span></div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span>${c.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
       ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">💗 おたがい「また飲みたい」でした。次に同じ日に「のめる」を押せば、また一緒に飲めます。</div>` : ""}</div>
@@ -1110,11 +1116,24 @@ function markRead(list) {
 }
 
 /* ---------- わたし ---------- */
+const ymdJ = v => { const t = v && (v.toDate ? v.toDate() : new Date(v)); return t && !isNaN(t) ? `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日` : "以前"; };
+// 来店スタンプ：会に参加して来店すると1つ（運営が会を「済み」にしたときに押される）
+function stampCard() {
+  if (cfg.stampOn === false) return "";
+  const g = cfg.stampGoal || 10, n = me.stamps || 0, ready = n >= g, shown = ready ? g : n % g;
+  return `<div class="card"><b>🍶 来店スタンプ</b> <span class="lead" style="margin:0">${n}個</span>
+    <div class="stamps">${Array.from({ length: g }, (_, i) => `<span class="${i < shown ? "on" : ""}">${i < shown ? "🍶" : ""}</span>`).join("")}</div>
+    ${ready ? `<div class="gift">🎁 特典が使えます：${esc(cfg.stampGift || "")}<br><span style="font-weight:400;font-size:.88em">お店でこの画面をスタッフに見せてください</span></div>` : `<p class="lead" style="margin:0">あと${g - n}回の来店で「${esc(cfg.stampGift || "")}」</p>`}
+    <p class="lead" style="margin:6px 0 0;font-size:.8em">会に参加してお店に来ると、1つたまります（会が終わったあと、お店が押します）。${me.gifts ? `これまでの特典：${me.gifts}回` : ""}</p></div>`;
+}
 function renderMe() {
   $("main").innerHTML = `<h2>わたし</h2>
     <div class="card"><b>📩 運営とのメッセージ</b>${unread().length ? ` <b class="msgNew">新着 ${unread().length}</b>` : ""}
       ${thread().length ? `<div class="chat">${thread().slice(-3).map(bubble).join("")}</div>` : '<p class="lead" style="margin:6px 0 0">運営への質問や連絡を、ここから送れます。</p>'}
       <div class="acts"><button class="btn ghost" id="toChat">${thread().length ? "メッセージを見る・送る" : "運営にメッセージを送る"}</button></div></div>
+    ${stampCard()}
+    <div class="card"><b>🪪 本人確認</b> ${me.verified ? '<span class="vf">✓ 済み</span>' : ""}
+      <p class="lead" style="margin:6px 0 0">${me.verified ? `${ymdJ(me.verifiedAt)}にお店で確かめました。会のメンバーに見えるプロフィールに「✓ 本人確認済み」と出ます。` : "まだです。はじめてお店に来たとき、スタッフが身分証（運転免許証・マイナンバーカードなど）で、20歳以上であることと本人であることを確かめます。済むと、プロフィールに「✓ 本人確認済み」が付きます。身分証の番号や写しは残しません。"}${!me.verified && cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。先にお店へお越しください。</b>' : ""}</p></div>
     <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div><div class="nm">${esc(me.name)}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       <p class="lead" style="margin:10px 0 0">プロフィールは、成立した会のメンバーにだけ公開されます。</p>
@@ -1229,6 +1248,10 @@ function noticeNew() {
   if (fresh.length) setTimeout(() => formedSheet(fresh[0].id), 300);
   else { const nu = unread().filter(m => !msgShown.includes(m.id)); if (nu.length && !(sheetCtx && sheetCtx.chat) && !$("sheet").classList.contains("open")) { msgShown.push(...nu.map(m => m.id)); setTimeout(() => msgSheet(nu), 300); } }
   const cancelled = tables.filter(t => t.st === "cancelled" && seen.includes(t.id) && t.cancelledBy !== user.uid && !isDone(t));
+  // スタンプが増えていたら知らせる
+  const SK = "nomeruhi_stamps_" + user.uid, ns = me.stamps || 0; let was = null;
+  try { was = localStorage.getItem(SK); localStorage.setItem(SK, String(ns)); } catch (e) {}
+  if (cfg.stampOn !== false && was != null && ns > +was && !cancelled.length) toast(ns >= (cfg.stampGoal || 10) ? "🎁 来店スタンプがたまりました！「わたし」で特典を見せてください" : `🍶 来店スタンプが${ns - was}つ増えました（${ns}／${cfg.stampGoal || 10}）`);
   if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の会は、お店の都合で取り消しになりました" : "の会は、1人都合が悪くなり取り消しになりました"));
 }
 

@@ -203,7 +203,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WD = "日月火水木金土";
 const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
 const DAYS = 28, PAST = 60, NEED = 1;
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 10, stampGift: "ドリンク1杯", needVerify: false };
 // 設定で選べる時間（14:00〜23:30、30分ごと）
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -330,7 +330,7 @@ function renderDays() {
   // 今夜・明日の来店予定（お店の準備用）
   const visit = k => { const ts = liveTables(k).sort(byTime), n = ts.reduce((a, t) => a + t.uids.length, 0);
     return `<h2>${k === now ? "今夜" : "明日"}の来店予定 <small style="font-size:.6em;color:var(--sub);font-weight:400">${lbl(k)}${isOpenDay(k) ? "" : "・休み"}　${n}人</small></h2>
-      ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
+      ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}${t.uids.filter(u => users[u] && !users[u].verified).length ? `　<span class="tag ns">本人確認まだ ${t.uids.filter(u => users[u] && !users[u].verified).length}人</span>` : ""}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
   const pending = slotsOf(now).filter(tm => !slotTable(now, tm));
   $("main").innerHTML = `<section class="night"><h2>☾　今夜の状況　${lbl(now)}${isOpenDay(now) ? "" : "・休業日"}</h2>
     <div><button data-quick="wait">募集中<strong>${pending.length}件</strong></button>
@@ -379,7 +379,7 @@ function daySheet(k) {
 function personRow(u, extra = "") {
   const x = U(u);
   return `<button class="item" data-u="${esc(u)}"><div class="main"><div class="t">${nm(u)} <span class="mf"><span class="${x.sex}">${sexName(x.sex)}</span></span></div>
-    <div class="s">${esc(ageBand(x.age))}・${esc(x.area || "")}・${GOALS[x.goal] || ""}${x.noShow ? `　<span class="tag ns">来なかった ${x.noShow}回</span>` : ""}${repsTo(u).length ? `　<span class="tag ban">通報 ${repsTo(u).length}件</span>` : ""}${x.banned ? '　<span class="tag ban">停止中</span>' : ""}</div></div>${extra}</button>`;
+    <div class="s">${esc(ageBand(x.age))}・${esc(x.area || "")}・${GOALS[x.goal] || ""}${x.noShow ? `　<span class="tag ns">来なかった ${x.noShow}回</span>` : ""}${repsTo(u).length ? `　<span class="tag ban">通報 ${repsTo(u).length}件</span>` : ""}${x.banned ? '　<span class="tag ban">停止中</span>' : ""}${x.verified ? '　<span class="tag done">本人確認済</span>' : ""}</div></div>${extra}</button>`;
 }
 
 /* ---------- 運営からのメッセージ（運営 → 会員の一方通行。会員の返事はメールで届く） ---------- */
@@ -475,7 +475,8 @@ function tableSheet(id) {
     <div class="list">${t.uids.map(u => personRow(u,
       t.st === "cancelled" ? "" :
       past ? `<span class="btn sm ${ns.includes(u) ? "red" : "ghost"}" data-ns="${esc(u)}">${ns.includes(u) ? "来なかった ✓" : "来なかった"}</span>`
-           : `<span class="btn sm ghost" data-rm="${esc(u)}">会から外す</span>`)).join("")}</div>
+           : `${t.date === todayKey() && users[u] && !users[u].verified ? `<span class="btn sm lamp" data-vf="${esc(u)}">本人確認</span> ` : ""}<span class="btn sm ghost" data-rm="${esc(u)}">会から外す</span>`)).join("")}</div>
+    ${ok && t.date === todayKey() && t.uids.some(u => users[u] && !users[u].verified) ? '<div class="note" style="margin:8px 0 0">今夜はじめて来る人は、身分証で20歳以上と本人であることを確かめて「本人確認」を押してください（身分証の番号や写しは残しません）。</div>' : ""}
     ${past && t.st !== "cancelled" ? '<div class="note">連絡なしで来なかった人は「来なかった」を押してください。会員ごとの回数に数えられます（もう一度押すと取り消し）。</div>' : ""}
     ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "がキャンセルしたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
@@ -490,10 +491,12 @@ function tableSheet(id) {
     await cancelTable(t); await reload(); closeSheet(); toast("取り消しました");
   });
   if ($("tDone")) $("tDone").onclick = () => busy($("tDone"), async () => {
-    await setDoc(doc(db, "tables", t.id), { st: "done", doneAt: serverTimestamp() }, { merge: true }); await reload(); tableSheet(id); toast("済みにしました");
+    await setDoc(doc(db, "tables", t.id), { st: "done", doneAt: serverTimestamp() }, { merge: true });
+    const n = await syncStamps(t.id); await reload(); tableSheet(id); toast(n > 0 ? "済みにしました。来店した" + n + "人に、スタンプを1つずつ押しました" : "済みにしました");
   });
   $("sheet").onclick = e => {
-    const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await reload(); tableSheet(id); }); }
+    const n = e.target.closest("[data-ns]"); if (n) { e.stopPropagation(); return busy(null, async () => { await toggleNoShow(t, n.dataset.ns); await syncStamps(t.id); await reload(); tableSheet(id); }); }
+    const v = e.target.closest("[data-vf]"); if (v) { e.stopPropagation(); return busy(null, async () => { if (await verifyMember(v.dataset.vf)) { await reload(); tableSheet(id); } }); }
     const r = e.target.closest("[data-rm]"); if (r) { e.stopPropagation(); return busy(null, async () => {
       const u = r.dataset.rm, after = cnt(t.uids.filter(x => x !== u));
       if (!(await ask(U(u).name + "さんを、この会から外しますか？\n" + (enough(after) ? "残りは " + (t.uids.length - 1) + "人で、会はそのまま続きます。" : "男女どちらかが0人になるので、この会はいったん取り消しになります（ほかの人の「のめる」は残ります）。"), "外す", true))) return;
@@ -553,6 +556,29 @@ async function cancelTable(t) {
   });
   await Promise.all(t.uids.map(u => deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {})));
 }
+// 来店スタンプ：「済み」にした会で、「来なかった」が付いていない人に1つずつ押す。
+// 「来なかった」を付け外ししたら数え直す（同じ会で2つ押されることはない）。押した人は会の stamped に残す
+async function syncStamps(id) {
+  if (cfg.stampOn === false) return 0;
+  let added = 0;
+  await runTransaction(db, async tx => {
+    const tref = doc(db, "tables", id), ts = await tx.get(tref); if (!ts.exists()) return;
+    const t = ts.data(), had = t.stamped || [], ns = t.noshow || [];
+    const want = t.st === "done" ? (t.uids || []).filter(u => !ns.includes(u)) : [];
+    const ch = [...want.filter(u => !had.includes(u)), ...had.filter(u => !want.includes(u))];
+    const snaps = await Promise.all(ch.map(u => tx.get(doc(db, "users", u))));
+    snaps.forEach((s, i) => { if (!s.exists()) return; const up = want.includes(ch[i]);
+      tx.set(doc(db, "users", ch[i]), { stamps: Math.max(0, (s.data().stamps || 0) + (up ? 1 : -1)) }, { merge: true }); if (up) added++; });
+    tx.set(tref, { stamped: want }, { merge: true });
+  });
+  return added;
+}
+// 本人確認：お店で身分証を見て、20歳以上と本人であることを確かめたら押す
+async function verifyMember(uid) {
+  if (!(await ask(nm(uid) + "さんの本人確認をしますか？\n\n身分証（運転免許証・マイナンバーカードなど）で、\n・20歳以上であること\n・本人であること\nを確かめてから押してください。\n身分証の番号や写しは、記録しないでください。", "確かめた"))) return false;
+  await setDoc(doc(db, "users", uid), { verified: true, verifiedAt: serverTimestamp() }, { merge: true });
+  toast(nm(uid) + "さんを本人確認済みにしました"); return true;
+}
 async function toggleNoShow(t, u) {
   await runTransaction(db, async tx => {
     const tref = doc(db, "tables", t.id), uref = doc(db, "users", u);
@@ -590,9 +616,12 @@ function userSheet(uid) {
     <div class="card" style="margin-top:10px;font-size:.84em">
       <div>メールアドレス：${u.email ? `<a href="mailto:${esc(u.email)}" style="user-select:all;word-break:break-all">${esc(u.email)}</a>` : '<span style="color:var(--sub)">まだ入っていません（本人が次にアプリを開くと入ります）</span>'}</div>
       <div>登録：${ymd(u.createdAt) || "—"}　規約に同意：${u.termsAt ? ymd(u.termsAt) : "まだ"}　来なかった回数：<b>${u.noShow || 0}回</b>　通報された件数：<b>${repsTo(uid).length}件</b></div>
+      <div>本人確認：${u.verified ? `<b style="color:var(--green)">済み</b>（${ymd(u.verifiedAt) || "—"}）` : '<b style="color:var(--red)">まだ</b>'}${cfg.stampOn !== false ? `　来店スタンプ：<b>${u.stamps || 0}</b>／${cfg.stampGoal || 10}個　特典を渡した回数：${u.gifts || 0}回` : ""}</div>
       <div>これからの「のめる」：${myMarkList.length ? myMarkList.map(m => lbl(m.date) + " " + tmL(mTime(m))).join("、") : "なし"}</div>
       <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
       </div>
+    ${users[uid] ? `<div class="acts" style="margin-top:8px">${u.verified ? '<button class="btn sm ghost" id="uVfX">本人確認を取り消す</button>' : '<button class="btn lamp" id="uVf">🪪 本人確認をした</button>'}</div>` : ""}
+    ${users[uid] && cfg.stampOn !== false ? `<div class="acts" style="margin-top:4px">${(u.stamps || 0) >= (cfg.stampGoal || 10) ? `<button class="btn lamp" id="uGift">🎁 特典（${esc(cfg.stampGift || "")}）を渡した</button>` : ""}<button class="btn sm ghost" id="uSt1">スタンプ +1</button><button class="btn sm ghost" id="uSt0">スタンプ −1</button></div>` : ""}
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
     <h2>参加した会（${PAST}日前から）</h2>
     ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
@@ -600,6 +629,22 @@ function userSheet(uid) {
     <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
+  if ($("uVf")) $("uVf").onclick = () => busy($("uVf"), async () => { if (await verifyMember(uid)) { await reload(); userSheet(uid); } });
+  if ($("uVfX")) $("uVfX").onclick = () => busy($("uVfX"), async () => {
+    if (!(await ask(u.name + "さんの本人確認を取り消しますか？", "取り消す", true))) return;
+    await setDoc(doc(db, "users", uid), { verified: false, verifiedAt: null }, { merge: true }); await reload(); userSheet(uid); toast("取り消しました");
+  });
+  const stampAdd = async d => { await runTransaction(db, async tx => { const r = doc(db, "users", uid), s = await tx.get(r); if (s.exists()) tx.set(r, { stamps: Math.max(0, (s.data().stamps || 0) + d) }, { merge: true }); }); await reload(); userSheet(uid); };
+  if ($("uSt1")) $("uSt1").onclick = () => busy($("uSt1"), async () => { await stampAdd(1); toast("スタンプを1つ足しました"); });
+  if ($("uSt0")) $("uSt0").onclick = () => busy($("uSt0"), async () => { if (!(u.stamps > 0)) return toast("スタンプがありません"); await stampAdd(-1); toast("スタンプを1つ減らしました"); });
+  if ($("uGift")) $("uGift").onclick = () => busy($("uGift"), async () => {
+    const g = cfg.stampGoal || 10;
+    if (!(await ask(u.name + "さんに特典（" + (cfg.stampGift || "") + "）を渡しましたか？\nスタンプを" + g + "個使います。", "渡した"))) return;
+    await runTransaction(db, async tx => { const r = doc(db, "users", uid), s = await tx.get(r); if (!s.exists()) return; const d = s.data();
+      if ((d.stamps || 0) < g) throw new Error("スタンプが足りません");
+      tx.set(r, { stamps: d.stamps - g, gifts: (d.gifts || 0) + 1, giftAt: serverTimestamp() }, { merge: true }); });
+    await reload(); userSheet(uid); toast("特典を渡しました");
+  });
   if ($("uMsg")) { $("uMsg").onclick = () => composeSheet([uid], u.name + "さん", () => userSheet(uid)); loadMsgsTo(uid); }
   if ($("uPh")) $("uPh").onclick = () => busy($("uPh"), async () => {
     if (!(await ask(u.name + "さんの写真を消しますか？\n会のメンバーに見えている写真も消えます。本人はあとで別の写真をのせられます。", "消す", true))) return;
@@ -731,6 +776,10 @@ function renderCfg() {
       <div class="setrow" style="display:block">定休日（カレンダーで選べなくなる）<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${c.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
       <div class="setrow" style="display:block">臨時の休み・貸切の日<div class="row" style="margin-top:6px"><input type="date" id="cHol" min="${todayKey()}"><button class="btn ghost" id="cHolAdd">追加</button></div>
         <div id="hols" style="margin-top:8px">${hols()}</div></div>
+      <div class="setrow" style="display:block">本人確認<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-weight:400"><input type="checkbox" id="cNv" ${c.needVerify ? "checked" : ""} style="width:auto;margin-top:4px">本人確認が済んだ人だけ、募集・参加できるようにする</label>
+        <div class="lead" style="margin:4px 0 0;font-size:.82em">オフのときは、だれでも参加でき、はじめて来店したときに確かめます。オンにすると、まだの人は先にお店で本人確認をしてもらう必要があります。</div></div>
+      <div class="setrow" style="display:block">来店スタンプ<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:400"><input type="checkbox" id="cSt" ${c.stampOn !== false ? "checked" : ""} style="width:auto">使う（会を「済みにする」と、来た人に1つずつ押す）</label>
+        <div class="row" style="margin-top:6px;align-items:center;gap:8px"><select id="cGoal" style="width:auto">${[3, 5, 6, 8, 10, 12, 15, 20].map(n => `<option value="${n}" ${n === (c.stampGoal || 10) ? "selected" : ""}>${n}個</option>`).join("")}</select><span>で</span><input id="cGift" maxlength="20" value="${esc(c.stampGift || "")}" placeholder="例：ドリンク1杯"></div></div>
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
       <div class="note">会員は、その曜日の範囲から30分ごとに時間を選んで募集します。夜中の時間（翌1:00など）は、その前の日の夜の会として数えます。範囲を変えても、すでにある募集や成立した会の時間は変わりません。成立のきまり（同じ時間に男女1人ずつ以上）はアプリに組み込んであります。</div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
@@ -740,6 +789,8 @@ function renderCfg() {
   $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); $("hols").innerHTML = hols(); toast("追加しました。「設定を保存」を押してください"); };
   $("hols").onclick = e => { const b = e.target.closest("[data-hol]"); if (!b) return; c.holidays = c.holidays.filter(h => h !== b.dataset.hol); $("hols").innerHTML = hols(); };
   $("cSave").onclick = () => busy($("cSave"), async () => { c.time = $("cTime").value; readWeek();
+    c.needVerify = $("cNv").checked; c.stampOn = $("cSt").checked; c.stampGoal = +$("cGoal").value; c.stampGift = $("cGift").value.trim();
+    if (c.stampOn && !c.stampGift) return toast("スタンプの特典を入れてください");
     const bad = Object.entries(c.week).find(([i, w]) => !c.closed.includes(+i) && w.from > w.to); if (bad) return toast(WD[bad[0]] + "曜日の時間の、はじめと終わりが逆です");
     // 古い画面のために、全体の範囲（いちばん早い〜いちばん遅い）も残す
     const open = Object.entries(c.week).filter(([i]) => !c.closed.includes(+i)).map(([, w]) => w);
