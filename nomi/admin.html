@@ -839,6 +839,9 @@ function renderCfg() {
     <h2>データの控え（CSV）</h2><div class="card" style="font-size:.85em">
       <p style="margin:0 0 10px">Excel などで開ける形で、記録をこの端末に保存します。無料プランには自動のバックアップがないので、月に1回くらい保存しておくと安心です。個人情報が入っているので、保存したファイルの扱いに気をつけてください。</p>
       <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" data-csv="users">会員の一覧</button><button class="btn ghost" data-csv="tables">飲み会の記録</button><button class="btn ghost" data-csv="reports">通報の記録</button></div></div>
+    <h2>お店に貼るポスター</h2><div class="card" style="font-size:.85em">
+      <p style="margin:0 0 10px">アプリのQRコードが入ったA4のポスターです。スタンプの数と特典は、いまの設定が入ります。</p>
+      <div class="acts"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="poster.html?${new URLSearchParams({ stamp: c.stampOn === false ? "0" : "1", goal: c.stampGoal || 5, gift: c.stampGift || "" })}">ポスターを開く</a></div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <div class="acts">${standalone() ? "" : `<button class="btn lamp" id="inst">${IC.phone}ホーム画面に追加</button>`}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
