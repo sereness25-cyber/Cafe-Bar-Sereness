@@ -826,7 +826,12 @@ function renderCfg() {
       : `<select data-wf="${i}">${opt(w.from, c.from || "19:00")}</select><span>〜</span><select data-wt="${i}">${opt(w.to, c.to || "23:00")}</select>`}</div>`; }).join("");
   const readWeek = () => { document.querySelectorAll("[data-wf]").forEach(x => { const i = x.dataset.wf; c.week[i] = { from: x.value, to: document.querySelector(`[data-wt="${i}"]`).value }; }); };
   const hols = () => c.holidays.filter(h => h >= todayKey()).sort().map(h => `<span class="chip">${lbl(h)} <button class="btn sm ghost" data-hol="${h}" style="padding:0 7px">×</button></span>`).join("") || '<span class="lead">なし</span>';
-  $("main").innerHTML = `<h2>設定</h2><div class="card">
+  $("main").innerHTML = `<h2>全員へのお知らせ</h2><div class="card">
+      <div class="lead" style="margin:0 0 6px;font-size:.85em">会員アプリの掲示板の上に出ます。「今週末は貸切です」「12/24はクリスマス営業」など。会員が×で閉じると、その人には出なくなります（文を変えると、また出ます）。</div>
+      <textarea id="nText" maxlength="120" rows="3" style="width:100%;box-sizing:border-box" placeholder="例：12月28日（土）は貸切のため、のめる日はお休みです">${esc(cfg.notice || "")}</textarea>
+      <div class="row" style="margin-top:8px;align-items:center;gap:8px;font-size:.88em"><span style="flex:none">出す期限</span><input type="date" id="nUntil" min="${todayKey()}" value="${esc(cfg.noticeUntil || "")}"><span class="lead" style="margin:0;flex:none">（空ならずっと）</span></div>
+      <div class="acts"><button class="btn ghost" id="nClear">消す</button><button class="btn lamp" id="nSave">お知らせを出す</button></div></div>
+    <h2>設定</h2><div class="card">
       <div class="setrow" style="display:block">会員が選べる時間（曜日ごと・夜中は翌3:00まで）<div id="cWeek" style="margin-top:6px">${weekRows()}</div></div>
       <div class="setrow">最初に出す時間（おすすめ）<select id="cTime">${ALL_TIMES.map(t => `<option value="${t}" ${t === c.time ? "selected" : ""}>${tmL(t)}</option>`).join("")}</select></div>
       <div class="setrow" style="display:block">定休日（カレンダーで選べなくなる）<div class="pick" id="cClosed" style="margin-top:6px">${[...WD].map((w, i) => `<button data-v="${i}" class="${c.closed.includes(i) ? "on" : ""}">${w}</button>`).join("")}</div></div>
@@ -847,6 +852,9 @@ function renderCfg() {
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
     <div class="acts">${standalone() ? "" : `<button class="btn lamp" id="inst">${IC.phone}ホーム画面に追加</button>`}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
+  const saveNotice = (notice, noticeUntil, msg) => busy($("nSave"), async () => { await setDoc(doc(db, "config", "app"), { notice, noticeUntil }, { merge: true }); cfg.notice = notice; cfg.noticeUntil = noticeUntil; toast(msg); renderCfg(); });
+  $("nSave").onclick = () => { const v = $("nText").value.trim(); if (!v) return toast("お知らせの文を入れてください"); saveNotice(v, $("nUntil").value || "", "お知らせを出しました"); };
+  $("nClear").onclick = () => { if (!cfg.notice) return toast("いまはお知らせを出していません"); ask("お知らせを消しますか？", "消す").then(ok => ok && saveNotice("", "", "お知らせを消しました")); };
   $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); readWeek(); $("cWeek").innerHTML = weekRows(); };
   $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); $("hols").innerHTML = hols(); toast("追加しました。「設定を保存」を押してください"); };
   $("hols").onclick = e => { const b = e.target.closest("[data-hol]"); if (!b) return; c.holidays = c.holidays.filter(h => h !== b.dataset.hol); $("hols").innerHTML = hols(); };

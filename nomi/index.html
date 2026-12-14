@@ -266,6 +266,17 @@
   .post .pm { font-size:1.02em; font-weight:700; margin:8px 2px 10px; line-height:1.6; overflow-wrap:anywhere; }
   .post .pm.none { font-weight:400; color:var(--sub); font-size:.85em; }
   .slot .st { white-space:nowrap; }
+  .post.near { box-shadow:0 0 0 2px var(--accent), var(--shadow); }
+  .nearTag { display:flex; align-items:center; gap:5px; font-size:.78em; font-weight:700; color:var(--accent); margin:-2px 0 6px; }
+  .nearHint { display:flex; align-items:center; gap:6px; width:100%; border:0; border-radius:14px; padding:10px 12px; margin:10px 0 0; background:var(--soft); color:var(--accent); font:inherit; font-size:.85em; text-align:left; }
+  .notice { margin:10px 0 0; padding:12px 14px; border:1px solid var(--line); }
+  .notice .nh { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--accent); font-size:.88em; }
+  .notice .nh b { display:flex; align-items:center; gap:5px; }
+  .notice .x { border:0; background:none; color:var(--sub); font-size:1.2em; padding:0 4px; }
+  .notice p { margin:6px 0 0; font-size:.9em; white-space:pre-line; overflow-wrap:anywhere; }
+  .calrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; font-size:.88em; }
+  .calrow > span { display:flex; align-items:center; gap:5px; font-weight:700; flex-basis:100%; }
+  .calrow .btn { text-decoration:none; }
   .post.own { box-shadow:0 0 0 2px var(--lamp), var(--shadow); background:linear-gradient(180deg,rgba(227,150,75,.13),var(--card) 70%); }
   .post .pw.me { color:#fff; background:var(--lamp); }
   .slot { position:relative; flex-wrap:wrap; } .slot.own { border-color:var(--lamp); }
@@ -325,7 +336,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">${IC.pin}${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.8（スタンプ特典をドリンク1杯無料に）";
+const APP_VER = "1.1.0（あなたで成立・カレンダー・お知らせ）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯無料", needVerify: false };
@@ -359,7 +370,8 @@ const ICP = { glass: "M7 3h10l-1 7a4 4 0 0 1-8 0L7 3ZM12 14v6M8 21h8", cup: "M6 
   chat: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10.5 3.5 7 3.5 7 5.5S10 7 12 7c2 0 5 .5 5-1.5S13.5 3.5 12 7",
   pin: "M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", phone: "M8 2h8a1.5 1.5 0 0 1 1.5 1.5v17A1.5 1.5 0 0 1 16 22H8a1.5 1.5 0 0 1-1.5-1.5v-17A1.5 1.5 0 0 1 8 2ZM12 7v7m-3-3 3 3 3-3",
   heart: "M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z", warn: "M12 3 2 20h20L12 3ZM12 10v4.5M12 17.5v.01",
-  moon: "M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" };
+  moon: "M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z", cal: "M4 5h16v15H4zM4 9.5h16M8.5 3v4M15.5 3v4M12 12.5v5M9.5 15h5",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2 2 0 0 0 4 0" };
 const IC = Object.fromEntries(Object.entries(ICP).map(([k, d]) => [k, `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 IC.heartF = IC.heart.replace('class="ic"', 'class="ic f"');
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
@@ -788,8 +800,12 @@ function renderBoard() {
   let list = [];
   for (const k of openDays()) for (const tm of slotsOf(k)) { const h = slotHead(k, tm); list.push({ k, tm, h, c: counts(k, tm), at: h ? ms(h.at) : 0 }); }
   const isOwn = x => x.h && x.h.uid === user.uid;
+  // あなたが参加すると、すぐ成立する募集（相手の性別はそろっていて、あなたの性別がまだ）
+  const other = me.sex === "m" ? "f" : "m";
+  const near = x => !slotTable(x.k, x.tm) && !isOwn(x) && !myTable(x.k) && x.c[me.sex] < NEED && x.c[other] >= NEED && !(myMarkOf(x.k) && mTime(myMarkOf(x.k)) === x.tm);
   const F = {
     all: ["すべて", () => true],
+    near: ["あなたで成立", near],
     today: ["今夜", x => x.k === todayKey()],
     f: ["女性を募集中", x => x.c.f < NEED],
     m: ["男性を募集中", x => x.c.m < NEED],
@@ -803,10 +819,13 @@ function renderBoard() {
   const tonight = list.filter(F.today[1]).length;
   const soon = tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && [0, 1].includes(daysUntil(t.date))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   list = list.filter(x => !!isOwn(x) === (boardOwner === "mine"));
-  const shown = list.filter(F[boardF][1]).sort((a, b) => b.at - a.at);
+  // 「あなたで成立」の募集を先に（日が近い順）、ほかは新しい順
+  const shown = list.filter(F[boardF][1]).sort((a, b) => near(b) - near(a) || (near(a) ? (a.k + a.tm).localeCompare(b.k + b.tm) : b.at - a.at));
+  const nearN = list.filter(near).length;
   const post = x => {
     const who = x.h ? sexName(x.h.sex) : "", msg = x.h && x.h.msg, own = x.h && x.h.uid === user.uid;
-    return `<div class="post ${own ? "own" : ""}">
+    const nr = near(x);
+    return `<div class="post ${own ? "own" : ""} ${nr ? "near" : ""}">${nr ? `<div class="nearTag">${IC.glass}あなたが参加すると、すぐ成立します</div>` : ""}
       <div class="ph">${own ? `<span class="pw me">あなたの募集</span>` : `<span class="pw ${x.h ? x.h.sex : ""}">${who ? who + "の募集" : "募集"}</span>`}<span class="pa">${x.h ? (own ? "募集したのは " : "") + ago(x.h.at) : ""}</span></div>
       <div class="pm ${msg ? "" : "none"}">${msg ? esc(msg) : "（ひとことなし）"}</div>
       ${slotCard(x.k, x.tm, true)}</div>`;
@@ -819,6 +838,8 @@ function renderBoard() {
       ${soon ? `<p class="nonal"><button class="lnk" data-t="${soon.id}" style="color:inherit;font-weight:700;text-decoration:underline;padding:0;text-align:left">${IC.glass}${daysUntil(soon.date) ? "明日" : "今夜"} ${esc(tmL(soon.time))}〜 あなたの飲み会があります ›</button></p>` : `<p class="nonal">${IC.cup}お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>`}
       <button class="btn" data-new="">＋ 募集する</button></section>
     ${cfg.needVerify && !me.verified ? `<div class="card vstart"><b>${IC.id}はじめての方へ</b><p class="lead" style="margin:6px 0 8px">募集・参加の前に、お店で本人確認をお願いします。営業時間内に、身分証（運転免許証・マイナンバーカードなど）を持ってお越しください。1回だけで済みます。</p><button class="btn ghost wide" data-goshop="">お店の場所・営業時間を見る</button></div>` : ""}
+    ${noticeCard()}
+    ${nearN && boardOwner === "others" && boardF !== "near" ? `<button class="nearHint" data-f="near">${IC.glass}あなたが参加すると成立する募集が <b>${nearN}件</b> あります ›</button>` : ""}
     <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
     <div class="owner-tabs" role="group" aria-label="募集者">${owners.map(([id,label,total]) => `<button data-owner="${id}" aria-pressed="${boardOwner === id}">${label}<small>${total}</small></button>`).join("")}</div>
     <div class="fl">${Object.entries(F).map(([key,[nm,fn]]) => `<button data-f="${key}" aria-pressed="${key === boardF}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
@@ -831,6 +852,7 @@ function renderBoard() {
     const owner = e.target.closest("[data-owner]");
     if (owner) { boardOwner = owner.dataset.owner; return renderBoard(); }
     if (e.target.closest("[data-goshop]")) { tab = "shop"; return render(); }
+    if (e.target.closest("[data-nx]")) { try { localStorage.setItem("nomeruhiNoticeSeen", noticeKey()); } catch (err) {} return renderBoard(); }
     const f = e.target.closest("[data-f]"); if (f) { boardF = f.dataset.f; return renderBoard(); }
     slotClick(e);
   };
@@ -928,14 +950,58 @@ const cancelNote = t => `この飲み会は、アプリからはキャンセル�
 // キャンセルできる最後の日（飲み会の2日前）
 const cancelBy = t => { const d = kdate(t.date); return lbl(dkey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - CANCEL_DAYS))); };
 const tSex = t => { const d = days[sid(t.date, t.time)]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
+/* ---------- 運営からのお知らせ（設定の notice） ---------- */
+const noticeKey = () => "nomeruhiNotice:" + (cfg.notice || "");
+function noticeOn() {
+  if (!cfg.notice || (cfg.noticeUntil && cfg.noticeUntil < todayKey())) return false;
+  try { return localStorage.getItem("nomeruhiNoticeSeen") !== noticeKey(); } catch (e) { return true; }
+}
+const noticeCard = () => noticeOn() ? `<div class="card notice"><div class="nh"><b>${IC.bell}お店からのお知らせ</b><button class="x" data-nx="" aria-label="お知らせを閉じる">×</button></div><p>${esc(cfg.notice)}</p></div>` : "";
+
+/* ---------- カレンダーに追加 ---------- */
+// 飲み会の始まり（日本時間）を UTC の時刻にする。夜中の "25:00" は次の日の 1:00
+function tStart(t) { const d = kdate(t.date), [h, mi] = t.time.split(":").map(Number); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h - 9, mi)); }
+const icsTime = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const CAL_TITLE = "のめる日の飲み会（Café & Bar Sereness）";
+const calText = t => "のめる日の飲み会です。お会計は各自、お店で払います。\n行けなくなったときは、運営にメール（" + MAIL + "）でご連絡ください。当日など急なときは、お店にお電話ください（070-1147-9049）。";
+// カレンダーのファイルは1行75バイトまで。長い行は折り返す（続きの行は空白で始める）
+function icsFold(line) {
+  const enc = new TextEncoder(), out = []; let cur = "", n = 0;
+  for (const ch of line) { const w = enc.encode(ch).length; if (n + w > (out.length ? 74 : 75)) { out.push(cur); cur = ""; n = 0; } cur += ch; n += w; }
+  out.push(cur); return out.join("\r\n ");
+}
+function icsFile(t) {
+  const st = tStart(t), en = new Date(st.getTime() + 2 * 36e5), x = v => v.replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Cafe Bar Sereness//nomeruhi//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    "UID:" + t.id + "@nomeruhi", "DTSTAMP:" + icsTime(new Date()), "DTSTART:" + icsTime(st), "DTEND:" + icsTime(en),
+    "SUMMARY:" + x(CAL_TITLE), "LOCATION:" + x("Café & Bar Sereness " + SHOP_ADDR), "DESCRIPTION:" + x(calText(t)),
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + x("明日は、のめる日の飲み会です"), "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:" + x("2時間後に、のめる日の飲み会です"), "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].map(icsFold).join("\r\n") + "\r\n";
+}
+function gcalUrl(t) {
+  const st = tStart(t), en = new Date(st.getTime() + 2 * 36e5);
+  return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: CAL_TITLE, dates: icsTime(st) + "/" + icsTime(en), location: "Café & Bar Sereness " + SHOP_ADDR, details: calText(t) });
+}
+function saveIcs(t) {
+  const url = URL.createObjectURL(new Blob([icsFile(t)], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = "nomeruhi_" + t.date + ".ics"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  toast("カレンダーのファイルを作りました。開くと予定に追加できます");
+}
+const calButtons = t => `<div class="calrow"><span>${IC.cal}カレンダーに追加</span><button class="btn ghost sm" data-ics="${t.id}">iPhone など</button><a class="btn ghost sm" href="${gcalUrl(t)}" target="_blank" rel="noopener">Google カレンダー</a></div>`;
+function calClick(e) { const b = e.target.closest("[data-ics]"); if (!b) return false; const t = tables.find(x => x.id === b.dataset.ics); if (t) saveIcs(t); return true; }
+
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = { f: id }; markSeen(id);
   openSheet(`<div class="fx"><div class="big">${IC.glass}</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(tmL(t.time))}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
     ${memberList(t, false)}
+    ${calButtons(t)}
     <div class="note">・お会計は各自、お店で払います<br>・キャンセルはアプリからはできません。行けなくなったときは、運営にメールでご連絡ください<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
     <div class="acts"><button class="btn lamp" id="shOk">予定を見る</button></div>`);
   $("shOk").onclick = () => { closeSheet(); tab = "plan"; render(); };
+  $("sheet").addEventListener("click", calClick);
 }
 function memberList(t, canAgain, canReport) {
   const rep = u => { if (!canReport) return ""; const done = reported[user.uid + "_" + u + "_" + t.id]; return `<div><button class="rep" data-rep="${u}" ${done ? "disabled" : ""}>${done ? "通報済み" : "運営に通報する"}</button></div>`; };
@@ -958,11 +1024,12 @@ function planSheet(id, quiet) {
   openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
     ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。飲み会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
-      : `<div class="note">${cancelNote(t)}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
+      : `${calButtons(t)}<div class="note">${cancelNote(t)}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
          <div class="acts"><a class="btn ghost" href="${cancelMail(t)}" style="text-decoration:none;text-align:center">${IC.mail}運営にキャンセルをメールする</a></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
   $("shC").onclick = closeSheet;
   $("sheet").onclick = e => {
+    if (calClick(e)) return;
     const r = e.target.closest("[data-rep]"); if (r && !r.disabled) return reportSheet(t, r.dataset.rep);
     const b = e.target.closest("[data-ag]"); if (!b) return;
     const to = b.dataset.ag, ref = doc(db, "again", user.uid + "_" + to);
