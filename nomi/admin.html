@@ -17,6 +17,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
+  .icimg { width:1.5em; height:1.5em; vertical-align:-.4em; margin-right:.2em; }
+  .ic { width:1.1em; height:1.1em; vertical-align:-.2em; margin-right:.2em; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; display:inline-block; flex:none; } .ic.f { fill:currentColor; }
+  .big .ic { width:1.2em; height:1.2em; margin:0; color:var(--lamp); stroke-width:1.5; }
   :root { --navy:#332541; --navy2:#2b3b5e; --snow:#f6f4ef; --lamp:#e8a15a; --ink:#2c2c34; --sub:#7d7d8a; --line:#e7e2d8; --pink:#d9667a; --blue:#4a77c9; --green:#3f8f7a; --red:#c2453b; --card:#fff; --soft:#f0eee8; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; } }
   :root[data-theme="dark"] { --snow:#15181f; --ink:#ecebe6; --sub:#a3a3ae; --line:#2e3340; --card:#1e222b; --soft:#2a2f3a; --navy2:#9fb3dd; }
@@ -226,6 +229,15 @@ const REASONS = { noshow: "連絡なしで来なかった", rude: "失礼な言�
 const repsTo = uid => reports.filter(r => r.to === uid);
 let tab = "days", uFilter = "all", uq = "", sheetCtx = null, acting = 0, unsubs = [], liveT = null;
 
+// 線のアイコン（絵文字の代わり）。下のタブのアイコンと同じ線の太さ
+const ICP = { glass: "M7 3h10l-1 7a4 4 0 0 1-8 0L7 3ZM12 14v6M8 21h8", cup: "M6 8h12l-1.4 12.1a1 1 0 0 1-1 .9H8.4a1 1 0 0 1-1-.9L6 8ZM13 8l2-5h3M6.5 12h11",
+  id: "M3 5h18v14H3zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5.5 16.5c.7-1.6 1.8-2.3 3-2.3s2.3.7 3 2.3M14 9h4M14 12.5h3", mail: "M3 5h18v14H3zM3 6l9 7 9-7",
+  chat: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10.5 3.5 7 3.5 7 5.5S10 7 12 7c2 0 5 .5 5-1.5S13.5 3.5 12 7",
+  pin: "M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", phone: "M8 2h8a1.5 1.5 0 0 1 1.5 1.5v17A1.5 1.5 0 0 1 16 22H8a1.5 1.5 0 0 1-1.5-1.5v-17A1.5 1.5 0 0 1 8 2ZM12 7v7m-3-3 3 3 3-3",
+  heart: "M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z", warn: "M12 3 2 20h20L12 3ZM12 10v4.5M12 17.5v.01",
+  moon: "M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" };
+const IC = Object.fromEntries(Object.entries(ICP).map(([k, d]) => [k, `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
+IC.heartF = IC.heart.replace('class="ic"', 'class="ic f"');
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function openSheet(html) { $("sheet").onclick = null; $("sheet").innerHTML = html; $("bg").style.display = "block"; requestAnimationFrame(() => $("sheet").classList.add("open")); }
 function closeSheet() { sheetCtx = null; $("sheet").classList.remove("open"); $("bg").style.display = "none"; }
@@ -333,7 +345,7 @@ function renderDays() {
     return `<h2>${k === now ? "今夜" : "明日"}の来店予定 <small style="font-size:.6em;color:var(--sub);font-weight:400">${lbl(k)}${isOpenDay(k) ? "" : "・休み"}　${n}人</small></h2>
       ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}${t.uids.filter(u => users[u] && !users[u].verified).length ? `　<span class="tag ns">本人確認まだ ${t.uids.filter(u => users[u] && !users[u].verified).length}人</span>` : ""}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
   const pending = slotsOf(now).filter(tm => !slotTable(now, tm));
-  $("main").innerHTML = `<section class="night"><h2>☾　今夜の状況　${lbl(now)}${isOpenDay(now) ? "" : "・休業日"}</h2>
+  $("main").innerHTML = `<section class="night"><h2>${IC.moon}今夜の状況　${lbl(now)}${isOpenDay(now) ? "" : "・休業日"}</h2>
     <div><button data-quick="wait">募集中<strong>${pending.length}件</strong></button>
     <button data-quick="next">成立済み<strong>${meetings.length}件</strong></button>
     <button data-k="${now}">来店予定<strong>${meetings.reduce((n,t)=>n+t.uids.length,0)}人</strong></button></div></section>
@@ -364,7 +376,7 @@ function daySheet(k) {
     ${slots.length ? slots.map(tm => { const t = slotTable(k, tm), w = waitingAt(k, tm);
       const msg = (marks.filter(m => m.date === k && mTime(m) === tm && m.msg).sort((a, b) => ms(a.at) - ms(b.at))[0] || {}).msg;
       return `<div class="slotA"><div class="sh2"><b>${tmL(tm)}〜</b>${t ? `<span class="tag ok">成立 ${t.uids.length}人</span> ${mf(cnt(t.uids))}` : `<span class="tag">募集中</span> ${mf(cnt(w))}　あと ${short(cnt(w)) || "0"}`}</div>
-        ${msg ? `<div class="note" style="margin:0 0 8px">💬 募集のひとこと：${esc(msg)}</div>` : ""}
+        ${msg ? `<div class="note" style="margin:0 0 8px">${IC.chat}募集のひとこと：${esc(msg)}</div>` : ""}
         ${t ? `<div class="list">${t.uids.map(u => personRow(u)).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-open="${t.id}">この飲み会の操作</button></div>` : ""}
         ${w.length ? `${t ? '<p class="lead" style="margin:8px 0 4px">まだ飲み会に入っていない人</p>' : ""}<div class="list">${w.map(u => personRow(u)).join("")}</div>` : ""}</div>`; }).join("")
       : '<p class="lead">この日は、まだ誰も募集していません。</p>'}
@@ -418,7 +430,7 @@ async function loadMsgsTo(uid) {
 }
 function composeSheet(uids, who, back) {
   sheetCtx = null;
-  openSheet(`<h3>✉ メッセージを送る</h3><p class="lead" style="margin:0 0 8px">あて先：${esc(who)}</p>
+  openSheet(`<h3>${IC.mail}メッセージを送る</h3><p class="lead" style="margin:0 0 8px">あて先：${esc(who)}</p>
     <textarea id="mTx" maxlength="${MSG_MAX}" rows="6" style="width:100%;box-sizing:border-box" placeholder="例：本日は貸切のため、21:00からのご案内になります。"></textarea>
     <div class="lead" style="text-align:right;margin:2px 0 6px"><span id="mN">0</span>/${MSG_MAX}字</div>
     <div class="note" style="margin:0">会員のアプリの「わたし」と、次にアプリを開いたときのお知らせに出ます。会員からの返事は、管理ページのホームの「やること」に届きます。</div>
@@ -442,7 +454,7 @@ const tableRow = t => `<button class="item" data-t="${t.id}"><div class="main"><
   <div class="s">${t.uids.map(nm).join("・")}${(t.noshow || []).length ? `　<span class="tag ns">来なかった ${(t.noshow || []).length}人</span>` : ""}</div></div>${needCheck(t) ? '<span class="tag ns">確認待ち</span>' : stTag(t)}</button>`;
 const postRow = x => `<button class="item" data-b="${x.k}|${esc(x.tm)}"><div class="main">
   <div class="t">${lbl(x.k)} ${esc(tmL(x.tm))}〜 ${x.t ? '<span class="tag ok">成立</span>' : '<span class="tag">募集中</span>'}</div>
-  ${x.mm ? `<div style="font-size:.92em;margin:2px 0;overflow-wrap:anywhere">💬 ${esc(x.mm.msg)}</div>` : ""}
+  ${x.mm ? `<div style="font-size:.92em;margin:2px 0;overflow-wrap:anywhere">${IC.chat}${esc(x.mm.msg)}</div>` : ""}
   <div class="s">募集：${x.h ? nm(x.h.uid) + "（" + sexName(x.h.sex) + "）・" + agoA(x.h.at) : "—"}　${mf(cntAt(x))}</div></div></button>`;
 function renderMeet() {
   const now = todayKey(), when = k => !mTonight || k === now, posts = boardPosts().filter(x => when(x.k));
@@ -483,7 +495,7 @@ function tableSheet(id) {
     ${t.st === "cancelled" ? `<div class="note">取り消し：${t.cancelledBy === "admin" ? "運営" : nm(t.cancelledBy) + (t.cancelNote ? "（" + esc(t.cancelNote) + "）" : "がキャンセルしたため")}　${ymd(t.cancelledAt)}</div>` : ""}
     <div class="acts">
       ${ok && !past ? '<button class="btn red" id="tCx">この飲み会を取り消す</button>' : ""}
-      ${ok ? '<button class="btn" id="tMsg">✉ メンバー全員にメッセージ</button>' : ""}
+      ${ok ? `<button class="btn" id="tMsg">${IC.mail}メンバー全員にメッセージ</button>` : ""}
       ${ok && isPast(t) ? '<button class="btn lamp" id="tDone">済みにする</button>' : ""}
       <button class="btn ghost" id="tC">閉じる</button></div>`);
   $("tC").onclick = closeSheet;
@@ -664,12 +676,12 @@ function userSheet(uid) {
       <div>これからの「のめる」：${myMarkList.length ? myMarkList.map(m => lbl(m.date) + " " + tmL(mTime(m))).join("、") : "なし"}</div>
       <div style="word-break:break-all">ID：<span style="user-select:all">${esc(uid)}</span></div>
       </div>
-    ${users[uid] ? `<div class="acts" style="margin-top:8px">${u.verified ? '<button class="btn sm ghost" id="uVfX">本人確認を取り消す</button>' : '<button class="btn lamp" id="uVf">🪪 本人確認をした</button>'}</div>` : ""}
-    ${users[uid] && cfg.stampOn !== false ? `<div class="acts" style="margin-top:4px">${(u.stamps || 0) >= (cfg.stampGoal || 5) ? `<button class="btn lamp" id="uGift">🎁 特典（${esc(cfg.stampGift || "")}）を渡した</button>` : ""}<button class="btn sm ghost" id="uSt1">スタンプ +1</button><button class="btn sm ghost" id="uSt0">スタンプ −1</button></div>` : ""}
+    ${users[uid] ? `<div class="acts" style="margin-top:8px">${u.verified ? '<button class="btn sm ghost" id="uVfX">本人確認を取り消す</button>' : `<button class="btn lamp" id="uVf">${IC.id}本人確認をした</button>`}</div>` : ""}
+    ${users[uid] && cfg.stampOn !== false ? `<div class="acts" style="margin-top:4px">${(u.stamps || 0) >= (cfg.stampGoal || 5) ? `<button class="btn lamp" id="uGift">${IC.gift}特典（${esc(cfg.stampGift || "")}）を渡した</button>` : ""}<button class="btn sm ghost" id="uSt1">スタンプ +1</button><button class="btn sm ghost" id="uSt0">スタンプ −1</button></div>` : ""}
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
     <h2>参加した飲み会（${PAST}日前から）</h2>
     ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
-    ${users[uid] ? `<h2>メッセージ（やりとり）</h2><div id="uMsgs"><p class="lead">読み込み中…</p></div><div class="acts" style="margin-top:8px"><button class="btn lamp" id="uMsg">✉ メッセージを送る・返事をする</button></div>` : ""}
+    ${users[uid] ? `<h2>メッセージ（やりとり）</h2><div id="uMsgs"><p class="lead">読み込み中…</p></div><div class="acts" style="margin-top:8px"><button class="btn lamp" id="uMsg">${IC.mail}メッセージを送る・返事をする</button></div>` : ""}
     <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
@@ -825,7 +837,7 @@ function renderCfg() {
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
       <div class="note">会員は、その曜日の範囲から30分ごとに時間を選んで募集します。夜中の時間（翌1:00など）は、その前の日の夜の飲み会として数えます。範囲を変えても、すでにある募集や成立した飲み会の時間は変わりません。成立のきまり（同じ時間に男女1人ずつ以上）はアプリに組み込んであります。</div></div>
     <h2>運営の人を増やすとき</h2><div class="card" style="font-size:.85em">その人にアプリへログインしてもらい、「わたし」に出るIDを聞きます。Firebase の Firestore Database で、admins コレクションに、そのIDの名前でドキュメントを作ってください（中身は何でもかまいません）。<br><br>あなたのID：<span style="user-select:all;word-break:break-all">${esc(user.uid)}</span></div>
-    <div class="acts">${standalone() ? "" : '<button class="btn lamp" id="inst">📲 ホーム画面に追加</button>'}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
+    <div class="acts">${standalone() ? "" : `<button class="btn lamp" id="inst">${IC.phone}ホーム画面に追加</button>`}<a class="btn ghost" href="./" style="text-decoration:none">アプリを開く</a><button class="btn ghost" id="out">ログアウト</button></div>`;
   if ($("inst")) $("inst").onclick = installHelp;
   $("cClosed").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = +b.dataset.v; c.closed = c.closed.includes(v) ? c.closed.filter(x => x !== v) : [...c.closed, v]; b.classList.toggle("on"); readWeek(); $("cWeek").innerHTML = weekRows(); };
   $("cHolAdd").onclick = () => { const v = $("cHol").value; if (!v) return toast("日付を選んでください"); if (!c.holidays.includes(v)) c.holidays.push(v); $("hols").innerHTML = hols(); toast("追加しました。「設定を保存」を押してください"); };
