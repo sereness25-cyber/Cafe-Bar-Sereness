@@ -312,8 +312,10 @@ const isOpenDay = k => !(cfg.closed || []).includes(kdate(k).getDay()) && !(cfg.
 const sid = (k, tm) => k + "_" + String(tm).replace(":", "");
 const mTime = m => m.time || cfg.time;
 const liveTables = k => tables.filter(t => t.date === k && t.st === "ok").sort((a, b) => String(a.time).localeCompare(String(b.time)));
-const slotsOf = k => [...new Set([...marks.filter(m => m.date === k).map(mTime), ...liveTables(k).map(t => t.time || cfg.time)])].sort();
-const slotTable = (k, tm) => liveTables(k).find(t => (t.time || cfg.time) === tm) || null;
+// 2人の飲み会（「また飲みたい」から2人で決めた会）は、募集の枠とは別に出す
+const pairTag = t => t.pair ? ' <span class="tag">2人の飲み会</span>' : "";
+const slotsOf = k => [...new Set([...marks.filter(m => m.date === k).map(mTime), ...liveTables(k).filter(t => !t.pair).map(t => t.time || cfg.time)])].sort();
+const slotTable = (k, tm) => liveTables(k).find(t => !t.pair && (t.time || cfg.time) === tm) || null;
 const waitingAt = (k, tm) => { const t = slotTable(k, tm), inT = t ? t.uids : []; return marks.filter(m => m.date === k && mTime(m) === tm && !inT.includes(m.uid)).map(m => m.uid); };
 const isPast = t => t.date < todayKey();
 const stTag = t => t.st === "cancelled" ? '<span class="tag cx">取り消し</span>' : (t.st === "done" || isPast(t)) ? '<span class="tag done">済み</span>' : '<span class="tag ok">成立</span>';
@@ -345,7 +347,7 @@ function renderDays() {
   // 今夜・明日の来店予定（お店の準備用）
   const visit = k => { const ts = liveTables(k).sort(byTime), n = ts.reduce((a, t) => a + t.uids.length, 0);
     return `<h2>${k === now ? "今夜" : "明日"}の来店予定 <small style="font-size:.6em;color:var(--sub);font-weight:400">${lbl(k)}${isOpenDay(k) ? "" : "・休み"}　${n}人</small></h2>
-      ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div><div class="s">${t.uids.map(nm).join("・")}${t.uids.filter(u => users[u] && !users[u].verified).length ? `　<span class="tag ns">本人確認まだ ${t.uids.filter(u => users[u] && !users[u].verified).length}人</span>` : ""}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
+      ${ts.length ? `<div class="list">${ts.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}${pairTag(t)}</div><div class="s">${t.uids.map(nm).join("・")}${t.uids.filter(u => users[u] && !users[u].verified).length ? `　<span class="tag ns">本人確認まだ ${t.uids.filter(u => users[u] && !users[u].verified).length}人</span>` : ""}</div></div>›</button>`).join("")}</div>` : '<div class="empty" style="padding:14px">まだありません</div>'}`; };
   const pending = slotsOf(now).filter(tm => !slotTable(now, tm));
   $("main").innerHTML = `<section class="night"><h2>${IC.moon}今夜の状況　${lbl(now)}${isOpenDay(now) ? "" : "・休業日"}</h2>
     <div><button data-quick="wait">募集中<strong>${pending.length}件</strong></button>
@@ -381,7 +383,9 @@ function daySheet(k) {
         ${msg ? `<div class="note" style="margin:0 0 8px">${IC.chat}募集のひとこと：${esc(msg)}</div>` : ""}
         ${t ? `<div class="list">${t.uids.map(u => personRow(u)).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-open="${t.id}">この飲み会の操作</button></div>` : ""}
         ${w.length ? `${t ? '<p class="lead" style="margin:8px 0 4px">まだ飲み会に入っていない人</p>' : ""}<div class="list">${w.map(u => personRow(u)).join("")}</div>` : ""}</div>`; }).join("")
-      : '<p class="lead">この日は、まだ誰も募集していません。</p>'}
+      : liveTables(k).some(t => t.pair) ? "" : '<p class="lead">この日は、まだ誰も募集していません。</p>'}
+    ${liveTables(k).filter(t => t.pair).map(t => `<div class="slotA"><div class="sh2"><b>${tmL(t.time)}〜</b><span class="tag ok">成立 2人</span>${pairTag(t)} ${mf(cnt(t.uids))}</div>
+        <div class="list">${t.uids.map(u => personRow(u)).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-open="${t.id}">この飲み会の操作</button></div></div>`).join("")}
     ${others.length ? `<p class="lead" style="margin-top:8px">この日の取り消し・済みの飲み会：${others.map(x => esc(tmL(x.time) + "（" + (x.st === "cancelled" ? "取り消し" : "済み") + "）")).join("、")}</p>` : ""}
     <div class="acts">${closed ? '<span class="lead">定休日です（設定タブで変えられます）</span>' : `<button class="btn ${hol ? "ghost" : "red"}" id="dHol">${hol ? "臨時の休みを外す" : "この日を臨時の休みにする"}</button>`}<button class="btn ghost" id="dC">閉じる</button></div>`);
   $("dC").onclick = closeSheet;
@@ -452,7 +456,7 @@ function composeSheet(uids, who, back) {
 /* ---------- 募集・飲み会（掲示板と飲み会の一覧をひとつに） ---------- */
 const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
 const needCheck = t => t.st === "ok" && isPast(t);   // 終わったのに「済み」にしていない飲み会
-const tableRow = t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}</div>
+const tableRow = t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)} ${esc(tmL(t.time))}〜　${t.uids.length}人 ${mf(cnt(t.uids))}${pairTag(t)}</div>
   <div class="s">${t.uids.map(nm).join("・")}${(t.noshow || []).length ? `　<span class="tag ns">来なかった ${(t.noshow || []).length}人</span>` : ""}</div></div>${needCheck(t) ? '<span class="tag ns">確認待ち</span>' : stTag(t)}</button>`;
 const postRow = x => `<button class="item" data-b="${x.k}|${esc(x.tm)}"><div class="main">
   <div class="t">${lbl(x.k)} ${esc(tmL(x.tm))}〜 ${x.t ? '<span class="tag ok">成立</span>' : '<span class="tag">募集中</span>'}</div>
@@ -485,8 +489,9 @@ function tableSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = () => tableSheet(id);
   const ok = t.st === "ok", past = isPast(t) || t.st === "done", ns = t.noshow || [];
-  openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜 ${stTag(t)}</h3>
+  openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜 ${stTag(t)}${pairTag(t)}</h3>
     <p class="lead" style="margin:0 0 8px">${t.uids.length}人 ${mf(cnt(t.uids))}　成立：${ymd(t.createdAt)}　ID：${esc(t.id)}</p>
+    ${t.pair ? '<div class="note" style="margin:0 0 8px">前に一緒に飲んで、おたがい「また飲みたい」だった2人が、アプリで日を決めた飲み会です。掲示板には出ず、ほかの人は入れません。</div>' : ""}
     ${ok && !past ? '<div class="note" style="margin:0 0 8px">会員はアプリからキャンセルできません。キャンセルのメールが来たら、その人の「飲み会から外す」を押してください。</div>' : ""}
     <div class="list">${t.uids.map(u => personRow(u,
       t.st === "cancelled" ? "" :
@@ -562,6 +567,9 @@ async function deleteMember(uid) {
   // 4. また飲みたい（本人から・本人へ）を消す
   const [a1, a2] = await Promise.all([getDocs(query(collection(db, "again"), where("from", "==", uid))), getDocs(query(collection(db, "again"), where("to", "==", uid)))]);
   await Promise.all([...a1.docs, ...a2.docs].map(d => deleteDoc(doc(db, "again", d.id))));
+  // 2人で飲む日（決めている途中のもの）も消す
+  const [p1, p2] = await Promise.all([getDocs(query(collection(db, "pairs"), where("a", "==", uid))), getDocs(query(collection(db, "pairs"), where("b", "==", uid)))]).catch(() => [{ docs: [] }, { docs: [] }]);
+  await Promise.all([...p1.docs, ...p2.docs].map(d => deleteDoc(doc(db, "pairs", d.id)).catch(() => {})));
   // 5. プロフィールを消す
   await deleteDoc(doc(db, "users", uid));
 }

@@ -88,15 +88,25 @@ service cloud.firestore {
 
     // 成立した会：メンバーと運営だけが読める
     match /tables/{id} {
+      // 2人の飲み会：決める前の「2人で飲む日」で、相手が選んだ日時を、もう1人が決めるときだけ作れる
+      function pairTableOk(d) {
+        let p = get(/databases/$(database)/documents/pairs/$(d.pair)).data;
+        return p.st == 'open' && p.pick.by != me()
+          && p.pick.date == d.date && p.pick.time == d.time
+          && d.date in p.get('av_' + p.a, {}) && d.date in p.get('av_' + p.b, {})
+          && d.uids.size() == 2 && d.uids.hasAll([p.a, p.b])
+          && id == 'p_' + d.pair + '_' + d.date;
+      }
       allow read: if signedIn() && (me() in resource.data.uids || isAdmin());
       allow create: if active() && me() in request.resource.data.uids
         && request.resource.data.uids.size() >= 2
-        && request.resource.data.st == 'ok';
+        && request.resource.data.st == 'ok'
+        && (!('pair' in request.resource.data) || pairTableOk(request.resource.data));
       // 会員はアプリからキャンセルできない（キャンセルは運営へのメールで受け、運営が会から外す）
       allow update: if isAdmin()
         // 「のめる」を押した人が自分だけ加わる
         || (active() && !(me() in resource.data.uids) && me() in request.resource.data.uids
-            && resource.data.st == 'ok'
+            && resource.data.st == 'ok' && !('pair' in resource.data)
             && request.resource.data.uids.hasAll(resource.data.uids)
             && request.resource.data.uids.size() == resource.data.uids.size() + 1);
       allow delete: if isAdmin();
@@ -174,6 +184,45 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read == true;
       allow delete: if isAdmin() || (signedIn() && (resource.data.to == me() || resource.data.from == me()));
+    }
+
+    // 2人で飲む日：おたがいに「また飲みたい」を選んだ2人だけが作れて、その2人と運営だけが読める
+    // ID は 会員IDの小さいほう_大きいほう。行ける日は av_会員ID に、本人だけが書く
+    match /pairs/{id} {
+      function both(a, b) {
+        return exists(/databases/$(database)/documents/again/$(a + '_' + b)) && exists(/databases/$(database)/documents/again/$(b + '_' + a));
+      }
+      // 会った飲み会で、どちらかが相手を通報していたら作れない
+      function noReport(a, b, t) {
+        return !exists(/databases/$(database)/documents/reports/$(a + '_' + b + '_' + t)) && !exists(/databases/$(database)/documents/reports/$(b + '_' + a + '_' + t));
+      }
+      function avOk(d) { return !(('av_' + me()) in d) || (d['av_' + me()] is map && d['av_' + me()].size() <= 14); }
+      function pickOk(d, old) {
+        return !('pick' in d) || d.pick == null || d.pick == old.get('pick', null)
+          || (d.pick.keys().hasOnly(['date', 'time', 'by']) && d.pick.by == me());
+      }
+      allow read: if isAdmin() || (signedIn() && (resource.data.a == me() || resource.data.b == me()));
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['a', 'b', 'src', 'st', 'at', 'av_' + me()])
+        && id == request.resource.data.a + '_' + request.resource.data.b
+        && request.resource.data.a < request.resource.data.b
+        && me() in [request.resource.data.a, request.resource.data.b]
+        && request.resource.data.st == 'open'
+        && both(request.resource.data.a, request.resource.data.b)
+        && me() in get(/databases/$(database)/documents/tables/$(request.resource.data.src)).data.uids
+        && request.resource.data.a in get(/databases/$(database)/documents/tables/$(request.resource.data.src)).data.uids
+        && request.resource.data.b in get(/databases/$(database)/documents/tables/$(request.resource.data.src)).data.uids
+        && noReport(request.resource.data.a, request.resource.data.b, request.resource.data.src)
+        && avOk(request.resource.data);
+      allow update: if active() && me() in [resource.data.a, resource.data.b]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['av_' + me(), 'pick', 'st', 'table', 'at'])
+        && avOk(request.resource.data) && pickOk(request.resource.data, resource.data)
+        && resource.data.st == 'open'
+        && (request.resource.data.st == 'open' || request.resource.data.st == 'off'
+          // 決まったとき：2人の飲み会を同時に作る
+          || (request.resource.data.st == 'done'
+            && getAfter(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.get('pair', '') == id));
+      allow delete: if isAdmin() || (signedIn() && me() in [resource.data.a, resource.data.b]);
     }
 
     // また飲みたい：相手に届くのは、おたがいに選んだときだけ
