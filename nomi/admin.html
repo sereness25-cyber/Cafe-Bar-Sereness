@@ -465,6 +465,9 @@ async function deleteMember(uid) {
   // 1. 会に残したプロフィール（cards）を消す（会から外すと探せなくなるので、先に）
   const ts = await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)));
   await Promise.all(ts.docs.map(d => deleteDoc(doc(db, "tables", d.id, "cards", uid)).catch(() => {})));
+  // 参加・募集のときに置いたプロフィールも消す
+  const pcs = await getDocs(query(collection(db, "pcards"), where("uid", "==", uid))).catch(() => ({ docs: [] }));
+  await Promise.all(pcs.docs.map(d => deleteDoc(d.ref).catch(() => {})));
   // 2. これからの会から外す（男女どちらかが0人になれば、その会は取り消し）
   for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
   // 3. 「のめる」をすべて消す
@@ -536,6 +539,8 @@ function userSheet(uid) {
     await setDoc(doc(db, "users", uid), { photo: "" }, { merge: true });
     const ts = await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)));
     await Promise.all(ts.docs.map(d => updateDoc(doc(db, "tables", d.id, "cards", uid), { photo: "" }).catch(() => {})));
+    const pcs = await getDocs(query(collection(db, "pcards"), where("uid", "==", uid))).catch(() => ({ docs: [] }));
+    await Promise.all(pcs.docs.map(d => updateDoc(d.ref, { photo: "" }).catch(() => {})));
     await reload(); userSheet(uid); toast("写真を消しました");
   });
   if ($("uDel")) $("uDel").onclick = () => busy($("uDel"), async () => {

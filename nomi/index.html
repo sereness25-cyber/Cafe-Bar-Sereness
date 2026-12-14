@@ -311,7 +311,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-13";
-const APP_VER = "12/14-21（予定の整理）";
+const APP_VER = "12/14-22（相手のプロフィール）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00" };
@@ -398,6 +398,8 @@ async function loadAll() {
   days = {}; ds.docs.forEach(d => days[d.id] = d.data());
   tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
   await Promise.all(tables.filter(t => t.st !== "cancelled").map(loadCards));
+  myPC = {}; try { (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs.forEach(d => { const x = d.data(); myPC[x.date] = x; }); } catch (e) { console.error(e); }
+  await Promise.all(tables.map(fillCards));
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
@@ -441,6 +443,8 @@ async function applyLive() {
   try {
     await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard()))
       .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
+    await syncPCards();
+    if ((await Promise.all(tables.map(fillCards))).some(Boolean) && !editing) { clearTimeout(liveT); liveT = setTimeout(applyLive, 50); }
   } catch (e) { console.error(e); }
   if (editing) return;
   // ひとことを入力している間は描き直さない（入力中の文字が消えないように）
@@ -462,7 +466,28 @@ async function loadCards(t, readOnly) {
     await setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard()); t.cards[user.uid] = myCard();
   }
 }
-const cardOf = (t, uid) => (t.cards && t.cards[uid]) || null;
+// 会が成立すると、同じ会のメンバーだけが読める（ルールで決めている）。相手がアプリを開いていなくてもプロフィールが見える
+const pcRef = k => doc(db, "pcards", k + "_" + user.uid);
+const myPCard = (k, tm) => ({ ...myCard(), date: k, time: tm });
+let pcCache = {}, pcTried = {}, myPC = {};
+const pcOf = (t, uid) => { const c = pcCache[t.date + "_" + uid]; return c && c.time === t.time ? c : null; };
+const cardOf = (t, uid) => (t.cards && t.cards[uid]) || pcOf(t, uid) || null;
+// 会のメンバーで、まだ会の中にプロフィールがない人の分を読む
+async function fillCards(t) {
+  if (!t || t.st === "cancelled") return false;
+  const need = t.uids.filter(u => u !== user.uid && !(t.cards && t.cards[u]) && !pcOf(t, u) && !(Date.now() - (pcTried[t.date + "_" + u] || 0) < 60e3));
+  if (!need.length) return false;
+  let got = false;
+  await Promise.all(need.map(async u => { const key = t.date + "_" + u; pcTried[key] = Date.now();
+    try { const s = await getDoc(doc(db, "pcards", key)); if (s.exists()) { pcCache[key] = s.data(); got = true; } } catch (e) {} }));
+  return got;
+}
+// 自分の「参加・募集」ぶんのプロフィールを、いまのプロフィールにそろえる
+async function syncPCards() {
+  const mine = marks.filter(m => m.uid === user.uid && daysUntil(m.date) >= 0);
+  await Promise.all(mine.map(m => { const c = myPCard(m.date, mTime(m)); if (JSON.stringify(myPC[m.date]) === JSON.stringify(c)) return null;
+    myPC[m.date] = c; return setDoc(pcRef(m.date), c).catch(e => { delete myPC[m.date]; console.error(e); }); }));
+}
 
 /* ---------- 日ごとの状態 ---------- */
 // 男女それぞれ1人以上そろったら成立。人数の上限はなく、あとから「のめる」を押した人も加わる
@@ -690,7 +715,7 @@ function slotAction(btn, k, tm, msg) {
     if (tm === myTm && msg == null) {
       marks = marks.filter(m => !(m.date === k && m.uid === uid));
       render(true); reopen(); toast("参加をやめました");
-      deleteDoc(ref).catch(undo);
+      deleteDoc(ref).catch(undo); deleteDoc(pcRef(k)).catch(console.error); delete myPC[k];
       return;
     }
     const mk = { date: k, time: tm, uid, sex: me.sex, at: serverTimestamp() };
@@ -703,6 +728,7 @@ function slotAction(btn, k, tm, msg) {
     toast(mayForm ? "参加しています…" : msg == null ? `${lbl(k)} ${tmL(tm)}に参加しました。男女がそろったらお知らせします` : `${lbl(k)} ${tmL(tm)}で募集しました。男女がそろったらお知らせします`);
     if (mine) deleteDoc(ref).catch(console.error);   // 書き込みは送った順に届く
     const saved = setDoc(ref, mk);
+    myPC[k] = myPCard(k, tm); setDoc(pcRef(k), myPC[k]).catch(e => { delete myPC[k]; console.error(e); });
     if (!mayForm) { saved.catch(undo); return; }
     acting++;
     try {
@@ -928,7 +954,8 @@ function planSheet(id, quiet) {
     acting++;
     try {
       // 抜けた会には、自分のプロフィールを残さない
-      await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + user.uid)), deleteDoc(doc(db, "tables", t.id, "cards", user.uid)).catch(console.error), leaveTx(t, ms_)]);
+      await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + user.uid)), deleteDoc(doc(db, "tables", t.id, "cards", user.uid)).catch(console.error), deleteDoc(pcRef(t.date)).catch(console.error), leaveTx(t, ms_)]);
+      delete myPC[t.date];
       toast("キャンセルしました");
     } catch (e) { fail(e); await loadAll().catch(console.error); render(true); }
     finally { acting--; }
@@ -1024,7 +1051,8 @@ async function withdraw() {
     }
     const myMarks = (await getDocs(query(collection(db, "marks"), where("uid", "==", uid)))).docs;
     const myAgain = (await getDocs(query(collection(db, "again"), where("from", "==", uid)))).docs;
-    await Promise.all([...myMarks, ...myAgain].map(d => deleteDoc(d.ref)));
+    const myPCs = (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs;
+    await Promise.all([...myMarks, ...myAgain, ...myPCs].map(d => deleteDoc(d.ref)));
     await deleteDoc(doc(db, "users", uid));
     me = null; tables = []; marks = [];
     try { await deleteUser(auth.currentUser); } catch (e) { console.warn(e); await signOut(auth); }
