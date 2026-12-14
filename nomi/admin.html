@@ -414,6 +414,7 @@ function tableSheet(id) {
   const ok = t.st === "ok", past = isPast(t) || t.st === "done", ns = t.noshow || [];
   openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜 ${stTag(t)}</h3>
     <p class="lead" style="margin:0 0 8px">${t.uids.length}人 ${mf(cnt(t.uids))}　成立：${ymd(t.createdAt)}　ID：${esc(t.id)}</p>
+    ${ok && !past ? '<div class="note" style="margin:0 0 8px">会員はアプリからキャンセルできません。キャンセルのメールが来たら、その人の「会から外す」を押してください。</div>' : ""}
     <div class="list">${t.uids.map(u => personRow(u,
       t.st === "cancelled" ? "" :
       past ? `<span class="btn sm ${ns.includes(u) ? "red" : "ghost"}" data-ns="${esc(u)}">${ns.includes(u) ? "来なかった ✓" : "来なかった"}</span>`
@@ -458,7 +459,8 @@ async function removeFromTable(t, u) {
       if (d.table === t.id) tx.set(dref, { date: t.date, time: t.time, open: false, table: null, uids: [], nm: 0, nf: 0 }, { merge: true });
     }
   });
-  await deleteDoc(doc(db, "marks", t.date + "_" + u)).catch(() => {});
+  // 外した人のプロフィールを、会のメンバーに見せない
+  await Promise.all([deleteDoc(doc(db, "marks", t.date + "_" + u)), deleteDoc(doc(db, "tables", t.id, "cards", u)), deleteDoc(doc(db, "pcards", t.date + "_" + u))].map(x => x.catch(() => {})));
 }
 // 会員を削除する。ログインのアカウント（Authentication）は、ここからは消せない
 async function deleteMember(uid) {
