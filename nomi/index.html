@@ -1242,7 +1242,7 @@ function planSheet(id, quiet) {
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
   openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
-    ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。飲み会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
+    ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。飲み会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `${calButtons(t)}<div class="note">${cancelNote(t)}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
          <div class="acts"><a class="btn ghost" href="${cancelMail(t)}" style="text-decoration:none;text-align:center">${IC.mail}運営にキャンセルをメールする</a></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);

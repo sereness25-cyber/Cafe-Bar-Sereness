@@ -304,7 +304,7 @@ function planSheet(k) {
   const pl = S.plans[k], left = daysUntil(k);
   openSheet(`<h3>${lbl(k)} ${pl.time}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${S.cfg.size}人</p>
     ${memberList(k, pl.st === "done")}
-    ${pl.st === "done" ? `<div class="note">「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。</div>`
+    ${pl.st === "done" ? `<div class="note">「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。</div>`
       : `<div class="note">取り消しは${CANCEL_DAYS}日前まで${left < CANCEL_DAYS ? "（もう過ぎています。お店に直接ご連絡ください）" : ""}。</div>
          <div class="acts"><button class="btn ghost" id="shX" ${left < CANCEL_DAYS ? "disabled" : ""}>取り消す</button><button class="btn ghost" id="shD">試作：飲み会が終わったことにする</button></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
