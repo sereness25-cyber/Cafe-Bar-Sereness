@@ -71,15 +71,11 @@
     "html.tt-out-prev .tt-body{transition:transform .16s ease-in,opacity .16s ease-in;transform:translateX(22%);opacity:0}" +
     "html.tt-in-next .tt-body{animation:ttInR .26s cubic-bezier(.2,.8,.2,1) both}html.tt-in-prev .tt-body{animation:ttInL .26s cubic-bezier(.2,.8,.2,1) both}" +
     // 1つの画面：店名とタブは上に固定、下の中身を横に並べてスライドで切りかえる（ページを読みこみ直さない）
-    "html.tt-shell,html.tt-shell body{height:100%;overflow:hidden}" +
-    "html.tt-shell body{display:flex!important;flex-direction:column;height:100vh;height:100dvh;padding:0!important}" +
-    "html.tt-shell .tt-head,html.tt-shell .tt-nav{flex:none}" +
-    ".tt-view{flex:1;min-height:0;overflow:hidden;position:relative}" +
-    ".tt-track{display:flex;height:100%;transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}" +
-    ".tt-slot{flex:0 0 100%;width:100%;height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:30px;box-sizing:border-box}" +
-    ".tt-slot.ifr{padding:0;overflow:hidden}.tt-slot iframe{display:block;width:100%;height:100%;border:0;background:#fff}" +
-    "html.tt-shell .tt-pickfull{height:100%}" +
-    "html.tt-embed .tt-head,html.tt-embed .tt-nav{display:none!important}html.tt-embed .tt-pickfull{height:100vh;height:100dvh}" +
+    ".tt-view{overflow:hidden;position:relative;transition:height .32s ease}" +
+    ".tt-track{display:flex;align-items:flex-start;transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}" +
+    ".tt-slot{flex:0 0 100%;width:100%;min-width:0}" +
+    ".tt-slot iframe{display:block;width:100%;height:70vh;border:0;background:#fff}" +
+    "html.tt-embed body{min-height:0!important}html.tt-embed .tt-head,html.tt-embed .tt-nav{display:none!important}html.tt-embed .tt-pickfull{height:var(--ph,560px)}" +
     ".tt-foot{text-align:center;font-size:12px;color:#8A6A55;padding:18px 16px 0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.8}.tt-foot a{color:#A0652B}";
   (document.head || document.documentElement).appendChild(st);
   var VT = "PageRevealEvent" in window;   // ページをまたぐスライド（View Transitions）に対応しているか
@@ -170,7 +166,7 @@
     }
     apply(cachedPick(), true);
     addEventListener("resize", fit);
-    if (!EMBED) shell(head, nav, page);
+    if (!EMBED) shell(head, nav, page); else embedded();
     (window.srMenuHooks = window.srMenuHooks || []).push(function (data) {
       var p = pickOf(data);
       try { if (p.length) localStorage.setItem(PK, JSON.stringify(p)); else localStorage.removeItem(PK); } catch (e) {}
@@ -183,20 +179,28 @@
     var links = [].slice.call(nav.querySelectorAll("a")), idx = links.indexOf(nav.querySelector("a.on"));
     if (idx < 0) return;
     document.documentElement.classList.add("tt-shell");
+    // ページはふつうに縦スクロール（スマホのURLの欄がいつもどおりに動くように）。中身だけ横に並べて、見えている1枚の高さに合わせる
     var view = document.createElement("div"); view.className = "tt-view";
     var track = document.createElement("div"); track.className = "tt-track"; view.appendChild(track);
+    var hs = [];
     var slots = links.map(function (a, i) {
       var sl = document.createElement("div"); sl.className = "tt-slot";
-      if (i === idx) sl.appendChild(page); else sl.classList.add("ifr");
+      if (i === idx) sl.appendChild(page);
       track.appendChild(sl); return sl;
     });
+    var idx0 = idx;
     document.body.insertBefore(view, nav.nextSibling);
+    function frameOf(i) { return slots[i] && slots[i].querySelector("iframe"); }
+    function ph() { return Math.max(300, innerHeight - nav.offsetHeight - 4); }
     function load(i) {
       var sl = slots[i]; if (!sl || i === idx0 || sl.firstChild) return;
-      var f = document.createElement("iframe"); f.title = links[i].textContent;
-      f.src = links[i].getAttribute("href") + "&embed=1"; sl.appendChild(f);
+      var f = document.createElement("iframe"); f.title = links[i].textContent; f.setAttribute("scrolling", "no");
+      f.src = links[i].getAttribute("href") + "&embed=1";
+      f.onload = function () { try { f.contentWindow.postMessage({ tt: "ph", h: ph() }, location.origin); } catch (e) {} };
+      sl.appendChild(f);
     }
-    var idx0 = idx;
+    function hOf(i) { return i === idx0 ? page.offsetHeight : (hs[i] || (frameOf(i) ? frameOf(i).offsetHeight : 0)); }
+    function fitH() { view.style.height = hOf(idx) + "px"; }
     function vis(i) { return links[i] && links[i].style.display !== "none"; }
     function place(anim) {
       track.style.transition = anim ? "" : "none";
@@ -205,27 +209,60 @@
     }
     function goTo(i) {
       if (i === idx || !vis(i)) return;
-      load(i); idx = i; cur = TABS[i][0];
+      load(i);
+      var from = idx; idx = i; cur = TABS[i][0];
       links.forEach(function (a, k) { a.classList.toggle("on", k === i); });
       var on = links[i]; nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+      // 下までスクロールしていたら、新しいタブは上（タブの列のすぐ下）から見せる
+      if (scrollY > head.offsetHeight) scrollTo(0, head.offsetHeight);
+      view.style.height = Math.max(hOf(from), hOf(i)) + "px";
       place(true);
+      setTimeout(fitH, 340);
       try { history.replaceState(null, "", links[i].getAttribute("href")); sessionStorage.setItem("tableTab", cur); } catch (e) {}
-      setTimeout(function () { near(); }, 400);
+      setTimeout(near, 400);
     }
     function step(dir) { for (var k = idx + dir; k >= 0 && k < links.length; k += dir) if (vis(k)) return goTo(k), true; return false; }
     function near() { for (var d = -1; d <= 1; d += 2) for (var k = idx + d; k >= 0 && k < links.length; k += d) if (vis(k)) { load(k); break; } }
-    place(false);
+    place(false); fitH();
+    if (window.ResizeObserver) new ResizeObserver(function () { if (idx === idx0) fitH(); }).observe(page);
     setTimeout(near, 600);
     nav.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a"); if (!a) return;
       e.preventDefault(); e.stopImmediatePropagation(); goTo(links.indexOf(a));
     }, true);
     addEventListener("message", function (e) {
-      if (e.origin !== location.origin || !e.data || e.data.tt !== "swipe") return;
-      step(e.data.dir);
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.tt === "swipe") step(e.data.dir);
+      if (e.data.tt === "zoom" && /^https?:/.test(e.data.src)) {
+        var z = document.createElement("div"); z.className = "tt-zoom"; var im = document.createElement("img"); im.src = e.data.src; im.alt = "";
+        z.appendChild(im); z.onclick = function () { z.remove(); }; document.body.appendChild(z);
+      }
+      if (e.data.tt === "h") {
+        slots.forEach(function (sl, i) { var f = frameOf(i); if (f && f.contentWindow === e.source) { hs[i] = e.data.h; f.style.height = e.data.h + "px"; if (i === idx) fitH(); } });
+      }
     });
-    addEventListener("resize", function () { place(false); });
+    addEventListener("resize", function () { place(false); fitH(); slots.forEach(function (sl, i) { var f = frameOf(i); if (f) try { f.contentWindow.postMessage({ tt: "ph", h: ph() }, location.origin); } catch (e) {} }); });
     shellGo = step;
+  }
+  // 中に読みこまれたタブ：自分の高さを外の画面に知らせる（外の画面がその高さで表示する）
+  function embedded() {
+    function send() {
+      var pg = document.querySelector(".tt-page"); if (!pg) return;
+      var h = Math.ceil(pg.getBoundingClientRect().bottom + scrollY + 30);
+      try { parent.postMessage({ tt: "h", h: h }, location.origin); } catch (e) {}
+    }
+    addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.tt !== "ph") return;
+      document.documentElement.style.setProperty("--ph", e.data.h + "px"); send();
+    });
+    if (window.ResizeObserver) new ResizeObserver(send).observe(document.querySelector(".tt-page"));
+    addEventListener("load", send); setTimeout(send, 300);
+    // 画像を押して大きくするときは、外の画面いっぱいに出す（中だと画面の外に出てしまうことがある）
+    document.addEventListener("click", function (e) {
+      var im = e.target.closest && e.target.closest("img.pimg, .tt-pickfull img"); if (!im) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { parent.postMessage({ tt: "zoom", src: im.src }, location.origin); } catch (er) {}
+    }, true);
   }
   // 左右にスワイプしても、となりのタブに切りかえられるようにする
   function swipe() {
