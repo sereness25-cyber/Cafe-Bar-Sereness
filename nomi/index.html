@@ -321,7 +321,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.2（アイコンを男女別のイラストに）";
+const APP_VER = "1.0.3（「会」を「飲み会」に）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
@@ -333,7 +333,7 @@ const tMin = t => { const [x, y] = String(t).split(":").map(Number); return x * 
 const rangeOf = k => { const w = (cfg.week || {})[kdate(k).getDay()] || {}; return { from: w.from || cfg.from || "19:00", to: w.to || cfg.to || "23:00" }; };
 const TIMES = k => { const r = rangeOf(k), a = []; for (let m = tMin(r.from); m <= tMin(r.to); m += 30) a.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return a.length ? a : [cfg.time]; };
 
-// お店の1日は朝5時で切りかえる（夜中の会が、その前の日の夜の会として数えられるように）
+// お店の1日は朝5時で切りかえる（夜中の飲み会が、その前の日の夜の飲み会として数えられるように）
 const bizNow = () => new Date(Date.now() - 5 * 3600e3);
 const dkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const kdate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -394,10 +394,10 @@ async function loadAll() {
 }
 
 /* ---------- 自動で最新にする ---------- */
-// 印・日ごとの状態・自分の会・設定・自分のプロフィールを見張り、変わったら画面を描き直す
+// 印・日ごとの状態・自分の飲み会・設定・自分のプロフィールを見張り、変わったら画面を描き直す
 let cardSubs = {};
 function stopLive() { unsubs.forEach(f => f()); unsubs = []; Object.values(cardSubs).forEach(f => f()); cardSubs = {}; clearTimeout(liveT); }
-// 会のメンバーのプロフィール（cards）も見張る。あとからアプリを開いた人のプロフィールが、すぐに出る
+// 飲み会のメンバーのプロフィール（cards）も見張る。あとからアプリを開いた人のプロフィールが、すぐに出る
 function watchCards() {
   const live = tables.filter(t => t.st !== "cancelled" && !isDone(t) && t.uids.includes(user.uid)).map(t => t.id);
   for (const id of Object.keys(cardSubs)) if (!live.includes(id)) { cardSubs[id](); delete cardSubs[id]; }
@@ -429,7 +429,7 @@ async function applyLive() {
   if (!user || !me) return;
   if (acting || $("ask").style.display === "grid") { clearTimeout(liveT); liveT = setTimeout(applyLive, 500); return; }
   if (me.banned) { closeSheet(); stopLive(); return render(); }
-  // 自分が入った会に、自分のプロフィールがまだなければ書き込む
+  // 自分が入った飲み会に、自分のプロフィールがまだなければ書き込む
   try {
     await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard()))
       .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
@@ -457,13 +457,13 @@ async function loadCards(t, readOnly) {
     await setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard()); t.cards[user.uid] = myCard();
   }
 }
-// 会が成立すると、同じ会のメンバーだけが読める（ルールで決めている）。相手がアプリを開いていなくてもプロフィールが見える
+// 飲み会が成立すると、同じ飲み会のメンバーだけが読める（ルールで決めている）。相手がアプリを開いていなくてもプロフィールが見える
 const pcRef = k => doc(db, "pcards", k + "_" + user.uid);
 const myPCard = (k, tm) => ({ ...myCard(), date: k, time: tm });
 let pcCache = {}, pcTried = {}, myPC = {};
 const pcOf = (t, uid) => { const c = pcCache[t.date + "_" + uid]; return c && c.time === t.time ? c : null; };
 const cardOf = (t, uid) => (t.cards && t.cards[uid]) || pcOf(t, uid) || null;
-// 会のメンバーで、まだ会の中にプロフィールがない人の分を読む
+// 飲み会のメンバーで、まだ飲み会の中にプロフィールがない人の分を読む
 async function fillCards(t) {
   if (!t || t.st === "cancelled") return false;
   const need = t.uids.filter(u => u !== user.uid && !(t.cards && t.cards[u]) && !pcOf(t, u) && !(Date.now() - (pcTried[t.date + "_" + u] || 0) < 60e3));
@@ -524,7 +524,7 @@ const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Da
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
 const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", verified: me.verified === true });
 
-// 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
+// 印をつけた本人を、その日の飲み会に入れる。まだ飲み会がなく、ほかに「のめる」を押した人がいれば飲み会を作る
 async function tryForm(k, tm) {
   const snap = await getDocs(query(collection(db, "marks"), where("date", "==", k)));
   const all = snap.docs.map(d => d.data()).filter(m => mTime(m) === tm), uid = user.uid;
@@ -602,11 +602,11 @@ function renderLogin() {
 function renderTermsAgree() {
   $("tabs").hidden = true; editing = true;
   $("main").innerHTML = `<h2>利用規約とプライバシーポリシー</h2>
-    <p class="lead">${me.termsVer ? "利用規約を変えました（成立した会のキャンセルは、運営へのメールになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
+    <p class="lead">${me.termsVer ? "利用規約を変えました（成立した飲み会のキャンセルは、運営へのメールになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
     <div class="card"><p style="margin:0 0 10px;font-size:.9em">特に大事なところ</p><ul style="margin:0;padding-left:1.2em;font-size:.88em;line-height:1.8">
       <li>募集のひとことに、電話番号・メールアドレス・LINE IDなどの連絡先は書けません</li>
-      <li>成立した会は、アプリからはキャンセルできません。キャンセルは運営にメールでご連絡ください</li>
-      <li>プロフィールは、成立した会のメンバーにだけ見えます</li>
+      <li>成立した飲み会は、アプリからはキャンセルできません。キャンセルは運営にメールでご連絡ください</li>
+      <li>プロフィールは、成立した飲み会のメンバーにだけ見えます</li>
       <li>「わたし」の画面から、いつでも退会できます</li></ul>
       <a class="btn ghost wide" href="terms.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">全文を読む</a></div>
     <label class="chk"><input type="checkbox" id="terms"> 利用規約とプライバシーポリシーを読んで、同意します</label>
@@ -626,7 +626,7 @@ function renderReg(edit) {
   const d = draft;
   const sexLocked = edit && me && ["m", "f"].includes(me.sex);
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-  $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
+  $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した飲み会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
     <div class="phEdit"><div id="profilePreview">${profileIcon(d.sex)}</div><span class="hint">アイコンは登録した性別で決まります。</span></div>
     <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
@@ -675,7 +675,7 @@ function slotCard(k, tm, withDate) {
     : open ? `<span class="st ok">成立</span>` : `<span class="st wait">${need ? "あと" + need : "成立待ち"}</span>`;
   let act;
   if (inIt) act = `<button class="btn sm ghost" data-t="${t.id}">予定を見る</button>`;
-  else if (t) act = `<span class="sx">この日は別の会に参加</span>`;
+  else if (t) act = `<span class="sx">この日は別の飲み会に参加</span>`;
   else if (myTm === tm) act = `<button class="btn sm ghost" data-off="${k}|${tm}">参加をやめる</button>`;
   else act = `<button class="btn sm lamp" data-join="${k}|${tm}">参加する</button>`;
   const dt = kdate(k);
@@ -721,19 +721,19 @@ function slotAction(btn, k, tm, msg) {
   };
   if (tm === myTm && msg == null) return ask(`${lbl(k)} ${tmL(tm)}の参加をやめますか？`, "やめる").then(ok => ok && run());
   if (cfg.needVerify && !me.verified) return toast("いまは、本人確認が済んだ方だけ募集・参加できます。お店で身分証を見せてください（「わたし」に説明があります）");
-  const NO_CANCEL = "\n\n※ 会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。";
+  const NO_CANCEL = "\n\n※ 飲み会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。";
   if (mine && myTm !== tm && msg == null) return ask(`${lbl(k)}は ${tmL(myTm)}に参加待ちです。${tmL(tm)}に変えますか？（1日に1つの時間だけ参加できます）` + NO_CANCEL, "変える").then(ok => ok && run());
-  if (msg == null) return ask(`${lbl(k)} ${tmL(tm)}〜 の会に参加しますか？` + NO_CANCEL, "参加する").then(ok => ok && run());
+  if (msg == null) return ask(`${lbl(k)} ${tmL(tm)}〜 の飲み会に参加しますか？` + NO_CANCEL, "参加する").then(ok => ok && run());
   run();
 }
-// 成立した会を1つだけ読み込む（全部を読み直さない）
+// 成立した飲み会を1つだけ読み込む（全部を読み直さない）
 async function pullTable(id) {
   const [ts, cs] = await Promise.all([getDoc(doc(db, "tables", id)), getDocs(collection(db, "tables", id, "cards"))]);
   if (!ts.exists()) return;
   const t = { id, ...ts.data(), cards: {} }; cs.docs.forEach(d => t.cards[d.id] = d.data());
   tables = tables.filter(x => x.id !== id).concat([t]);
 }
-// 自分の参加待ちの時間に男女がそろっていたら、会を作る（同時に押したときの取りこぼしを防ぐ）
+// 自分の参加待ちの時間に男女がそろっていたら、飲み会を作る（同時に押したときの取りこぼしを防ぐ）
 const formTry = {};
 function autoForm() {
   if (!user || !me) return;
@@ -790,7 +790,7 @@ function renderBoard() {
   $("main").innerHTML = `<section class="evening board-intro">${nightSky}${serenyan}
       <h1>今夜、飲める人</h1>
       <p>${tonight ? "今夜の募集は" + tonight + "件" : isOpen(todayKey()) ? "男女各1人から成立" : "今夜はお休みです"}</p>
-      ${soon ? `<p class="nonal"><button class="lnk" data-t="${soon.id}" style="color:inherit;font-weight:700;text-decoration:underline;padding:0;text-align:left">🍶 ${daysUntil(soon.date) ? "明日" : "今夜"} ${esc(tmL(soon.time))}〜 あなたの会があります ›</button></p>` : `<p class="nonal">🥤 お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>`}
+      ${soon ? `<p class="nonal"><button class="lnk" data-t="${soon.id}" style="color:inherit;font-weight:700;text-decoration:underline;padding:0;text-align:left">🍶 ${daysUntil(soon.date) ? "明日" : "今夜"} ${esc(tmL(soon.time))}〜 あなたの飲み会があります ›</button></p>` : `<p class="nonal">🥤 お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>`}
       <button class="btn" data-new="">＋ 募集する</button></section>
     ${cfg.needVerify && !me.verified ? `<div class="card vstart"><b>🪪 はじめての方へ</b><p class="lead" style="margin:6px 0 8px">募集・参加の前に、お店で本人確認をお願いします。営業時間内に、身分証（運転免許証・マイナンバーカードなど）を持ってお越しください。1回だけで済みます。</p><button class="btn ghost wide" data-goshop="">お店の場所・営業時間を見る</button></div>` : ""}
     <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
@@ -876,7 +876,7 @@ function newSheet(k0) {
     <input id="nMsg" maxlength="${MSG_MAX}" value="${esc(pickTm.msg || "")}" placeholder="例：仕事帰りに、ゆるく飲みましょう">
     <p class="mnote">名前なしで掲示板に出ます。<b>電話番号・メールアドレス・LINE ID</b>などの連絡先は書けません。</p>
     ${mine ? `<p class="hint" style="color:var(--lamp)">${lbl(k)}は ${tmL(mTime(mine))} に参加待ちです。募集すると、そちらはやめになります。</p>` : ""}
-    <p class="hint" style="margin:10px 0 0;color:var(--ink)">⚠ 会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。</p>
+    <p class="hint" style="margin:10px 0 0;color:var(--ink)">⚠ 飲み会が成立したら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。</p>
     <button class="btn lamp wide" id="nGo" style="margin-top:12px" ${pickTm.tm ? "" : "disabled"}>🍶 ${lbl(k)} ${tmL(pickTm.tm)} で募集する</button>
     <div class="acts"><button class="btn ghost" id="shC">やめる</button></div>`);
   const sel = $("nDt").querySelector(".on"); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
@@ -894,12 +894,12 @@ function newSheet(k0) {
     const s = e.target.closest("[data-see]"); if (s) daySheet(s.dataset.see);
   };
 }
-// 成立した会は、アプリからはキャンセルできない。運営へのメール（日時・ニックネーム・IDを入れておく）
+// 成立した飲み会は、アプリからはキャンセルできない。運営へのメール（日時・ニックネーム・IDを入れておく）
 const MAIL = "c.b.sereness@gmail.com";
 const cancelMail = t => "mailto:" + MAIL + "?subject=" + encodeURIComponent("【のめる日】キャンセルの連絡 " + lbl(t.date) + " " + tmL(t.time) + "〜")
-  + "&body=" + encodeURIComponent("のめる日の会をキャンセルします。\n\n日時：" + lbl(t.date) + " " + tmL(t.time) + "〜\nニックネーム：" + (me ? me.name : "") + "\n会員ID：" + user.uid + "\n\n理由（書かなくてもかまいません）：\n");
-const cancelNote = t => `この会は、アプリからはキャンセルできません。行けなくなったときは、<b>運営にメール</b>でご連絡ください。当日など急なときは、お店にお電話ください（<a href="tel:07011479049">070-1147-9049</a>）。`;
-// キャンセルできる最後の日（会の2日前）
+  + "&body=" + encodeURIComponent("のめる日の飲み会をキャンセルします。\n\n日時：" + lbl(t.date) + " " + tmL(t.time) + "〜\nニックネーム：" + (me ? me.name : "") + "\n会員ID：" + user.uid + "\n\n理由（書かなくてもかまいません）：\n");
+const cancelNote = t => `この飲み会は、アプリからはキャンセルできません。行けなくなったときは、<b>運営にメール</b>でご連絡ください。当日など急なときは、お店にお電話ください（<a href="tel:07011479049">070-1147-9049</a>）。`;
+// キャンセルできる最後の日（飲み会の2日前）
 const cancelBy = t => { const d = kdate(t.date); return lbl(dkey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - CANCEL_DAYS))); };
 const tSex = t => { const d = days[sid(t.date, t.time)]; return d && d.table === t.id && (d.nm || d.nf) ? `（男性${d.nm || 0}・女性${d.nf || 0}）` : ""; };
 function formedSheet(id) {
@@ -931,7 +931,7 @@ function planSheet(id, quiet) {
   const left = daysUntil(t.date), done = isDone(t), canAgain = done && left >= -AGAIN_DAYS;
   openSheet(`<h3>${lbl(t.date)} ${esc(tmL(t.time))}〜</h3><p class="lead" style="margin:0">Café &amp; Bar Sereness・${t.uids.length}人${tSex(t)}</p>${addrLine()}
     ${memberList(t, canAgain, true)}
-    ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
+    ${done ? `<div class="note">${canAgain ? "「また飲みたい」は、相手もそう思ったときだけ、おたがいに伝わります。連絡先は交換しません。飲み会の" + AGAIN_DAYS + "日後まで選べます。" : "「また飲みたい」を選べる期間は終わりました。"}</div>`
       : `<div class="note">${cancelNote(t)}<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
          <div class="acts"><a class="btn ghost" href="${cancelMail(t)}" style="text-decoration:none;text-align:center">✉ 運営にキャンセルをメールする</a></div>`}
     <div class="acts"><button class="btn" id="shC">閉じる</button></div>`);
@@ -956,7 +956,7 @@ function planSheet(id, quiet) {
 function reportSheet(t, to) {
   const c = cardOf(t, to), who = c ? esc(c.name) + "さん" : "この参加者の方"; let reason = "";
   sheetCtx = null;
-  openSheet(`<h3>${who}を運営に通報</h3><p class="lead" style="margin:0 0 6px">${lbl(t.date)}の会</p>
+  openSheet(`<h3>${who}を運営に通報</h3><p class="lead" style="margin:0 0 6px">${lbl(t.date)}の飲み会</p>
     <p style="font-size:.85em">通報は運営（お店）にだけ届きます。相手には伝わりません。内容を確かめて、運営が対応します。</p>
     <label>どんなことがありましたか</label><div class="pick" id="rpR">${REASONS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div>
     <label>くわしく（400字まで・書かなくてもかまいません）</label><textarea id="rpT" maxlength="400" placeholder="いつ、どんなことがあったか"></textarea>
@@ -973,7 +973,7 @@ function reportSheet(t, to) {
 }
 function renderPlan() {
   const live = tables.filter(t => t.st !== "cancelled").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  // 取り消しになった、これからの会（自分でキャンセルしたものは出さない）
+  // 取り消しになった、これからの飲み会（自分でキャンセルしたものは出さない）
   const cx = tables.filter(t => t.st === "cancelled" && !isDone(t) && (t.uids || []).includes(user.uid) && t.cancelledBy !== user.uid);
   const ok = live.filter(t => !isDone(t)), done = live.filter(isDone).reverse();
   const wait = upcoming().filter(k => myMark(k) && !myTable(k));
@@ -983,14 +983,14 @@ function renderPlan() {
   // メンバー：人数と、わかっている人の名前（まだアプリを開いていない人は「ほか○人」）
   const names = t => { const o = t.uids.filter(u => u !== user.uid), kn = o.map(u => cardOf(t, u)).filter(Boolean).map(c => esc(c.name)), un = o.length - kn.length;
     return ownOf(t.date, t.time) + `${t.uids.length}人${tSex(t)}` + (kn.length ? "：" + kn.join("・") + (un ? ` ほか${un}人` : "") : ""); };
-  $("main").innerHTML = `<h2>これからの会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
+  $("main").innerHTML = `<h2>これからの飲み会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
     <h2 style="margin-top:18px">成立待ち</h2><p class="lead">男女がそろうと成立して、お知らせします。</p>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", ownOf(k, mTime(myMarkOf(k))) + "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
-    ${cx.length ? `<h2 style="margin-top:18px">取り消しになった会</h2>${cx.map(t => `<div class="card" style="opacity:.75"><b>${lbl(t.date)} ${esc(tmL(t.time))}〜</b><div style="font-size:.8em;color:var(--sub)">${t.cancelledBy === "admin" ? "お店の都合で取り消しになりました。" : "1人都合が悪くなり、取り消しになりました。"}この日の募集に、もう一度参加できます。</div></div>`).join("")}` : ""}
-    ${done.length ? `<h2 style="margin-top:18px">終わった会</h2><p class="lead">会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
+    ${cx.length ? `<h2 style="margin-top:18px">取り消しになった飲み会</h2>${cx.map(t => `<div class="card" style="opacity:.75"><b>${lbl(t.date)} ${esc(tmL(t.time))}〜</b><div style="font-size:.8em;color:var(--sub)">${t.cancelledBy === "admin" ? "お店の都合で取り消しになりました。" : "1人都合が悪くなり、取り消しになりました。"}この日の募集に、もう一度参加できます。</div></div>`).join("")}` : ""}
+    ${done.length ? `<h2 style="margin-top:18px">終わった飲み会</h2><p class="lead">飲み会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
   $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
 
-// 成立した会から自分が抜ける。男女どちらかが0人になるなら、会を取り消しにする
+// 成立した飲み会から自分が抜ける。男女どちらかが0人になるなら、飲み会を取り消しにする
 function leaveTx(t, ms_) {
   return runTransaction(db, async tx => {
     const dref = doc(db, "days", sid(t.date, t.time)), ds = await tx.get(dref), d = ds.exists() ? ds.data() : {};
@@ -1005,19 +1005,19 @@ function leaveTx(t, ms_) {
     }
   });
 }
-// 退会：プロフィール・募集と参加・「また飲みたい」を消し、これからの会から抜ける。ログインのアカウントも消す
+// 退会：プロフィール・募集と参加・「また飲みたい」を消し、これからの飲み会から抜ける。ログインのアカウントも消す
 async function withdraw() {
   const near = tables.filter(t => t.st !== "cancelled" && !isDone(t));
-  if (near.length) return ask(`${near.map(t => lbl(t.date) + " " + tmL(t.time)).join("、")} の会に参加が決まっているため、いまは退会できません。会が終わってから退会してください。行けないときは、運営にメール（${MAIL}）でご連絡ください。`, "閉じる");
+  if (near.length) return ask(`${near.map(t => lbl(t.date) + " " + tmL(t.time)).join("、")} の飲み会に参加が決まっているため、いまは退会できません。飲み会が終わってから退会してください。行けないときは、運営にメール（${MAIL}）でご連絡ください。`, "閉じる");
   const fut = tables.filter(t => t.st !== "cancelled" && !isDone(t));
-  if (!(await ask("退会しますか？\n\n・プロフィール、募集と参加、「また飲みたい」を消します\n" + (fut.length ? "・参加が決まっている会（" + fut.length + "件）から抜けます\n" : "") + "・これまでの会のメンバーには「退会した人」と表示されます\n\n元にはもどせません。", "次へ"))) return;
+  if (!(await ask("退会しますか？\n\n・プロフィール、募集と参加、「また飲みたい」を消します\n" + (fut.length ? "・参加が決まっている飲み会（" + fut.length + "件）から抜けます\n" : "") + "・これまでの飲み会のメンバーには「退会した人」と表示されます\n\n元にはもどせません。", "次へ"))) return;
   if (!(await ask("本当に退会しますか？", "退会する"))) return;
   stopLive(); acting++;
   toast("退会の手続きをしています…");
   try {
     const uid = user.uid;
     const mine = (await getDocs(query(collection(db, "tables"), where("uids", "array-contains", uid)))).docs.map(d => ({ id: d.id, ...d.data() }));
-    // これからの会は、プロフィールを消して抜ける。終わった会では「退会した人」と表示する
+    // これからの飲み会は、プロフィールを消して抜ける。終わった飲み会では「退会した人」と表示する
     const leave = mine.filter(t => t.st !== "cancelled" && !isDone(t)), stay = mine.filter(t => !leave.includes(t));
     const gone = { uid, name: "退会した人", sex: me.sex, ageBand: "", area: "", goal: "", drinks: [], word: "" };
     await Promise.all([...stay.map(t => setDoc(doc(db, "tables", t.id, "cards", uid), gone)), ...leave.map(t => deleteDoc(doc(db, "tables", t.id, "cards", uid)))].map(p => p.catch(console.error)));
@@ -1084,14 +1084,14 @@ function markRead(list) {
 
 /* ---------- わたし ---------- */
 const ymdJ = v => { const t = v && (v.toDate ? v.toDate() : new Date(v)); return t && !isNaN(t) ? `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日` : "以前"; };
-// 来店スタンプ：会に参加して来店すると1つ（運営が会を「済み」にしたときに押される）
+// 来店スタンプ：飲み会に参加して来店すると1つ（運営が飲み会を「済み」にしたときに押される）
 function stampCard() {
   if (cfg.stampOn === false) return "";
   const g = cfg.stampGoal || 5, n = me.stamps || 0, ready = n >= g, shown = ready ? g : n % g;
   return `<div class="card"><b>🍶 来店スタンプ</b> <span class="lead" style="margin:0">${n}個</span>
     <div class="stamps">${Array.from({ length: g }, (_, i) => `<span class="${i < shown ? "on" : ""}">${i < shown ? "🍶" : ""}</span>`).join("")}</div>
     ${ready ? `<div class="gift">🎁 特典が使えます：${esc(cfg.stampGift || "")}<br><span style="font-weight:400;font-size:.88em">お店でこの画面をスタッフに見せてください</span></div>` : `<p class="lead" style="margin:0">あと${g - n}回の来店で「${esc(cfg.stampGift || "")}」</p>`}
-    <p class="lead" style="margin:6px 0 0;font-size:.8em">会に参加して来店すると1つたまります（会のあとにお店が押します）${me.gifts ? `。これまでの特典：${me.gifts}回` : ""}</p></div>`;
+    <p class="lead" style="margin:6px 0 0;font-size:.8em">飲み会に参加して来店すると1つたまります（飲み会のあとにお店が押します）${me.gifts ? `。これまでの特典：${me.gifts}回` : ""}</p></div>`;
 }
 function renderMe() {
   const vNote = me.verified ? "" : `<div class="vnote">🪪 本人確認はまだです。はじめてお店に来たとき、身分証（運転免許証など）を見せてください。済むと「✓ 本人確認済み」が付きます。${cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。</b>' : ""}</div>`;
@@ -1099,7 +1099,7 @@ function renderMe() {
     <div class="card"><div class="member">${profileIcon(me.sex)}<div style="flex:1;min-width:0"><div class="nm">${esc(me.name)}${me.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       ${vNote}
-      <p class="lead" style="margin:10px 0 0;font-size:.82em">プロフィールは、成立した会のメンバーにだけ見えます。</p>
+      <p class="lead" style="margin:10px 0 0;font-size:.82em">プロフィールは、成立した飲み会のメンバーにだけ見えます。</p>
       <div class="acts"><button class="btn ghost" id="edit">プロフィールを直す</button></div></div>
     ${stampCard()}
     <div class="card"><b>📩 運営とのメッセージ</b>${unread().length ? ` <b class="msgNew">新着 ${unread().length}</b>` : ""}
@@ -1220,7 +1220,7 @@ function noticeNew() {
   const SK = "nomeruhi_stamps_" + user.uid, ns = me.stamps || 0; let was = null;
   try { was = localStorage.getItem(SK); localStorage.setItem(SK, String(ns)); } catch (e) {}
   if (cfg.stampOn !== false && was != null && ns > +was && !cancelled.length) toast(ns >= (cfg.stampGoal || 5) ? "🎁 来店スタンプがたまりました！「わたし」で特典を見せてください" : `🍶 来店スタンプが${ns - was}つ増えました（${ns}／${cfg.stampGoal || 5}）`);
-  if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の会は、お店の都合で取り消しになりました" : "の会は、1人都合が悪くなり取り消しになりました"));
+  if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の飲み会は、お店の都合で取り消しになりました" : "の飲み会は、1人都合が悪くなり取り消しになりました"));
 }
 
 onAuthStateChanged(auth, async u => {
