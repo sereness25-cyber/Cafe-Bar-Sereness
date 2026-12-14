@@ -599,7 +599,8 @@ const cnt = ms_ => ({ m: ms_.filter(x => x.sex === "m").length, f: ms_.filter(x 
 // その時間の男女の人数（成立していれば参加者＋まだ入っていない人、なければ「のめる」を押した人だけ）
 const counts = (k, tm) => { const w = cnt(waitingMarks(k, tm)); if (!slotTable(k, tm)) return w; const d = slotDoc(k, tm); return { m: (d.nm || 0) + w.m, f: (d.nf || 0) + w.f }; };
 // その日の募集の時間（早い順）
-const slotsOf = k => { const a = new Set(marks.filter(m => m.date === k).map(mTime)); Object.values(days).forEach(d => { if (d.date === k && d.time && d.open && d.table) a.add(d.time); }); return [...a].sort(); };
+// 運営が前倒しで「済み」にした時間（done）は、掲示板に出さない
+const slotsOf = k => { const a = new Set(marks.filter(m => m.date === k).map(mTime)); Object.values(days).forEach(d => { if (d.date === k && d.time && d.open && d.table) a.add(d.time); }); return [...a].filter(tm => !(slotDoc(k, tm) || {}).done).sort(); };
 const enough = c => c.m >= NEED && c.f >= NEED;
 const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "人" : "", c.f < NEED ? "女性" + (NEED - c.f) + "人" : ""].filter(Boolean).join(sep);
 const mfText = c => `男性${c.m}・女性${c.f}`;
@@ -614,6 +615,7 @@ async function tryForm(k, tm) {
   return await runTransaction(db, async tx => {
     const dref = doc(db, "days", sid(k, tm)), ds = await tx.get(dref);
     const d = ds.exists() ? ds.data() : { date: k, time: tm, n: 0 };
+    if (d.done) return null;   // 運営が「済み」にした時間には、もう入れない
     const cur = (d.open && d.uids) || [];
     if (cur.includes(uid)) return null;
     if (d.open && d.table) {
