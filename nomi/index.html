@@ -92,9 +92,10 @@
   .member .nm { font-weight:700; } .member .meta { font-size:.78em; color:var(--sub); }
   .member .word { font-size:.88em; margin-top:2px; }
   .vf { display:inline-block; font-size:.7em; font-weight:700; padding:1px 8px; border-radius:999px; background:#e2efe9; color:var(--green); vertical-align:middle; white-space:nowrap; }
-  .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0 6px; }
+  .stamps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:10px 0 6px; }
   .stamps span { aspect-ratio:1; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:1.15em; }
-  .stamps span.on { border:2px solid var(--lamp); background:#fdf1e3; }
+  .stamps span.on { border-color:transparent; }
+  .stamps span.on img { width:100%; height:100%; object-fit:contain; display:block; }
   .card.vstart { margin-top:14px; }
   .vnote { background:var(--soft); border-radius:12px; padding:9px 12px; font-size:.82em; margin-top:10px; line-height:1.6; }
   .gift { background:#fdf1e3; border-radius:12px; padding:10px 12px; font-weight:700; margin-top:6px; }
@@ -321,7 +322,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.4（来なかった人の扱い・本人確認は店長）";
+const APP_VER = "1.0.5（スタンプの絵）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
@@ -1089,7 +1090,7 @@ function stampCard() {
   if (cfg.stampOn === false) return "";
   const g = cfg.stampGoal || 5, n = me.stamps || 0, ready = n >= g, shown = ready ? g : n % g;
   return `<div class="card"><b>🍶 来店スタンプ</b> <span class="lead" style="margin:0">${n}個</span>
-    <div class="stamps">${Array.from({ length: g }, (_, i) => `<span class="${i < shown ? "on" : ""}">${i < shown ? "🍶" : ""}</span>`).join("")}</div>
+    <div class="stamps">${Array.from({ length: g }, (_, i) => `<span class="${i < shown ? "on" : ""}">${i < shown ? `<img src="icons/stamp.png?v=1" alt="スタンプ" style="transform:rotate(${[-8, 6, -3, 9, -6, 4, -10, 7, -4, 5][i % 10]}deg) scale(1.1)">` : ""}</span>`).join("")}</div>
     ${ready ? `<div class="gift">🎁 特典が使えます：${esc(cfg.stampGift || "")}<br><span style="font-weight:400;font-size:.88em">お店でこの画面をスタッフに見せてください</span></div>` : `<p class="lead" style="margin:0">あと${g - n}回の来店で「${esc(cfg.stampGift || "")}」</p>`}
     <p class="lead" style="margin:6px 0 0;font-size:.8em">飲み会に参加して来店すると1つたまります（飲み会のあとにお店が押します）${me.gifts ? `。これまでの特典：${me.gifts}回` : ""}</p></div>`;
 }
