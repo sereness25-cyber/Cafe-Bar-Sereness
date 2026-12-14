@@ -150,19 +150,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 運営からのメッセージ：運営だけが送れる。読めるのは、あて先の本人と運営だけ
+    // 運営と会員のメッセージ。運営 → 会員（to が会員ID）と、会員 → 運営（to が 'admin'）。
+    // 読めるのは、その会員本人と運営だけ（ほかの会員には見えない）
     match /msgs/{id} {
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['to', 'text', 'from', 'at', 'read'])
-        && request.resource.data.to is string
-        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
-        && request.resource.data.read == false;
-      allow read: if isAdmin() || (signedIn() && resource.data.to == me());
-      // 本人は「読んだ」だけを付けられる
-      allow update: if signedIn() && resource.data.to == me()
+      function msgOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['to', 'text', 'from', 'at', 'read'])
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 500
+          && d.read == false;
+      }
+      allow create: if msgOk() && (
+        (isAdmin() && request.resource.data.to is string && request.resource.data.to != 'admin')
+        // 会員は、運営にだけ送れる
+        || (active() && request.resource.data.to == 'admin' && request.resource.data.from == me()));
+      allow read: if isAdmin() || (signedIn() && (resource.data.to == me() || resource.data.from == me()));
+      // 受け取った人は「読んだ」だけを付けられる（会員あてなら本人、運営あてなら運営）
+      allow update: if signedIn()
+        && (resource.data.to == me() || (resource.data.to == 'admin' && isAdmin()))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read == true;
-      allow delete: if isAdmin() || (signedIn() && resource.data.to == me());
+      allow delete: if isAdmin() || (signedIn() && (resource.data.to == me() || resource.data.from == me()));
     }
 
     // また飲みたい：相手に届くのは、おたがいに選んだときだけ

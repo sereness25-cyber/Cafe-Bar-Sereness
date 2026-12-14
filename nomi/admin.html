@@ -39,6 +39,7 @@
   nav.tabs button { flex:1; border:0; background:none; color:var(--sub); font-size:.7em; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 0; position:relative; }
   nav.tabs button span { font-size:1.55em; line-height:1.15; filter:grayscale(1); opacity:.6; }
   nav.tabs button.on { color:var(--lamp); font-weight:700; } nav.tabs button.on span { filter:none; opacity:1; }
+  nav.tabs #hBadge { position:absolute; top:0; right:calc(50% - 24px); font-size:.9em; padding:0 6px; }
   nav.tabs #rBadge { position:absolute; top:0; right:calc(50% - 24px); font-size:.9em; padding:0 6px; }
   main { max-width:960px; margin:0 auto; padding:16px 16px calc(110px + env(safe-area-inset-bottom)); }
   h2 { font-size:1.05em; margin:6px 0 10px; }
@@ -173,7 +174,7 @@
 <body>
 <header><div class="in"><span class="cat"></span><b><small>Café &amp; Bar Sereness</small>のめる日 管理</b><small id="who"></small></div></header>
 <nav class="tabs" id="tabs" hidden><div class="in">
-  <button data-t="days"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>ホーム</button><button data-t="meet"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 4H21V17H10L4 21V17H3Z M7 9H17 M7 13H13"/></svg>募集・会</button><button data-t="users"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8 M1 21Q1 15 8 15T15 21 M16 5Q22 8 16 12 M18 15Q23 16 23 21"/></svg>会員</button><button data-t="reports"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M5 22V4Q9 1 13 4T21 4V15Q17 18 13 15T5 15"/></svg>通報<i id="rBadge" class="tag ban" hidden></i></button><button data-t="cfg"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 6H8M12 6H21 M3 17H13M17 17H21 M12 6A2 2 0 1 1 8 6A2 2 0 1 1 12 6 M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17"/></svg>設定</button>
+  <button data-t="days"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>ホーム<i id="hBadge" class="tag ban" hidden></i></button><button data-t="meet"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 4H21V17H10L4 21V17H3Z M7 9H17 M7 13H13"/></svg>募集・会</button><button data-t="users"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8 M1 21Q1 15 8 15T15 21 M16 5Q22 8 16 12 M18 15Q23 16 23 21"/></svg>会員</button><button data-t="reports"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M5 22V4Q9 1 13 4T21 4V15Q17 18 13 15T5 15"/></svg>通報<i id="rBadge" class="tag ban" hidden></i></button><button data-t="cfg"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="M3 6H8M12 6H21 M3 17H13M17 17H21 M12 6A2 2 0 1 1 8 6A2 2 0 1 1 12 6 M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17"/></svg>設定</button>
 </div></nav>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <div class="sheetBg" id="bg"></div>
@@ -219,7 +220,7 @@ const ageBand = a => a ? Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : 0);
 const ymd = v => { const t = ms(v); if (!t) return ""; const d = new Date(t); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); };
 
-let user = null, cfg = { ...DEFAULT_CFG }, users = {}, marks = [], days = {}, tables = [], reports = [];
+let user = null, cfg = { ...DEFAULT_CFG }, users = {}, marks = [], days = {}, tables = [], reports = [], ainbox = [];
 let rFilter = "open", mF = "wait", mTonight = false;
 const REASONS = { noshow: "連絡なしで来なかった", rude: "失礼な言葉や態度", pushy: "しつこい誘い・連絡先を聞かれた", drunk: "飲みすぎて迷惑だった", other: "その他" };
 const repsTo = uid => reports.filter(r => r.to === uid);
@@ -256,6 +257,8 @@ async function loadAll() {
   if (fails.length) { const e = new Error(fails.join("、")); e.fails = fails; throw e; }
   const [cs, us, mk, ds, ts, rp] = all.map(x => x.value);
   reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
+  // 会員から運営へのメッセージ（ルールが古いと読めないので、読めなくても止めない）
+  try { ainbox = (await getDocs(query(collection(db, "msgs"), where("to", "==", "admin")))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { ainbox = []; }
   cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
   users = {}; us.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() });
   marks = mk.docs.map(d => d.data());
@@ -272,6 +275,7 @@ function startLive() {
   unsubs.push(onSnapshot(collection(db, "users"), x => { users = {}; x.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() }); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)), x => { marks = x.docs.map(d => d.data()); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), x => { days = {}; x.docs.forEach(d => days[d.id] = d.data()); later(); }, err));
+  unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", "admin")), x => { ainbox = x.docs.map(d => ({ id: d.id, ...d.data() })); later(); }, () => {}));
   unsubs.push(onSnapshot(collection(db, "reports"), x => { reports = x.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at)); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "tables"), where("date", ">=", past)), x => { tables = x.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date) || (a.no || 0) - (b.no || 0)); later(); }, err));
 }
@@ -320,6 +324,7 @@ function renderDays() {
   const openReps = reports.filter(r => r.st === "open").length, checks = tables.filter(needCheck).length;
   const todo = [
     openReps ? `<button class="item" data-go="rep"><div class="main"><div class="t" style="color:var(--red)">未対応の通報 ${openReps}件</div><div class="s">内容を確かめて、対応したら「対応済み」にします</div></div>›</button>` : "",
+    unreadIn().length ? `<button class="item" data-go="msg"><div class="main"><div class="t" style="color:var(--red)">会員からの未読メッセージ ${unreadIn().length}件</div><div class="s">${[...new Set(unreadIn().map(m => nm(m.from)))].join("・")}</div></div>›</button>` : "",
     checks ? `<button class="item" data-go="past"><div class="main"><div class="t">確認待ちの会 ${checks}件</div><div class="s">終わった会です。来なかった人をつけて「済みにする」を押します</div></div>›</button>` : "",
   ].join("");
   // 今夜・明日の来店予定（お店の準備用）
@@ -345,6 +350,7 @@ function renderDays() {
   $("main").onclick = e => { const quick = e.target.closest("[data-quick]");
     if (quick) { tab = "meet"; mTonight = true; mF = quick.dataset.quick; render(); window.scrollTo(0,0); return; }
     const go = e.target.closest("[data-go]");
+    if (go && go.dataset.go === "msg") return inboxSheet();
     if (go) { if (go.dataset.go === "rep") { rFilter = "open"; tab = "reports"; } else { tab = "meet"; mTonight = false; mF = "past"; } render(); return window.scrollTo(0, 0); } const t = e.target.closest("[data-t]"); if (t) return tableSheet(t.dataset.t); const b = e.target.closest("[data-k]"); if (b) daySheet(b.dataset.k); };
 }
 function daySheet(k) {
@@ -379,14 +385,32 @@ function personRow(u, extra = "") {
 /* ---------- 運営からのメッセージ（運営 → 会員の一方通行。会員の返事はメールで届く） ---------- */
 const MSG_MAX = 500;
 const msgWhen = v => { const d = new Date(ms(v)); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const unreadIn = () => ainbox.filter(m => !m.read);
+// 会員からのメッセージを、人ごとにまとめた一覧
+function inboxSheet() {
+  sheetCtx = () => inboxSheet();
+  const by = {}; ainbox.forEach(m => { (by[m.from] = by[m.from] || []).push(m); });
+  const rows = Object.entries(by).map(([u, l]) => ({ u, last: l.sort((a, b) => ms(b.at) - ms(a.at))[0], n: l.filter(m => !m.read).length })).sort((a, b) => ms(b.last.at) - ms(a.last.at));
+  openSheet(`<h3>会員からのメッセージ</h3>
+    ${rows.length ? `<div class="list">${rows.map(r => `<button class="item" data-u="${esc(r.u)}"><div class="main"><div class="t">${nm(r.u)} ${r.n ? `<span class="tag ban">未読 ${r.n}</span>` : ""}</div>
+      <div class="s">${msgWhen(r.last.at)}　${esc(r.last.text.slice(0, 40))}${r.last.text.length > 40 ? "…" : ""}</div></div>›</button>`).join("")}</div>` : '<p class="lead">まだありません</p>'}
+    <div class="acts"><button class="btn ghost" id="ibC">閉じる</button></div>`);
+  $("ibC").onclick = closeSheet;
+  $("sheet").onclick = e => { const b = e.target.closest("[data-u]"); if (b) userSheet(b.dataset.u); };
+}
 async function loadMsgsTo(uid) {
   try {
-    const list = (await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
+    const [a, b] = await Promise.all([getDocs(query(collection(db, "msgs"), where("to", "==", uid))), getDocs(query(collection(db, "msgs"), where("from", "==", uid)))]);
+    const list = [...a.docs, ...b.docs].map(d => ({ id: d.id, ...d.data() })).sort((x, y) => ms(x.at) - ms(y.at));
     if (!$("uMsgs")) return;
-    $("uMsgs").innerHTML = list.length ? `<div class="list">${list.map(m => `<div class="item"><div class="main"><div class="s">${msgWhen(m.at)}　${m.read ? "既読" : '<b style="color:var(--red)">未読</b>'}</div>
-      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em">${esc(m.text)}</div></div><button class="btn sm ghost" data-mdel="${m.id}">消す</button></div>`).join("")}</div>` : '<p class="lead">まだ送っていません</p>';
+    $("uMsgs").innerHTML = list.length ? `<div class="list">${list.map(m => { const fromMember = m.to === "admin";
+      return `<div class="item" style="${fromMember ? "background:var(--soft)" : ""}"><div class="main"><div class="s">${fromMember ? "<b>会員から</b>" : "運営から"}　${msgWhen(m.at)}　${fromMember ? (m.read ? "" : '<b style="color:var(--red)">新着</b>') : (m.read ? "既読" : '<b style="color:var(--red)">未読</b>')}</div>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em">${esc(m.text)}</div></div><button class="btn sm ghost" data-mdel="${m.id}">消す</button></div>`; }).join("")}</div>` : '<p class="lead">まだやりとりはありません</p>';
+    // 開いたら、会員からのメッセージを読んだことにする
+    list.filter(m => m.to === "admin" && !m.read).forEach(m => { updateDoc(doc(db, "msgs", m.id), { read: true, readAt: serverTimestamp() }).catch(console.error); const x = ainbox.find(y => y.id === m.id); if (x) x.read = true; });
     $("uMsgs").onclick = e => { const b = e.target.closest("[data-mdel]"); if (!b) return; e.stopPropagation(); busy(b, async () => {
       if (!(await ask("このメッセージを消しますか？\n会員の画面からも消えます。", "消す", true))) return;
+      ainbox = ainbox.filter(m => m.id !== b.dataset.mdel);
       await deleteDoc(doc(db, "msgs", b.dataset.mdel)); loadMsgsTo(uid); toast("消しました"); }); };
   } catch (e) { console.error(e); if ($("uMsgs")) $("uMsgs").innerHTML = '<p class="lead">読み込めませんでした（ルールを最新にしてください）</p>'; }
 }
@@ -395,7 +419,7 @@ function composeSheet(uids, who, back) {
   openSheet(`<h3>✉ メッセージを送る</h3><p class="lead" style="margin:0 0 8px">あて先：${esc(who)}</p>
     <textarea id="mTx" maxlength="${MSG_MAX}" rows="6" style="width:100%;box-sizing:border-box" placeholder="例：本日は貸切のため、21:00からのご案内になります。"></textarea>
     <div class="lead" style="text-align:right;margin:2px 0 6px"><span id="mN">0</span>/${MSG_MAX}字</div>
-    <div class="note" style="margin:0">会員のアプリの「わたし」と、次にアプリを開いたときのお知らせに出ます。会員からの返事は、メール（c.b.sereness@gmail.com）に届きます。</div>
+    <div class="note" style="margin:0">会員のアプリの「わたし」と、次にアプリを開いたときのお知らせに出ます。会員からの返事は、管理ページのホームの「やること」に届きます。</div>
     <div class="acts"><button class="btn ghost" id="mBack">もどる</button><button class="btn lamp" id="mSend">送る</button></div>`);
   $("mTx").oninput = () => $("mN").textContent = $("mTx").value.length;
   $("mBack").onclick = back;
@@ -404,7 +428,7 @@ function composeSheet(uids, who, back) {
     if (!uids.length) return toast("送れる会員がいません");
     if (!(await ask(who + " にメッセージを送りますか？", "送る"))) return;
     const now = Date.now();
-    await Promise.all(uids.map((to, i) => setDoc(doc(db, "msgs", now + "_" + i + "_" + to), { to, text, from: user.uid, at: serverTimestamp(), read: false })));
+    await Promise.all(uids.map((to, i) => setDoc(doc(db, "msgs", now + "_" + i + "_" + to), { to, text, from: "admin", at: serverTimestamp(), read: false })));
     toast("送りました"); back();
   });
 }
@@ -509,7 +533,8 @@ async function deleteMember(uid) {
   for (const t of tables.filter(t => t.st === "ok" && !isPast(t) && t.uids.includes(uid))) await removeFromTable(t, uid);
   // メッセージも消す
   const mm = await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }));
-  await Promise.all(mm.docs.map(d => deleteDoc(d.ref).catch(() => {})));
+  const mf_ = await getDocs(query(collection(db, "msgs"), where("from", "==", uid))).catch(() => ({ docs: [] }));
+  await Promise.all([...mm.docs, ...mf_.docs].map(d => deleteDoc(d.ref).catch(() => {})));
   // 3. 「のめる」をすべて消す
   const mk = await getDocs(query(collection(db, "marks"), where("uid", "==", uid)));
   await Promise.all(mk.docs.map(d => deleteDoc(doc(db, "marks", d.id))));
@@ -571,7 +596,7 @@ function userSheet(uid) {
     ${repsTo(uid).length ? `<h2>この人への通報</h2><div class="list">${repsTo(uid).map(repRow).join("")}</div>` : ""}
     <h2>参加した会（${PAST}日前から）</h2>
     ${mine.length ? `<div class="list">${mine.map(t => `<button class="item" data-t="${t.id}"><div class="main"><div class="t">${lbl(t.date)}　${t.uids.length}人</div><div class="s">${(t.noshow || []).includes(uid) ? '<span class="tag ns">来なかった</span>' : ""}</div></div>${stTag(t)}</button>`).join("")}</div>` : '<p class="lead">ありません</p>'}
-    ${users[uid] ? `<h2>メッセージ</h2><div id="uMsgs"><p class="lead">読み込み中…</p></div><div class="acts" style="margin-top:8px"><button class="btn lamp" id="uMsg">✉ メッセージを送る</button></div>` : ""}
+    ${users[uid] ? `<h2>メッセージ（やりとり）</h2><div id="uMsgs"><p class="lead">読み込み中…</p></div><div class="acts" style="margin-top:8px"><button class="btn lamp" id="uMsg">✉ メッセージを送る・返事をする</button></div>` : ""}
     <div class="acts">${users[uid] ? `<button class="btn ${u.banned ? "lamp" : "red"}" id="uBan">${u.banned ? "利用を再開する" : "利用を止める"}</button>` : ""}<button class="btn ghost" id="uC">閉じる</button></div>
     ${users[uid] ? `<div class="acts" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ghost" id="uDel" style="color:var(--red);border-color:var(--red)">この会員を削除する</button></div>` : ""}`);
   $("uC").onclick = closeSheet;
@@ -755,6 +780,7 @@ function render() {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   ({ days: renderDays, meet: renderMeet, users: renderUsers, reports: renderReports, cfg: renderCfg })[tab]();
   const no = reports.filter(r => r.st === "open").length; $("rBadge").hidden = !no; $("rBadge").textContent = no;
+  const nm_ = ainbox.filter(m => !m.read).length; $("hBadge").hidden = !nm_; $("hBadge").textContent = nm_;
 }
 async function reload() { await loadAll(); render(); }
 $("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); window.scrollTo(0, 0); };
