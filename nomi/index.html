@@ -394,7 +394,8 @@ function closeSheet() { sheetCtx = null; $("sheet").classList.remove("open"); $(
 $("bg").onclick = closeSheet;
 function ask(msg, yes) {
   return new Promise(res => {
-    const el = $("ask"); el.innerHTML = `<div class="askBox"><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" id="askNo">やめる</button><button class="btn" id="askYes">${esc(yes || "はい")}</button></div></div>`;
+    // 右が「やめる」のときは、左を「キャンセル」にする（両方「やめる」で迷わないように）
+    const el = $("ask"); el.innerHTML = `<div class="askBox"><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" id="askNo">${yes === "やめる" ? "キャンセル" : "やめる"}</button><button class="btn" id="askYes">${esc(yes || "はい")}</button></div></div>`;
     el.style.display = "grid";
     const done = v => { el.style.display = "none"; el.innerHTML = ""; res(v); };
     $("askNo").onclick = () => done(false); $("askYes").onclick = () => done(true);
