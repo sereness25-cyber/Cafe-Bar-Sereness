@@ -97,10 +97,7 @@
   .stamps span.on { border:2px solid var(--lamp); background:#fdf1e3; }
   .vnote { background:var(--soft); border-radius:12px; padding:9px 12px; font-size:.82em; margin-top:10px; line-height:1.6; }
   .gift { background:#fdf1e3; border-radius:12px; padding:10px 12px; font-weight:700; margin-top:6px; }
-  .ava.ph { padding:0; overflow:hidden; cursor:zoom-in; } .ava.ph img { width:100%; height:100%; object-fit:cover; display:block; }
   .phEdit { display:flex; align-items:center; gap:12px; margin:4px 0 8px; } .phEdit .ava { width:64px; height:64px; font-size:1.4em; }
-  .phBig { position:fixed; inset:0; z-index:99; background:rgba(0,0,0,.82); display:grid; place-items:center; padding:16px; }
-  .phBig img { max-width:min(92vw,420px); max-height:80vh; border-radius:16px; }
   .again { margin-left:auto; flex:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 10px; font-size:.75em; }
   .rep { border:0; background:none; color:var(--sub); font-size:.72em; text-decoration:underline; padding:2px 0; margin-top:2px; }
   .rep:disabled { text-decoration:none; opacity:.7; }
@@ -344,7 +341,6 @@ const lbl = k => { const d = kdate(k); return (d.getMonth() + 1) + "/" + d.getDa
 const todayKey = () => dkey(bizNow());
 const daysUntil = k => Math.round((kdate(k) - kdate(todayKey())) / 864e5);
 const ageBand = a => Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : a % 10 < 7 ? "半ば" : "後半");
-const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
@@ -364,33 +360,10 @@ function ask(msg, yes) {
   });
 }
 function fail(e) { console.error(e); toast("うまくいきませんでした。電波のよいところで、もう一度お試しください"); }
-const avaOf = (name, uid, photo) => photo ? avaPh(photo) : `<div class="ava" style="background:hsl(${hueOf(uid)},45%,58%)">${esc((name || "?")[0])}</div>`;
-const SELF_BG = "radial-gradient(circle at 30% 30%, #ffe1b8, #c98a4a)";
-const okPhoto = v => typeof v === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
-const avaPh = photo => okPhoto(photo) ? `<div class="ava ph" data-ph><img src="${photo}" alt="写真"></div>` : "";
-const avaSelf = (name, photo) => okPhoto(photo) ? avaPh(photo) : `<div class="ava" style="background:${SELF_BG}">${esc((name || "?")[0])}</div>`;
-// 写真を、まん中で正方形に切り取って小さくする（位置情報などの情報も消える）
-const PH_PX = 320, PH_MAX = 90000;
-async function shrinkPhoto(file) {
-  if (!file || !/^image\//.test(file.type)) throw new Error("画像をえらんでください");
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("この画像は読み込めませんでした")); i.src = url; });
-    const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
-    c.width = c.height = PH_PX;
-    c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, PH_PX, PH_PX);
-    for (const q of [0.8, 0.7, 0.6, 0.5, 0.4]) { const d = c.toDataURL("image/jpeg", q); if (d.length <= PH_MAX) return d; }
-    throw new Error("写真が大きすぎます");
-  } finally { URL.revokeObjectURL(url); }
+function profileIcon(sex) {
+  if (sex !== "m" && sex !== "f") return '<span class="ava" style="background:var(--soft);color:var(--sub)">？</span>';
+  return `<img class="ava" src="icons/profile-${sex}.png" alt="${sex === "m" ? "男性" : "女性"}" width="44" height="44">`;
 }
-// 写真を押すと大きく見る
-addEventListener("click", e => {
-  const a = e.target.closest("[data-ph]"); if (!a) return;
-  const img = a.querySelector("img"); if (!img) return;
-  e.stopPropagation();
-  const o = document.createElement("div"); o.className = "phBig"; o.innerHTML = `<img src="${img.src}" alt="写真">`;
-  o.onclick = () => o.remove(); document.body.appendChild(o);
-}, true);
 async function busy(btn, fn) { if (btn) btn.disabled = true; acting++; try { await fn(); } catch (e) { fail(e); } finally { acting--; if (btn && document.body.contains(btn)) btn.disabled = false; } }
 
 /* ---------- 読み込み ---------- */
@@ -549,7 +522,7 @@ const shortText = (c, sep = "・") => [c.m < NEED ? "男性" + (NEED - c.m) + "�
 const mfText = c => `男性${c.m}・女性${c.f}`;
 const ms = v => v && v.toMillis ? v.toMillis() : (typeof v === "number" ? v : Date.now());
 const sexName = x => x === "m" ? "男性" : x === "f" ? "女性" : "";
-const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", photo: me.photo || "", verified: me.verified === true });
+const myCard = () => ({ uid: user.uid, name: me.name, sex: me.sex, ageBand: ageBand(me.age), area: me.area, goal: me.goal, drinks: me.drinks, word: me.word || "", photo: "", verified: me.verified === true });
 
 // 印をつけた本人を、その日の会に入れる。まだ会がなく、ほかに「のめる」を押した人がいれば会を作る
 async function tryForm(k, tm) {
@@ -654,10 +627,7 @@ function renderReg(edit) {
   const sexLocked = edit && me && ["m", "f"].includes(me.sex);
   const pick = (id, list, val) => `<div class="pick" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" class="${val === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   $("main").innerHTML = `<h2>${edit ? "プロフィールを直す" : "プロフィール"}</h2><p class="lead">成立した会のメンバーにだけ見えます。年齢は「30代前半」のように表示されます。</p>
-    <label>アイコンの写真（なくても大丈夫です）</label>
-    <div class="phEdit"><div id="phv">${avaSelf(d.name || "？", d.photo)}</div><div><button class="btn sm ghost" id="phPick" type="button">${d.photo ? "写真を変える" : "写真をえらぶ"}</button>${d.photo ? ` <button class="btn sm ghost" id="phDel" type="button">外す</button>` : ""}
-      <div class="lead" style="margin:4px 0 0;font-size:.78em">好きなお酒・料理・ペット・景色などの写真にしてください。<b>自分やほかの人の顔が写った写真</b>や、名前・住所・電話番号・車のナンバー・勤め先・学校などがわかる写真はのせられません。</div></div>
-      <input type="file" id="phF" accept="image/*" hidden></div>
+    <div class="phEdit"><div id="profilePreview">${profileIcon(d.sex)}</div><span class="hint">アイコンは登録した性別で決まります。</span></div>
     <label>ニックネーム（10字まで）</label><input id="nm" maxlength="10" value="${esc(d.name)}" placeholder="例：ひかり">
     <div class="row"><div><label>年齢</label><input id="ag" type="number" min="20" max="99" value="${esc(d.age)}"></div><div><label>住んでいる地域</label><select id="ar">${AREAS.map(a => `<option ${a === d.area ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <label>性別</label>${sexLocked ? `<div class="lead" style="margin:4px 0 8px">${sexName(d.sex)}（登録後は変えられません）</div>` : pick("sx", [["m", "男性"], ["f", "女性"]], d.sex)}
@@ -667,14 +637,8 @@ function renderReg(edit) {
     ${edit ? "" : `<label class="chk"><input type="checkbox" id="adult" ${d._adult ? "checked" : ""}> 20歳以上で、独身です</label>
     <label class="chk"><input type="checkbox" id="terms" ${d._terms ? "checked" : ""}> <span><a href="terms.html" target="_blank" rel="noopener">利用規約とプライバシーポリシー</a>を読んで、同意します</span></label>`}
     <div class="acts">${edit ? `<button class="btn ghost" id="back">もどる</button>` : `<button class="btn ghost" id="out">ログアウト</button>`}<button class="btn lamp" id="done">${edit ? "保存する" : "登録する"}</button></div>`;
-  const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; d[f] = b.dataset.v; if (f === "sex") $("profilePreview").innerHTML = profileIcon(d.sex); $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   if (!sexLocked) seg("sx", "sex"); seg("gl", "goal");
-  const keep = () => { d.name = $("nm").value; d.age = $("ag").value; d.area = $("ar").value; d.word = $("wd").value; if (!edit) { d._adult = $("adult").checked; d._terms = $("terms").checked; } };
-  $("phPick").onclick = () => $("phF").click();
-  $("phF").onchange = async () => { try { const v = await shrinkPhoto($("phF").files[0]); $("phF").value = ""; keep();
-    if (!(await ask("この写真に、顔（自分・ほかの人）や、名前・住所・車のナンバーなどの個人情報は写っていませんか？\n\n写っている写真は、運営が消すことがあります。", "写っていない"))) return;
-    d.photo = v; renderReg(edit); } catch (e) { toast(e.message || "写真を読み込めませんでした"); } };
-  if ($("phDel")) $("phDel").onclick = () => { keep(); d.photo = ""; renderReg(edit); };
   $("dk").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; d.drinks = d.drinks.includes(v) ? d.drinks.filter(x => x !== v) : [...d.drinks, v]; b.classList.toggle("on"); };
   if (edit) $("back").onclick = () => { tab = "me"; render(); }; else $("out").onclick = () => signOut(auth);
   $("done").onclick = () => busy($("done"), async () => {
@@ -686,7 +650,7 @@ function renderReg(edit) {
     if (!["m", "f"].includes(d.sex) || !d.goal) return toast("えらんでいないところがあります");
     if (!d.drinks.length) return toast("好きなお酒を1つ以上えらんでください");
     if (!edit && (!$("adult").checked || !$("terms").checked)) return toast("確認のチェックを入れてください");
-    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, photo: okPhoto(d.photo) ? d.photo : "", email: user.email || "", updatedAt: serverTimestamp() };
+    const p = { name: d.name, age, sex: d.sex, area: d.area, goal: d.goal, drinks: d.drinks, word: d.word, email: user.email || "", updatedAt: serverTimestamp() };
     if (!edit) { p.createdAt = serverTimestamp(); p.termsVer = TERMS_VER; p.termsAt = serverTimestamp(); }
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
@@ -950,7 +914,7 @@ function memberList(t, canAgain, canReport) {
   const list = t.uids.map(u => cardOf(t, u) || { uid: u, pending: true });
   return `<div>${list.map(c => { const self = c.uid === user.uid, on = !!again[c.uid];
     if (c.pending) return `<div class="member"><div class="ava" style="background:var(--soft);color:var(--sub)">？</div><div style="flex:1;min-width:0"><div class="nm">参加者の方</div><div class="meta">まだアプリを開いていません。開くとプロフィールが出ます</div>${rep(c.uid)}</div>${canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? "♥ また飲みたい" : "♡ また飲みたい"}</button>` : ""}</div>`;
-    return `<div class="member">${self ? avaSelf(c.name, c.photo) : avaOf(c.name, c.uid, c.photo)}
+    return `<div class="member">${profileIcon(self ? me.sex : c.sex)}
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span>${c.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
@@ -1130,7 +1094,7 @@ function stampCard() {
 function renderMe() {
   const vNote = me.verified ? "" : `<div class="vnote">🪪 本人確認はまだです。はじめてお店に来たとき、身分証（運転免許証など）を見せてください。済むと「✓ 本人確認済み」が付きます。${cfg.needVerify ? '<br><b style="color:var(--pink)">いまは、本人確認が済んだ方だけ募集・参加できます。</b>' : ""}</div>`;
   $("main").innerHTML = `<h2>わたし</h2>
-    <div class="card"><div class="member">${avaSelf(me.name, me.photo)}<div style="flex:1;min-width:0"><div class="nm">${esc(me.name)}${me.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
+    <div class="card"><div class="member">${profileIcon(me.sex)}<div style="flex:1;min-width:0"><div class="nm">${esc(me.name)}${me.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${me.age}歳・${esc(me.area)}・${goalName(me.goal)}</div>
       <div>${me.drinks.map(d => `<span class="chip">${esc(d)}</span>`).join("")}</div><div class="word">${esc(me.word)}</div></div></div>
       ${vNote}
       <p class="lead" style="margin:10px 0 0;font-size:.82em">プロフィールは、成立した会のメンバーにだけ見えます。</p>
@@ -1150,7 +1114,7 @@ function renderMe() {
   $("quit").onclick = withdraw;
   $("toChat").onclick = () => chatSheet();
   if ($("inst2")) $("inst2").onclick = () => installEvt ? installEvt.prompt() : installHelp();
-  $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "", photo: me.photo || "" }; renderReg(true); };
+  $("edit").onclick = () => { draft = { name: me.name, age: String(me.age), sex: me.sex, area: me.area, goal: me.goal, drinks: [...me.drinks], word: me.word || "" }; renderReg(true); };
   $("out").onclick = async () => { if (await ask("ログアウトしますか？", "ログアウト")) signOut(auth); };
 }
 /* ---------- ホーム画面に追加（アプリのように使う） ---------- */
@@ -1222,8 +1186,8 @@ function render(keep) {
     $("main").innerHTML = `<div class="hero"><div class="big">🍶</div><h1>ご利用を止めています</h1><p>くわしくは Café &amp; Bar Sereness にお問い合わせください。</p></div><button class="btn ghost wide" id="out">ログアウト</button>`;
     $("out").onclick = () => signOut(auth); return;
   }
-  if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "", photo: "" }; return renderReg(false); }
-  if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "", photo: me.photo || "" }; toast("性別をえらび直してください"); return renderReg(true); }
+  if (!me) { draft = draft || { name: "", age: "", sex: "", area: "秋田市", goal: "", drinks: [], word: "" }; return renderReg(false); }
+  if (!["m", "f"].includes(me.sex)) { draft = { name: me.name, age: String(me.age), sex: "", area: me.area, goal: me.goal, drinks: [...(me.drinks || [])], word: me.word || "" }; toast("性別をえらび直してください"); return renderReg(true); }
   if ((me.termsVer || "") < TERMS_VER) return renderTermsAgree();
   $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
