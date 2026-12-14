@@ -325,10 +325,12 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">${IC.pin}${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.0.7（読む回数を減らした）";
+const APP_VER = "1.0.8（スタンプ特典をドリンク1杯無料に）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯無料", needVerify: false };
+// 前の特典名（ドリンク1杯）で保存された設定も「無料」と出す
+const withCfg = d => { const c = { ...DEFAULT_CFG, ...d }; if (c.stampGift === "ドリンク1杯") c.stampGift = "ドリンク1杯無料"; return c; };
 // 選べる時間（30分ごと）。運営の設定の「from」から「to」まで
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -393,7 +395,7 @@ async function loadAll() {
     getDocs(query(collection(db, "reports"), where("from", "==", uid))).catch(() => ({ docs: [] }))
   ]);
   reported = {}; rs.docs.forEach(d => reported[d.id] = true);
-  if (cs) cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
+  if (cs) cfg = withCfg(cs.exists() ? cs.data() : {});
   if (ms) marks = ms.docs.map(d => d.data());
   if (ds) { days = {}; ds.docs.forEach(d => days[d.id] = d.data()); }
   if (ts) tables = ts.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.date >= past);
@@ -442,7 +444,7 @@ function startLive() {
     tables = s.docs.map(d => ({ id: d.id, ...d.data(), cards: cardsCache[d.id] || old[d.id] })).filter(t => t.date >= past);
     watchCards(); gotIt("tables"); later();
   }, err("tables")));
-  unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = { ...DEFAULT_CFG, ...(s.exists() ? s.data() : {}) }; gotIt("cfg"); later(); }, err("cfg")));
+  unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = withCfg(s.exists() ? s.data() : {}); gotIt("cfg"); later(); }, err("cfg")));
   unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); gotIt("inbox"); later(); }, err("inbox")));
   unsubs.push(onSnapshot(query(collection(db, "msgs"), where("from", "==", uid)), s => { sent = sortMsgs(s.docs); gotIt("sent"); later(); }, err("sent")));
   unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err("me")));

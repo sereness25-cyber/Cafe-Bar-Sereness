@@ -206,7 +206,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WD = "日月火水木金土";
 const GOALS = { love: "恋人もほしい", friend: "飲み友だちがほしい" };
 const DAYS = 28, PAST = 60, NEED = 1;
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯無料", needVerify: false };
+// 前の特典名（ドリンク1杯）で保存された設定も「無料」と出す
+const withCfg = d => { const c = { ...DEFAULT_CFG, ...d }; if (c.stampGift === "ドリンク1杯") c.stampGift = "ドリンク1杯無料"; return c; };
 // 設定で選べる時間（14:00〜23:30、30分ごと）
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -271,7 +273,7 @@ async function loadAll() {
   reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
   // 会員から運営へのメッセージ（ルールが古いと読めないので、読めなくても止めない）
   try { ainbox = (await getDocs(query(collection(db, "msgs"), where("to", "==", "admin")))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { ainbox = []; }
-  cfg = { ...DEFAULT_CFG, ...(cs.exists() ? cs.data() : {}) };
+  cfg = withCfg(cs.exists() ? cs.data() : {});
   users = {}; us.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() });
   marks = mk.docs.map(d => d.data());
   days = {}; ds.docs.forEach(d => days[d.id] = d.data());
@@ -283,7 +285,7 @@ function startLive() {
   stopLive();
   const from = todayKey(), to = plus(DAYS - 1), past = plus(-PAST), err = e => console.error(e);
   const later = () => { clearTimeout(liveT); liveT = setTimeout(applyLive, 300); };
-  unsubs.push(onSnapshot(doc(db, "config", "app"), x => { cfg = { ...DEFAULT_CFG, ...(x.exists() ? x.data() : {}) }; later(); }, err));
+  unsubs.push(onSnapshot(doc(db, "config", "app"), x => { cfg = withCfg(x.exists() ? x.data() : {}); later(); }, err));
   unsubs.push(onSnapshot(collection(db, "users"), x => { users = {}; x.docs.forEach(d => users[d.id] = { uid: d.id, ...d.data() }); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "marks"), where("date", ">=", from), where("date", "<=", to)), x => { marks = x.docs.map(d => d.data()); later(); }, err));
   unsubs.push(onSnapshot(query(collection(db, "days"), where("date", ">=", from), where("date", "<=", to)), x => { days = {}; x.docs.forEach(d => days[d.id] = d.data()); later(); }, err));
@@ -833,7 +835,7 @@ function renderCfg() {
       <div class="setrow" style="display:block">本人確認<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-weight:400"><input type="checkbox" id="cNv" ${c.needVerify ? "checked" : ""} style="width:auto;margin-top:4px">本人確認が済んだ人だけ、募集・参加できるようにする</label>
         <div class="lead" style="margin:4px 0 0;font-size:.82em">オフのときは、だれでも参加でき、はじめて来店したときに確かめます。オンにすると、まだの人は先にお店で本人確認をしてもらう必要があります。</div></div>
       <div class="setrow" style="display:block">来店スタンプ<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:400"><input type="checkbox" id="cSt" ${c.stampOn !== false ? "checked" : ""} style="width:auto">使う（飲み会を「済みにする」と、来た人に1つずつ押す）</label>
-        <div class="row" style="margin-top:6px;align-items:center;gap:8px"><select id="cGoal" style="width:auto">${[3, 5, 6, 8, 10, 12, 15, 20].map(n => `<option value="${n}" ${n === (c.stampGoal || 5) ? "selected" : ""}>${n}個</option>`).join("")}</select><span>で</span><input id="cGift" maxlength="20" value="${esc(c.stampGift || "")}" placeholder="例：ドリンク1杯"></div></div>
+        <div class="row" style="margin-top:6px;align-items:center;gap:8px"><select id="cGoal" style="width:auto">${[3, 5, 6, 8, 10, 12, 15, 20].map(n => `<option value="${n}" ${n === (c.stampGoal || 5) ? "selected" : ""}>${n}個</option>`).join("")}</select><span>で</span><input id="cGift" maxlength="20" value="${esc(c.stampGift || "")}" placeholder="例：ドリンク1杯無料"></div></div>
       <div class="acts"><button class="btn lamp" id="cSave">設定を保存</button></div>
       <div class="note">会員は、その曜日の範囲から30分ごとに時間を選んで募集します。夜中の時間（翌1:00など）は、その前の日の夜の飲み会として数えます。範囲を変えても、すでにある募集や成立した飲み会の時間は変わりません。成立のきまり（同じ時間に男女1人ずつ以上）はアプリに組み込んであります。</div></div>
     <h2>データの控え（CSV）</h2><div class="card" style="font-size:.85em">
