@@ -1,5 +1,5 @@
 rules_version = '2';
-// のめる日（知り合い限定テスト版）の Firestore ルール
+// のめる日の Firestore ルール
 // Firebase の「Firestore Database」→「ルール」に、まるごと貼って「公開」を押す
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,7 +15,8 @@ service cloud.firestore {
     function myVerified() { return get(/databases/$(database)/documents/users/$(me())).data.get('verified', false) == true; }
     function vOk(d) { return !('verified' in d) || d.verified != true || myVerified(); }
     // 設定で「本人確認が済んだ人だけ参加できる」にしているか
-    function needVerify() { return exists(/databases/$(database)/documents/config/app) && get(/databases/$(database)/documents/config/app).data.get('needVerify', false) == true; }
+    // 決めていないときは「済んだ人だけ」
+    function needVerify() { return !exists(/databases/$(database)/documents/config/app) || get(/databases/$(database)/documents/config/app).data.get('needVerify', true) == true; }
     function photoOk(d) {
       return !('photo' in d) || d.photo == ''
         || (d.photo is string && d.photo.size() <= 90000 && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));

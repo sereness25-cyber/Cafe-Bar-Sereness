@@ -95,6 +95,7 @@
   .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0 6px; }
   .stamps span { aspect-ratio:1; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:1.15em; }
   .stamps span.on { border:2px solid var(--lamp); background:#fdf1e3; }
+  .card.vstart { margin-top:14px; }
   .vnote { background:var(--soft); border-radius:12px; padding:9px 12px; font-size:.82em; margin-top:10px; line-height:1.6; }
   .gift { background:#fdf1e3; border-radius:12px; padding:10px 12px; font-weight:700; margin-top:6px; }
   .phEdit { display:flex; align-items:center; gap:12px; margin:4px 0 8px; } .phEdit .ava { width:64px; height:64px; font-size:1.4em; }
@@ -275,8 +276,7 @@
 <link rel="stylesheet" href="evening.css?v=4">
 </head>
 <body>
-<header><div class="logo"><small>Café &amp; Bar Sereness公式アプリ</small>のめる日</div>
-  <span id="trial">限定テスト版</span></header>
+<header><div class="logo"><small>Café &amp; Bar Sereness公式アプリ</small>のめる日</div></header>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <nav class="tabs" id="tabs" hidden>
   <button data-t="board"><span><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 8h8M8 13h5"/></svg></span>掲示板</button>
@@ -320,11 +320,11 @@ const SHOP_ADDR = "〒010-0921 秋田県秋田市大町5-2-7 SCビル2F";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Café & Bar Sereness 秋田市大町5-2-7");
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">📍 ${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
-const TERMS_VER = "2026-12-14";
-const APP_VER = "12/14-28（わたしタブを整理）";
+const TERMS_VER = "2026-12-14.2";
+const APP_VER = "1.0（正式版）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
-const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: false };
+const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯", needVerify: true };
 // 選べる時間（30分ごと）。運営の設定の「from」から「to」まで
 // 時間は "19:00" のように持つ。夜中は "25:00"（翌1:00）のように24時より後で持つ（日付は飲みはじめの夜の日）
 const tmL = tm => { const [h, m] = String(tm || "").split(":"); return +h >= 24 ? "翌" + (+h - 24) + ":" + m : (tm || ""); };
@@ -602,7 +602,7 @@ function renderLogin() {
 function renderTermsAgree() {
   $("tabs").hidden = true; editing = true;
   $("main").innerHTML = `<h2>利用規約とプライバシーポリシー</h2>
-    <p class="lead">${me.termsVer ? "利用規約を変えました（成立した会のキャンセルは、運営へのメールになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
+    <p class="lead">${me.termsVer ? "正式公開にあわせて、利用規約を変えました（募集・参加は、お店で本人確認が済んだ方だけになりました）。" : "のめる日の利用規約とプライバシーポリシーを作りました。"}読んで同意すると、これまでどおり使えます。</p>
     <div class="card"><p style="margin:0 0 10px;font-size:.9em">特に大事なところ</p><ul style="margin:0;padding-left:1.2em;font-size:.88em;line-height:1.8">
       <li>募集のひとことに、電話番号・メールアドレス・LINE IDなどの連絡先は書けません</li>
       <li>成立した会は、アプリからはキャンセルできません。キャンセルは運営にメールでご連絡ください</li>
@@ -654,7 +654,7 @@ function renderReg(edit) {
     if (!edit) { p.createdAt = serverTimestamp(); p.termsVer = TERMS_VER; p.termsAt = serverTimestamp(); }
     await setDoc(doc(db, "users", user.uid), p, { merge: true });
     me = { ...me, ...p };
-    await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : "登録しました。募集に参加するか、自分で募集してみましょう");
+    await loadAll(); tab = "board"; render(); toast(edit ? "保存しました" : cfg.needVerify && !me.verified ? "登録しました。募集・参加の前に、お店で本人確認をお願いします" : "登録しました。募集に参加するか、自分で募集してみましょう");
   });
 }
 
@@ -792,6 +792,7 @@ function renderBoard() {
       <p>${tonight ? "今夜の募集は" + tonight + "件" : isOpen(todayKey()) ? "男女各1人から成立" : "今夜はお休みです"}</p>
       ${soon ? `<p class="nonal"><button class="lnk" data-t="${soon.id}" style="color:inherit;font-weight:700;text-decoration:underline;padding:0;text-align:left">🍶 ${daysUntil(soon.date) ? "明日" : "今夜"} ${esc(tmL(soon.time))}〜 あなたの会があります ›</button></p>` : `<p class="nonal">🥤 お酒が飲めなくても大丈夫。ノンアルコールだけの参加もOKです</p>`}
       <button class="btn" data-new="">＋ 募集する</button></section>
+    ${cfg.needVerify && !me.verified ? `<div class="card vstart"><b>🪪 はじめての方へ</b><p class="lead" style="margin:6px 0 8px">募集・参加の前に、お店で本人確認をお願いします。営業時間内に、身分証（運転免許証・マイナンバーカードなど）を持ってお越しください。1回だけで済みます。</p><button class="btn ghost wide" data-goshop="">お店の場所・営業時間を見る</button></div>` : ""}
     <div class="bh"><h2>募集掲示板</h2><small>名前は成立まで非公開</small></div>
     <div class="owner-tabs" role="group" aria-label="募集者">${owners.map(([id,label,total]) => `<button data-owner="${id}" aria-pressed="${boardOwner === id}">${label}<small>${total}</small></button>`).join("")}</div>
     <div class="fl">${Object.entries(F).map(([key,[nm,fn]]) => `<button data-f="${key}" aria-pressed="${key === boardF}" class="${key === boardF ? "on" : ""}">${nm}<small>${list.filter(fn).length}</small></button>`).join("")}</div>
@@ -803,6 +804,7 @@ function renderBoard() {
   $("main").onclick = e => {
     const owner = e.target.closest("[data-owner]");
     if (owner) { boardOwner = owner.dataset.owner; return renderBoard(); }
+    if (e.target.closest("[data-goshop]")) { tab = "shop"; return render(); }
     const f = e.target.closest("[data-f]"); if (f) { boardF = f.dataset.f; return renderBoard(); }
     slotClick(e);
   };
