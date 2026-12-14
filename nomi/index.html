@@ -274,6 +274,12 @@
   .notice .nh b { display:flex; align-items:center; gap:5px; }
   .notice .x { border:0; background:none; color:var(--sub); font-size:1.2em; padding:0 4px; }
   .notice p { margin:6px 0 0; font-size:.9em; white-space:pre-line; overflow-wrap:anywhere; }
+  .pdays { display:grid; gap:8px; margin:12px 0 4px; max-height:46vh; overflow:auto; }
+  .pday { display:flex; align-items:center; gap:10px; background:var(--soft); border-radius:14px; padding:8px 12px; border:2px solid transparent; font-size:.92em; }
+  .pday.on { border-color:var(--accent); }
+  .pday input { width:auto; margin:0; accent-color:var(--accent); }
+  .pday b { flex:1; }
+  .pday select { width:auto; padding:6px 8px; font-size:.95em; }
   .calrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; font-size:.88em; }
   .calrow > span { display:flex; align-items:center; gap:5px; font-weight:700; flex-basis:100%; }
   .calrow .btn { text-decoration:none; }
@@ -336,7 +342,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURICo
 const addrLine = () => `<a class="addr" href="${MAP_URL}" target="_blank" rel="noopener">${IC.pin}${SHOP_ADDR}</a>`;
 // 利用規約の版。規約を大きく変えたらここを上げると、全員にもう一度同意をお願いする画面が出る
 const TERMS_VER = "2026-12-14";
-const APP_VER = "1.1.0（あなたで成立・カレンダー・お知らせ）";
+const APP_VER = "1.2.0（2人で飲む日を決める）";
 const DAYS = 28, CANCEL_DAYS = 2, AGAIN_DAYS = 7;
 const REASONS = [["noshow", "連絡なしで来なかった"], ["rude", "失礼な言葉や態度"], ["pushy", "しつこい誘い・連絡先を聞かれた"], ["drunk", "飲みすぎて迷惑だった"], ["other", "その他"]];
 const DEFAULT_CFG = { closed: [1], time: "19:00", from: "19:00", to: "23:00", stampOn: true, stampGoal: 5, stampGift: "ドリンク1杯無料", needVerify: false };
@@ -361,7 +367,7 @@ const ageBand = a => Math.floor(a / 10) * 10 + "代" + (a % 10 < 4 ? "前半" : 
 
 /* ---------- 状態 ---------- */
 let user = null, me = null, isAdmin = false, cfg = { ...DEFAULT_CFG };
-let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {}, inbox = [], sent = [];
+let marks = [], days = {}, tables = [], again = {}, mutual = {}, reported = {}, inbox = [], sent = [], pairs = {};
 let pickTm = {}, boardF = "all", boardOwner = "others", tab = "board", draft = null, editing = false, sheetCtx = null, acting = 0, unsubs = [];
 
 // 線のアイコン（絵文字の代わり）。下のタブのアイコンと同じ線の太さ
@@ -417,6 +423,10 @@ async function loadAll() {
   again = {}; as.docs.forEach(d => again[d.data().to] = true);
   if (!got.inbox) try { inbox = sortMsgs((await getDocs(query(collection(db, "msgs"), where("to", "==", uid)))).docs); } catch (e) { inbox = []; }
   if (!got.sent) try { sent = sortMsgs((await getDocs(query(collection(db, "msgs"), where("from", "==", uid)))).docs); } catch (e) { sent = []; }
+  if (!got.pa) try {
+    const [pa, pb] = await Promise.all([getDocs(query(collection(db, "pairs"), where("a", "==", uid))), getDocs(query(collection(db, "pairs"), where("b", "==", uid)))]);
+    pairs = {}; [...pa.docs, ...pb.docs].forEach(d => pairs[d.id] = { id: d.id, ...d.data() });
+  } catch (e) { console.error(e); }
   mutual = {};
   await Promise.all(Object.keys(again).map(async to => { try { const s = await getDoc(doc(db, "again", to + "_" + uid)); if (s.exists()) mutual[to] = true; } catch (e) {} }));
 }
@@ -445,7 +455,7 @@ function startLive() {
   const [from, to] = range(), uid = user.uid, past = dkey(new Date(Date.now() - 60 * 864e5));
   const later = liveLater = () => { clearTimeout(liveT); liveT = setTimeout(applyLive, 300); };
   // 最初の中身が届いたら got に印をつける。全部そろうまで待てるようにする（ログインのとき、同じものを2回読まないため）
-  const first = {}, keys = ["marks", "days", "tables", "cfg", "inbox", "sent"];
+  const first = {}, keys = ["marks", "days", "tables", "cfg", "inbox", "sent", "pa", "pb"];
   const ready = Promise.all(keys.map(k => new Promise(r => first[k] = r)));
   const gotIt = k => { if (!got[k]) { got[k] = true; first[k](); } };
   const err = k => e => { console.error(e); first[k] && first[k](); };
@@ -459,6 +469,10 @@ function startLive() {
   unsubs.push(onSnapshot(doc(db, "config", "app"), s => { cfg = withCfg(s.exists() ? s.data() : {}); gotIt("cfg"); later(); }, err("cfg")));
   unsubs.push(onSnapshot(query(collection(db, "msgs"), where("to", "==", uid)), s => { inbox = sortMsgs(s.docs); gotIt("inbox"); later(); }, err("inbox")));
   unsubs.push(onSnapshot(query(collection(db, "msgs"), where("from", "==", uid)), s => { sent = sortMsgs(s.docs); gotIt("sent"); later(); }, err("sent")));
+  // 2人で飲む日（自分が a のものと b のもの）
+  const pairSnap = k => s => { Object.keys(pairs).filter(id => pairs[id][k === "pa" ? "a" : "b"] === uid).forEach(id => delete pairs[id]); s.docs.forEach(d => pairs[d.id] = { id: d.id, ...d.data() }); gotIt(k); later(); };
+  unsubs.push(onSnapshot(query(collection(db, "pairs"), where("a", "==", uid)), pairSnap("pa"), err("pa")));
+  unsubs.push(onSnapshot(query(collection(db, "pairs"), where("b", "==", uid)), pairSnap("pb"), err("pb")));
   unsubs.push(onSnapshot(doc(db, "users", uid), s => { if (s.exists() && me) { me = { ...me, ...s.data() }; later(); } }, err("me")));
   // 最初の中身（飲み会のメンバーのプロフィールも）がそろうまで待つ。電波が悪いときは5秒で先へ進む
   return Promise.race([ready.then(() => Promise.all(Object.values(cardFirst))), new Promise(r => setTimeout(r, 5000))]);
@@ -472,6 +486,9 @@ async function applyLive() {
     await Promise.all(tables.filter(t => t.st !== "cancelled" && t.uids.includes(user.uid) && daysUntil(t.date) >= -AGAIN_DAYS && t.cards && JSON.stringify(t.cards[user.uid]) !== JSON.stringify(myCard()))
       .map(t => setDoc(doc(db, "tables", t.id, "cards", user.uid), myCard())));
     await syncPCards();
+    // 2人の飲み会が決まった日に、自分の参加待ちが残っていたら取り下げる（1日に1つ）
+    for (const t of tables.filter(t => t.pair && t.st === "ok" && !isDone(t))) { const m = myMarkOf(t.date);
+      if (m) { marks = marks.filter(x => x !== m); await deleteDoc(doc(db, "marks", t.date + "_" + user.uid)).catch(console.error); await deleteDoc(pcRef(t.date)).catch(() => {}); } }
     if ((await Promise.all(tables.map(fillCards))).some(Boolean) && !editing) { clearTimeout(liveT); liveT = setTimeout(applyLive, 50); }
   } catch (e) { console.error(e); }
   if (editing) return;
@@ -483,6 +500,7 @@ async function applyLive() {
   else if (sheetCtx && sheetCtx.id) planSheet(sheetCtx.id, true);
   else if (sheetCtx && sheetCtx.f) formedSheet(sheetCtx.f);
   else if (sheetCtx && sheetCtx.chat) chatSheet(true);
+  else if (sheetCtx && sheetCtx.pair && !sheetCtx.edit) pairSheet(sheetCtx.pair, true);
   noticeNew();
   autoForm();
 }
@@ -995,7 +1013,7 @@ function calClick(e) { const b = e.target.closest("[data-ics]"); if (!b) return 
 function formedSheet(id) {
   const t = tables.find(x => x.id === id); if (!t) return;
   sheetCtx = { f: id }; markSeen(id);
-  openSheet(`<div class="fx"><div class="big">${IC.glass}</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(tmL(t.time))}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。あとから人が加わることもあります。</p>${addrLine()}</div>
+  openSheet(`<div class="fx"><div class="big">${IC.glass}</div><h3>${lbl(t.date)} 成立しました！</h3><p class="lead" style="margin:0">${esc(tmL(t.time))}から、Café &amp; Bar Sereness で${t.uids.length}人${tSex(t)}です。${t.pair ? "2人で決めた飲み会です。" : "あとから人が加わることもあります。"}</p>${addrLine()}</div>
     ${memberList(t, false)}
     ${calButtons(t)}
     <div class="note">・お会計は各自、お店で払います<br>・キャンセルはアプリからはできません。行けなくなったときは、運営にメールでご連絡ください<br><button class="btn ghost sm" data-shop>お店・料金を見る ›</button></div>
@@ -1012,8 +1030,148 @@ function memberList(t, canAgain, canReport) {
       <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}${self ? "（あなた）" : ""} <span class="meta">${sexName(c.sex)}</span>${c.verified ? ' <span class="vf">✓ 本人確認済み</span>' : ""}</div><div class="meta">${esc(c.ageBand)}・${esc(c.area)}・${goalName(c.goal)}</div>
       ${self ? "" : `<div>${(c.drinks || []).map(d => `<span class="chip ${me.drinks.includes(d) ? "same" : ""}">${esc(d)}</span>`).join("")}</div><div class="word">${esc(c.word)}</div>`}
       ${self ? "" : rep(c.uid)}
-      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">${IC.heartF}おたがい「また飲みたい」でした。次に同じ日に「のめる」を押せば、また一緒に飲めます。</div>` : ""}</div>
+      ${!self && canAgain && on && mutual[c.uid] ? `<div class="mutual">${IC.heartF}おたがい「また飲みたい」でした。${pairNote(t, c.uid)}</div>` : ""}</div>
       ${!self && canAgain ? `<button class="again ${on ? "on" : ""}" data-ag="${c.uid}">${on ? IC.heartF + "また飲みたい" : IC.heart + "また飲みたい"}</button>` : ""}</div>`; }).join("")}</div>`;
+}
+
+/* ---------- 2人で飲む日（おたがい「また飲みたい」の2人が、セレネスで飲む日を決める） ---------- */
+const PAIR_DAYS = 14, PAIR_MAX = 3;
+const pairId = o => [user.uid, o].sort().join("_");
+const pOther = p => p.a === user.uid ? p.b : p.a;
+const pAv = (p, u) => p["av_" + u] || null;
+const pSrc = p => tables.find(t => t.id === p.src);
+const pName = p => { const t = pSrc(p), c = t && cardOf(t, pOther(p)); return c ? c.name : "相手の方"; };
+const pExpired = p => p.st === "open" && p.at && Date.now() - ms(p.at) > PAIR_DAYS * 864e5;
+const pTable = p => p.table && tables.find(t => t.id === p.table);
+// 行ける日として選べる日：これから14日の、お店が開いている日（自分の飲み会・参加待ちがある日はのぞく）
+const pDays = () => upcoming().slice(0, PAIR_DAYS).filter(k => isOpen(k) && daysUntil(k) >= 0 && !myTable(k) && !myMark(k));
+// 2人の行ける日が重なった日（近い順に最大3つ）。時間は2人の「はじまり」の遅いほう
+function pCands(p) {
+  const x = pAv(p, user.uid), y = pAv(p, pOther(p)); if (!x || !y) return [];
+  return Object.keys(x).filter(k => k in y && daysUntil(k) >= 0 && isOpen(k) && !myTable(k) && !myMark(k)).sort().slice(0, PAIR_MAX)
+    .map(k => ({ date: k, time: x[k] > y[k] ? x[k] : y[k] })).filter(c => TIMES(c.date).includes(c.time));
+}
+function pState(p) {
+  const t = pTable(p);
+  if (p.st === "done") return t && t.st !== "cancelled" ? { tag: "決まり", cls: "ok", sub: lbl(t.date) + " " + tmL(t.time) + "〜 に決まりました" } : { tag: "終わり", cls: "done", sub: "" };
+  if (p.st === "off") return { tag: "合わず", cls: "wait", sub: "今回は日が合いませんでした" };
+  if (pExpired(p)) return { tag: "期限切れ", cls: "wait", sub: "決める期限（" + PAIR_DAYS + "日）が過ぎました" };
+  if (!pAv(p, user.uid)) return { tag: "あなたの番", cls: "ok", sub: "行ける日を選んでください" };
+  if (!pAv(p, pOther(p))) return { tag: "待ち", cls: "wait", sub: "相手が行ける日を選ぶのを待っています" };
+  if (!pCands(p).length) return { tag: "合わず", cls: "wait", sub: "重なる日がありませんでした。選び直せます" };
+  if (p.pick && p.pick.by !== user.uid) return { tag: "あなたの番", cls: "ok", sub: "相手が " + lbl(p.pick.date) + " " + tmL(p.pick.time) + "〜 を選びました" };
+  if (p.pick) return { tag: "待ち", cls: "wait", sub: lbl(p.pick.date) + " " + tmL(p.pick.time) + "〜 で、相手が決めるのを待っています" };
+  return { tag: "あなたの番", cls: "ok", sub: "重なった日から1つ選んでください" };
+}
+// 予定タブに出すもの：決めている途中と、合わなかった・期限切れ（7日まで）
+const pairList = () => Object.values(pairs).filter(p => p.st === "open" || (p.st === "off" && Date.now() - ms(p.at) < 7 * 864e5)).sort((a, b) => ms(b.at) - ms(a.at));
+// 飲み会のシートの「おたがい」の下に出す一言とボタン
+function pairNote(t, o) {
+  const p = pairs[pairId(o)];
+  if (reported[user.uid + "_" + o + "_" + t.id]) return "";
+  if (p && p.st === "open" && !pExpired(p)) return `<br><button class="btn sm lamp" data-pair="${o}" style="margin-top:6px">2人で飲む日の続きを見る</button>`;
+  const pt = p && pTable(p);
+  if (p && p.st === "done" && pt && pt.st !== "cancelled" && !isDone(pt)) return `${lbl(pt.date)}に2人で飲む予定です。`;
+  return `<br><button class="btn sm lamp" data-pair="${o}" style="margin-top:6px">2人で飲む日を決める</button>`;
+}
+// 「2人で飲む日を決める」：なければ作る。合わなかった・期限切れ・終わったものは作り直す
+async function openPair(t, o, btn) {
+  const id = pairId(o), p = pairs[id];
+  if (p && p.st === "open" && !pExpired(p)) return pairSheet(id);
+  busy(btn, async () => {
+    if (p) { await deleteDoc(doc(db, "pairs", id)); delete pairs[id]; }
+    const [a, b] = [user.uid, o].sort();
+    const np = { a, b, src: t.id, st: "open", at: serverTimestamp() };
+    try { await setDoc(doc(db, "pairs", id), np); }
+    catch (e) { console.error(e); return toast("この方とは、2人で飲む日を決められません"); }
+    pairs[id] = { id, ...np, at: Date.now() };
+    pairSheet(id);
+  });
+}
+// 行ける日を選ぶ画面
+function pairPick(p) {
+  const mine = pAv(p, user.uid) || {}, ks = pDays();
+  sheetCtx = { pair: p.id, edit: true };
+  openSheet(`<h3>${IC.cal}行ける日を選ぶ</h3><p class="lead" style="margin:0">${esc(pName(p))}さんと、Café &amp; Bar Sereness で2人で飲む日です。行ける日にチェックを入れ、行ける時間のはじまりを選んでください。</p>
+    <p class="lead" style="margin:6px 0 0;font-size:.82em">相手には、2人の行ける日が重なった日だけが伝わります。</p>
+    ${ks.length ? `<div class="pdays">${ks.map(k => { const ts = TIMES(k), v = mine[k] || (ts.includes(cfg.time) ? cfg.time : ts[0]);
+      return `<label class="pday ${mine[k] ? "on" : ""}"><input type="checkbox" data-pd="${k}" ${mine[k] ? "checked" : ""}><b>${lbl(k)}</b><select data-pt="${k}">${ts.map(tm => `<option value="${tm}" ${tm === v ? "selected" : ""}>${tmL(tm)}〜</option>`).join("")}</select></label>`; }).join("")}</div>`
+      : '<div class="empty" style="padding:12px">これから14日に、選べる日がありません（ほかの飲み会や参加待ちがある日はのぞいています）</div>'}
+    <div class="acts"><button class="btn ghost" id="pBack">もどる</button><button class="btn lamp" id="pSave">これで送る</button></div>`);
+  $("sheet").onclick = e => { const c = e.target.closest("[data-pd]"); if (c) c.closest(".pday").classList.toggle("on", c.checked); };
+  $("pBack").onclick = () => { sheetCtx = { pair: p.id }; pairSheet(p.id); };
+  $("pSave").onclick = () => {
+    const av = {}; document.querySelectorAll("[data-pd]").forEach(c => { if (c.checked) av[c.dataset.pd] = document.querySelector(`[data-pt="${c.dataset.pd}"]`).value; });
+    if (!Object.keys(av).length) return toast("行ける日を1つ以上選んでください");
+    busy($("pSave"), async () => {
+      const ch = { ["av_" + user.uid]: av, at: serverTimestamp() };
+      if (p.pick) ch.pick = null;   // 選び直したら、選んでいた候補は取り消す
+      await updateDoc(doc(db, "pairs", p.id), ch);
+      pairs[p.id] = { ...pairs[p.id], ...ch, at: Date.now() };
+      sheetCtx = { pair: p.id }; pairSheet(p.id);
+      toast(pAv(pairs[p.id], pOther(p)) ? (pCands(pairs[p.id]).length ? "重なった日があります。1つ選んでください" : "重なる日がありませんでした") : "送りました。相手が選んだら、重なった日がわかります");
+    });
+  };
+}
+function pairSheet(id, quiet) {
+  const p = pairs[id]; if (!p) { if (quiet) closeSheet(); return; }
+  const nm = esc(pName(p)), st = pState(p), cs = pCands(p), t = pTable(p);
+  sheetCtx = { pair: id };
+  let body;
+  if (p.st === "done" && t && t.st !== "cancelled") { closeSheet(); return planSheet(t.id); }
+  if (p.st === "done") body = `<p class="lead">この2人の飲み会は終わりました。終わった飲み会の「2人で飲む日を決める」から、また決められます（飲み会の${AGAIN_DAYS}日後まで）。</p><div class="acts"><button class="btn" id="pC">閉じる</button></div>`;
+  else if (p.st === "off" || pExpired(p)) body = `<p class="lead">${p.st === "off" ? "今回は日が合いませんでした。" : "決める期限が過ぎました。"}終わった飲み会の「2人で飲む日を決める」から、もう一度はじめられます（飲み会の${AGAIN_DAYS}日後まで）。</p>
+    <div class="acts"><button class="btn" id="pC">閉じる</button></div>`;
+  else if (!pAv(p, user.uid)) body = `<p class="lead">まず、あなたの行ける日を選んでください。相手も選ぶと、重なった日がわかります。</p>
+    <div class="acts"><button class="btn ghost" id="pOff">やめる</button><button class="btn lamp" id="pEdit">行ける日を選ぶ</button></div>`;
+  else if (!pAv(p, pOther(p))) body = `<p class="lead">${nm}さんが行ける日を選ぶのを待っています。選んだら、アプリでお知らせします。</p>
+    <p class="lead" style="font-size:.85em">あなたが選んだ日：${Object.keys(pAv(p, user.uid)).sort().map(k => lbl(k)).join("、")}</p>
+    <div class="acts"><button class="btn ghost" id="pOff">やめる</button><button class="btn ghost" id="pEdit">選び直す</button><button class="btn" id="pC">閉じる</button></div>`;
+  else if (!cs.length) body = `<p class="lead">2人の行ける日に、重なる日がありませんでした。行ける日を選び直してみてください。</p>
+    <div class="acts"><button class="btn ghost" id="pOff">やめる</button><button class="btn lamp" id="pEdit">選び直す</button></div>`;
+  else {
+    const other = p.pick && p.pick.by !== user.uid && cs.some(c => c.date === p.pick.date && c.time === p.pick.time);
+    const mineP = p.pick && p.pick.by === user.uid;
+    body = `${other ? `<div class="gift" style="margin:0 0 10px">${IC.cal}${nm}さんが <b>${lbl(p.pick.date)} ${esc(tmL(p.pick.time))}〜</b> を選びました。よければ「この日で決める」を押してください。</div>` : ""}
+      ${mineP ? `<p class="lead">${lbl(p.pick.date)} ${esc(tmL(p.pick.time))}〜 を選びました。${nm}さんが決めるのを待っています。</p>` : `<p class="lead">2人の行ける日が重なりました。${other ? "ほかの日にするときは、その日を選んでください。" : "1つ選ぶと、相手が決めて飲み会になります。"}</p>`}
+      <div class="slots">${cs.map(c => { const on = p.pick && p.pick.date === c.date && p.pick.time === c.time;
+        return `<div class="slot ${on ? "on" : ""}"><div class="sl"><div class="stm">${lbl(c.date)} ${esc(tmL(c.time))}<small>〜</small></div><div class="sc">Café &amp; Bar Sereness・2人</div></div><div class="sr">${
+          on && other ? `<button class="btn sm lamp" data-go="${c.date}|${c.time}">この日で決める</button>` : on ? '<span class="sx">相手の返事待ち</span>' : `<button class="btn sm ghost" data-pk="${c.date}|${c.time}">この日にする</button>`}</div></div>`; }).join("")}</div>
+      <div class="note">決まったら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。</div>
+      <div class="acts"><button class="btn ghost" id="pOff">やめる</button><button class="btn ghost" id="pEdit">行ける日を選び直す</button><button class="btn" id="pC">閉じる</button></div>`;
+  }
+  openSheet(`<h3>${IC.heartF}${nm}さんと2人で飲む日</h3><p class="lead" style="margin:0 0 10px">Café &amp; Bar Sereness で、2人の飲み会を決めます。連絡先やメッセージのやりとりはありません。<span class="st ${st.cls}" style="margin-left:4px">${st.tag}</span></p>${body}`);
+  if ($("pC")) $("pC").onclick = closeSheet;
+  if ($("pEdit")) $("pEdit").onclick = () => pairPick(p);
+  if ($("pOff")) $("pOff").onclick = () => ask(nm + "さんと2人で飲む日を決めるのを、やめますか？\n相手には「今回は日が合いませんでした」とだけ伝わります。", "やめる").then(ok => ok && busy($("pOff"), async () => {
+    await updateDoc(doc(db, "pairs", id), { st: "off", at: serverTimestamp() }); pairs[id] = { ...pairs[id], st: "off", at: Date.now() }; closeSheet(); render(true); toast("やめました");
+  }));
+  $("sheet").onclick = e => {
+    const k = e.target.closest("[data-pk]");
+    if (k) { const [date, time] = k.dataset.pk.split("|"); return busy(k, async () => {
+      const pick = { date, time, by: user.uid }; await updateDoc(doc(db, "pairs", id), { pick, at: serverTimestamp() });
+      pairs[id] = { ...pairs[id], pick, at: Date.now() }; pairSheet(id); toast("選びました。相手が決めたら、飲み会になります"); }); }
+    const g = e.target.closest("[data-go]");
+    if (g) { const [date, time] = g.dataset.go.split("|"); return ask(lbl(date) + " " + tmL(time) + "〜 に、" + pName(p) + "さんと2人で飲みますか？\n\n※ 決まったら、アプリからはキャンセルできません。行けなくなったときは、運営にメールでご連絡ください。", "この日で決める").then(ok => ok && confirmPair(id, date, time, g)); }
+  };
+}
+// 決める：2人の飲み会を作り、「2人で飲む日」を「決まり」にする（同時に）
+function confirmPair(id, date, time, btn) {
+  const tid = "p_" + id + "_" + date, p = pairs[id];
+  if (myTable(date)) return toast(lbl(date) + "は、ほかの飲み会に参加しています");
+  busy(btn, async () => {
+    let changed = false;
+    await runTransaction(db, async tx => {
+      const ps = await tx.get(doc(db, "pairs", id)), cur = ps.exists() ? ps.data() : null;
+      if (!cur || cur.st !== "open" || !cur.pick || cur.pick.date !== date || cur.pick.time !== time || cur.pick.by === user.uid) { changed = true; return; }
+      tx.set(doc(db, "tables", tid), { date, time, uids: [p.a, p.b], st: "ok", pair: id, createdAt: serverTimestamp() });
+      tx.set(doc(db, "tables", tid, "cards", user.uid), myCard());
+      tx.update(doc(db, "pairs", id), { st: "done", table: tid, at: serverTimestamp() });
+    });
+    if (changed) { toast("相手が選び直しました。もう一度見てください"); return pairSheet(id); }
+    pairs[id] = { ...pairs[id], st: "done", table: tid, at: Date.now() };
+    await pullTable(tid); render(true); formedSheet(tid);
+  });
 }
 
 /* ---------- 予定 ---------- */
@@ -1030,6 +1188,7 @@ function planSheet(id, quiet) {
   $("shC").onclick = closeSheet;
   $("sheet").onclick = e => {
     if (calClick(e)) return;
+    const pb = e.target.closest("[data-pair]"); if (pb) return openPair(t, pb.dataset.pair, pb);
     const r = e.target.closest("[data-rep]"); if (r && !r.disabled) return reportSheet(t, r.dataset.rep);
     const b = e.target.closest("[data-ag]"); if (!b) return;
     const to = b.dataset.ag, ref = doc(db, "again", user.uid + "_" + to);
@@ -1076,11 +1235,14 @@ function renderPlan() {
   // メンバー：人数と、わかっている人の名前（まだアプリを開いていない人は「ほか○人」）
   const names = t => { const o = t.uids.filter(u => u !== user.uid), kn = o.map(u => cardOf(t, u)).filter(Boolean).map(c => esc(c.name)), un = o.length - kn.length;
     return ownOf(t.date, t.time) + `${t.uids.length}人${tSex(t)}` + (kn.length ? "：" + kn.join("・") + (un ? ` ほか${un}人` : "") : ""); };
-  $("main").innerHTML = `<h2>これからの飲み会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
+  const pl = pairList();
+  $("main").innerHTML = `${pl.length ? `<h2>2人で飲む日を決めています</h2>${pl.map(p => `<button class="card" data-pair="${p.id}" style="display:block;width:100%;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><b>${IC.heartF}${esc(pName(p))}さん</b><span class="st ${pState(p).cls}">${pState(p).tag}</span></div><div style="font-size:.8em;color:var(--sub)">${pState(p).sub}</div></button>`).join("")}` : ""}
+    <h2${pl.length ? ' style="margin-top:18px"' : ""}>これからの飲み会</h2>${ok.length ? ok.map(t => card(t.id, true, "ok", t.pair ? "2人" : "成立", names(t))).join("") : '<div class="empty">まだありません。「掲示板」で募集に参加するか、自分で募集してみましょう。</div>'}
     <h2 style="margin-top:18px">成立待ち</h2><p class="lead">男女がそろうと成立して、お知らせします。</p>${wait.length ? wait.map(k => { const c = counts(k, mTime(myMarkOf(k))); return card(k, false, "wait", "参加待ち", ownOf(k, mTime(myMarkOf(k))) + "あと" + shortText(c) + "で成立（いま男性" + c.m + "人・女性" + c.f + "人）"); }).join("") : '<div class="empty" style="padding:12px">ありません</div>'}
     ${cx.length ? `<h2 style="margin-top:18px">取り消しになった飲み会</h2>${cx.map(t => `<div class="card" style="opacity:.75"><b>${lbl(t.date)} ${esc(tmL(t.time))}〜</b><div style="font-size:.8em;color:var(--sub)">${t.cancelledBy === "admin" ? "お店の都合で取り消しになりました。" : "1人都合が悪くなり、取り消しになりました。"}この日の募集に、もう一度参加できます。</div></div>`).join("")}` : ""}
     ${done.length ? `<h2 style="margin-top:18px">終わった飲み会</h2><p class="lead">飲み会の${AGAIN_DAYS}日後まで「また飲みたい」を選べます。</p>${done.map(t => card(t.id, true, "done", "済み", names(t))).join("")}` : ""}`;
-  $("main").onclick = e => { const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
+  $("main").onclick = e => { const pp = e.target.closest("[data-pair]"); if (pp) return pairSheet(pp.dataset.pair);
+    const b = e.target.closest("[data-t],[data-k]"); if (!b) return; if (b.dataset.t) planSheet(b.dataset.t); else daySheet(b.dataset.k); };
 }
 
 // 成立した飲み会から自分が抜ける。男女どちらかが0人になるなら、飲み会を取り消しにする
@@ -1123,7 +1285,9 @@ async function withdraw() {
     const myPCs = (await getDocs(query(collection(db, "pcards"), where("uid", "==", uid)))).docs;
     const myMsgs = [...(await getDocs(query(collection(db, "msgs"), where("to", "==", uid))).catch(() => ({ docs: [] }))).docs,
       ...(await getDocs(query(collection(db, "msgs"), where("from", "==", uid))).catch(() => ({ docs: [] }))).docs];
-    await Promise.all([...myMarks, ...myAgain, ...myPCs, ...myMsgs].map(d => deleteDoc(d.ref)));
+    const myPairs = [...(await getDocs(query(collection(db, "pairs"), where("a", "==", uid))).catch(() => ({ docs: [] }))).docs,
+      ...(await getDocs(query(collection(db, "pairs"), where("b", "==", uid))).catch(() => ({ docs: [] }))).docs];
+    await Promise.all([...myMarks, ...myAgain, ...myPCs, ...myMsgs, ...myPairs].map(d => deleteDoc(d.ref)));
     await deleteDoc(doc(db, "users", uid));
     me = null; tables = []; marks = [];
     try { await deleteUser(auth.currentUser); } catch (e) { console.warn(e); await signOut(auth); }
@@ -1313,6 +1477,17 @@ function noticeNew() {
   const SK = "nomeruhi_stamps_" + user.uid, ns = me.stamps || 0; let was = null;
   try { was = localStorage.getItem(SK); localStorage.setItem(SK, String(ns)); } catch (e) {}
   if (cfg.stampOn !== false && was != null && ns > +was && !cancelled.length) toast(ns >= (cfg.stampGoal || 5) ? "来店スタンプがたまりました！「わたし」で特典を見せてください" : `来店スタンプが${ns - was}つ増えました（${ns}／${cfg.stampGoal || 5}）`);
+  // 2人で飲む日：相手が日を選んだ・候補を選んだら知らせる（同じお知らせは1回だけ）
+  const PK = "nomeruhi_pairs_" + user.uid; let pseen = {};
+  try { pseen = JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) {}
+  const pmsg = [];
+  for (const p of Object.values(pairs).filter(p => p.st === "open" && !pExpired(p))) {
+    const o = pOther(p), sig = (pAv(p, o) ? "a" : "") + (p.pick && p.pick.by === o ? p.pick.date + p.pick.time : "");
+    if (sig && pseen[p.id] !== sig) { pmsg.push(p.pick && p.pick.by === o ? pName(p) + "さんが、2人で飲む日を選びました（予定タブ）" : pName(p) + "さんが、行ける日を選びました（予定タブ）"); }
+    pseen[p.id] = sig;
+  }
+  try { localStorage.setItem(PK, JSON.stringify(pseen)); } catch (e) {}
+  if (pmsg.length && !fresh.length && !cancelled.length) toast(pmsg[0]);
   if (cancelled.length) toast(lbl(cancelled[0].date) + (cancelled[0].cancelledBy === "admin" ? "の飲み会は、お店の都合で取り消しになりました" : "の飲み会は、1人都合が悪くなり取り消しになりました"));
 }
 
