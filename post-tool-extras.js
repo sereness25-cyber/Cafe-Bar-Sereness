@@ -1072,7 +1072,7 @@ function seoCheck() {
     [b.length >= 500, "本文の長さ：" + b.length + "字（500字以上がおすすめ）"],
     [(b.match(/^■/gm) || []).length >= 2, "見出し（■）が2つ以上ある（記事の組み立てが伝わる）"],
     [/menu(_food)?\.html|reserve\.html/.test(b), "料金・メニュー・予約のページへのリンクがある"],
-    [!!($("blogPhoto") && $("blogPhoto").files.length), "写真をつけている（ブログ一覧で目立ち、画像検索にも出ます）"]
+    [!!(($("blogPhoto") && $("blogPhoto").files.length) || (typeof blogPick !== "undefined" && blogPick)), "写真をつけている（ブログ一覧で目立ち、画像検索にも出ます）"]
   ];
   const ok = items.filter(x => x[0]).length;
   const wasOpen = !!$("seoBox").querySelector("details[open]");

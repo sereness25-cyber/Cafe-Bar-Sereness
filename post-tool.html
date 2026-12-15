@@ -132,6 +132,12 @@
   .capBox textarea { min-height:0; }
   .photoRow { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
   .photoRow input[type=file] { font-size:12px; max-width:60%; }
+  .blogPickBox { margin-top:8px; } .blogPickBox > summary { font-size:13px; font-weight:700; color:var(--cocoa); cursor:pointer; padding:6px 0; }
+  .blogPickGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .blogPickGrid h4 { grid-column:1/-1; margin:6px 0 0; font-size:12px; color:#8a6a55; }
+  .blogPickGrid button { padding:0; border:3px solid transparent; border-radius:10px; background:#eee; aspect-ratio:1; overflow:hidden; cursor:pointer; }
+  .blogPickGrid button img { width:100%; height:100%; object-fit:cover; display:block; }
+  .blogPickGrid button.on { border-color:#A0652B; box-shadow:0 0 0 2px #fff inset; }
   .photoPv img { max-width:48px; max-height:48px; margin:0; }
   .formatLabel { margin:0 0 6px; padding:4px 8px; font-size:12.5px; }
   .subSeg { margin-bottom:6px; display:flex; }
@@ -381,6 +387,9 @@
       <textarea id="blogBody" rows="8"></textarea>
       <div class="seoBox" id="seoBox"></div>
       <div class="photoRow"><label class="hint" for="blogPhoto" style="margin:0">📷 写真</label><input type="file" id="blogPhoto" accept="image/*"><div id="blogPhotoPreview" class="photoPv"></div></div>
+      <details class="blogPickBox" id="blogPickBox"><summary>🖼 ツールの画像・素材写真から選ぶ</summary>
+        <p class="hint" style="margin:6px 0">押すと、その画像をブログの写真にします（もう一度押すとやめます）</p>
+        <div class="blogPickGrid" id="blogPickGrid"></div></details>
       <div class="row">
         <button class="btn" data-copy="blogBody">コピー</button>
         <select id="blogType" class="btn" style="padding-right:8px"><option value="blog">ブログ</option><option value="news">News</option></select>
@@ -939,14 +948,34 @@ function blogPhotoJpeg(file, maxSize) {
   const limit = (fn, ms) => () => Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
   return limit(viaObjectUrl, 8000)().catch(limit(viaBitmap, 8000)).catch(limit(viaReader, 8000));
 }
-$("blogPhoto").addEventListener("change", () => {
+// ブログの写真は「端末から」のほか、ツールで作った画像・素材写真からも選べる
+let blogPick = null;   // { src, name } 選んだ画像
+function blogPickDraw() {
+  const g = $("blogPickGrid"); if (!g) return;
+  const made = [...document.querySelectorAll("#imgOut img")].map((im, i) => ({ src: im.src, name: "sereness-image-" + (i + 1) + ".png", label: im.alt || (i + 1) + "枚目" }));
+  const soz = (typeof SOZAI !== "undefined" ? SOZAI : []).map(x => ({ src: x.file, name: (x.k || "photo") + ".jpg", label: x.label }));
+  const cell = x => '<button type="button" data-src="' + x.src + '" data-name="' + x.name + '" title="' + x.label + '" class="' + (blogPick && blogPick.src === x.src ? "on" : "") + '"><img src="' + x.src + '" alt="' + x.label + '" loading="lazy"></button>';
+  g.innerHTML = (made.length ? "<h4>このツールで作った画像</h4>" + made.map(cell).join("") : '<h4>このツールで作った画像</h4><p class="hint" style="grid-column:1/-1;margin:0">まだありません（上で画像を作ると、ここに出ます）</p>') +
+    "<h4>素材写真</h4>" + soz.map(cell).join("");
+}
+function blogPhotoShow() {
   const f = $("blogPhoto").files[0], pv = $("blogPhotoPreview");
-  if (!f) { pv.innerHTML = ""; return; }
-  pv.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="">';
+  pv.innerHTML = f ? '<img src="' + URL.createObjectURL(f) + '" alt="">' : blogPick ? '<img src="' + blogPick.src + '" alt="">' : "";
+}
+$("blogPhoto").addEventListener("change", () => { if ($("blogPhoto").files[0]) { blogPick = null; blogPickDraw(); } blogPhotoShow(); });
+$("blogPickBox").addEventListener("toggle", () => { if ($("blogPickBox").open) blogPickDraw(); });
+$("blogPickGrid").addEventListener("click", e => {
+  const b = e.target.closest("button[data-src]"); if (!b) return;
+  blogPick = blogPick && blogPick.src === b.dataset.src ? null : { src: b.dataset.src, name: b.dataset.name };
+  if (blogPick) $("blogPhoto").value = "";
+  blogPickDraw(); blogPhotoShow();
+  $("blogPhoto").dispatchEvent(new Event("input"));
+  if (window.seoCheck) try { seoCheck(); } catch (er) {}
 });
 $("postBlog").addEventListener("click", async () => {
   const title = $("blogTitle").value.trim(), content = $("blogBody").value.trim(), type = $("blogType").value;
-  const photo = $("blogPhoto").files[0] || null;
+  let photo = $("blogPhoto").files[0] || null;
+  if (!photo && blogPick) { try { const bl = await (await fetch(blogPick.src)).blob(); photo = new File([bl], blogPick.name, { type: bl.type || "image/jpeg" }); } catch (e) { alert("選んだ画像を読み込めませんでした。もう一度選んでください。"); return; } }
   if (!title || !content) { alert("題名と本文を入れてください"); return; }
   if (!confirm("「" + title + "」を" + (type === "news" ? "お知らせ（News）" : "ブログ") + "としてホームページに投稿します。" + (photo ? "\n写真：1枚つけます" : "\n写真：なし") + "\nよろしいですか？")) return;
   const d = new Date(), date = d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
@@ -966,7 +995,7 @@ $("postBlog").addEventListener("click", async () => {
     .then(r => r.json()).then(r => {
       if (r.status === "success") {
         toast("ホームページに投稿しました"); try { localStorage.removeItem("sereness_data_cache"); } catch (e) {}
-        $("blogPhoto").value = ""; $("blogPhotoPreview").innerHTML = "";
+        $("blogPhoto").value = ""; $("blogPhotoPreview").innerHTML = ""; blogPick = null; blogPickDraw();
       } else alert("投稿できませんでした：" + (r.message || ""));
     }).catch(() => alert("通信エラーで投稿できませんでした。時間をおいてお試しください。"))
     .finally(() => { btn.disabled = false; btn.textContent = "ホームページに投稿"; });
@@ -983,7 +1012,7 @@ loadSiteData(GAS_URL, d => {
   if (!edited) render();
 }, () => { $("dataState").textContent = "お店のデータを読み込めませんでした。値段や営業日は、手で確かめてください。"; });
 </script>
-<script src="post-tool-extras.js?v=20261213"></script>
+<script src="post-tool-extras.js?v=20261215"></script>
 <script>
 // タブの切りかえ（最後に開いたタブを覚えておく）
 (function(){
