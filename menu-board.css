@@ -107,8 +107,8 @@ html.printing .mb-burst { width: 32px; height: 32px; }
 /* 印刷：カードのデザインのまま A4 縦 1 ページに収める（menu-print.js が html に .printing を付けて縮小率を決める） */
 @page { size: A4 portrait; margin: 0; }
 @media print { .no-print { display: none !important; } }
-html.printing { --bw: 900px; background: #2b1f18; height: 297mm; overflow: hidden; }
-html.printing body { background: #2b1f18 !important; padding: 0 !important; margin: 0 !important; width: 210mm; height: 297mm; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html.printing { --bw: 900px; background: #2b1f18; }
+html.printing body { background: #2b1f18 !important; padding: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html.printing .no-print, html.printing .back-link, html.printing .print-btn-container { display: none !important; }
 html.printing .menu-paper {
     width: var(--bw) !important; max-width: none !important; flex-shrink: 0 !important; margin: 0 !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important;
@@ -125,7 +125,7 @@ html.printing .header { position: absolute !important; left: 3% !important; righ
 html.printing .menu-grid { grid-template-columns: 1fr 1fr !important; gap: 0 44px !important; align-items: start; }
 html.printing .menu-columns { display: flex; gap: 44px; font-size: 16px; align-items: flex-start; }
 html.printing .menu-col { display: block !important; flex: 1; width: auto !important; min-width: 0; margin: 0 !important; padding: 0 !important; }
-html.printing body { display: flex !important; justify-content: center; align-items: flex-start; padding-top: 18px !important; box-sizing: border-box; }
+html.printing body { display: flex !important; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box; }
 /* 印刷は行を詰めて、カードをできるだけ大きく印刷する */
 html.printing .item { margin-bottom: 7px !important; }
 html.printing .item-img { width: 50px !important; height: 50px !important; flex: 0 0 50px !important; border-radius: 50% !important; border-width: 1.5px; box-shadow: none; }

@@ -2,8 +2,9 @@
    印刷のときだけカードを幅 900px・2列にして、A4 の大きさに合わせて縮小する。
    印刷ボタン（autoScaleAndPrint）でも、ブラウザの印刷メニューからでも同じように印刷される。 */
 (function () {
-    // A4 縦（96dpi で 793.7×1122.5px）。プリンターは紙のふちを印刷できないので、まわりに約5mm（18px）あける
-    var A4_W = 793 - 36, A4_H = 1122 - 36;
+    // 印刷できる大きさ。iPhone などは紙のまわりに自分で余白を足したり、A4より短いレターの紙で印刷したりするので、
+    // A4（210×297mm）とレター（216×279mm）のどちらでも、まわりに8mmずつ余白があっても入る大きさ（194×263mm）にする
+    var A4_W = 733, A4_H = 994;
     function prepare() {
         var root = document.documentElement;
         root.classList.add('printing');
