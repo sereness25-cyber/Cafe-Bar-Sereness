@@ -71,6 +71,7 @@
   .oi .n { flex:1; } .oi .n small { color:#999; margin-left:4px; font-size:.8em; }
   .oi .y { font-weight:bold; min-width:64px; text-align:right; }
   .oi .step button { width:30px; height:30px; } .oi .step span { width:26px; }
+  .yg { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; align-items:center; font-size:.9em; } .yg input { padding:6px 8px; } .yg .ok { color:#5ba68c; font-size:.85em; }
   .qs { margin-bottom:8px; } .qs input { width:100%; padding:9px 10px; font-size:16px; }
   .qlist { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .qlist:empty { display:none; }
   .qlist button { border:1px solid #d8c8ac; background:#fffaf0; border-radius:16px; padding:7px 11px; font:inherit; font-size:.9em; cursor:pointer; }
@@ -141,6 +142,11 @@
     <small id="lpMsg"></small>
   </div>
   <div id="doneList" class="done"></div>
+  <details class="set panel" style="margin-top:20px" id="yomiBox">
+    <summary>品名の「よみ」（検索用）</summary>
+    <p>漢字の品名は、ここに「よみ」を入れると、ひらがなで探せるようになります。よく使う漢字（茶・梅酒・焼き など）は最初から読めるようにしてあります（このスマホの中だけに保存）。</p>
+    <div class="yg" id="yomiG"></div>
+  </details>
   <details class="set panel" style="margin-top:20px">
     <summary>料金の設定</summary>
     <div class="g" id="setG"></div>
@@ -453,6 +459,7 @@ function setMenu(data) {
   MENU = list.concat(EXTRA.map(e => ({ ...e, genre: "other" })));
   CATS = GENRE.filter(x => MENU.some(i => i.genre === x[0]));
   catR.items(CATS.map(x => esc(x[1])), catR.get()); fillItems(itemR.get());
+  if (typeof renderYomi === "function" && $("yomiG")) renderYomi();
 }
 const inCat = () => { const c = CATS[catR.get()]; return c ? MENU.filter(i => i.genre === c[0]) : []; };
 function fillItems(idx) { const its = inCat(); itemR.items(its.map(i => esc(i.name) + " " + i.price + "円"), idx); }
@@ -466,13 +473,38 @@ function addItem(name, price, q) {
 $("addItem").onclick = () => { if (!cur) return; const it = inCat()[itemR.get()]; if (!it) return; addItem(it.name, it.price, qty); qty = 1; $("qty").textContent = 1; };
 // 品名の検索：1文字いれると候補を出す（ひらがな・カタカナ、全角・半角、大文字・小文字を同じに扱う）
 const qNorm = t => String(t || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・ー\-]/g, "");
+const YOMI_DIC = [["盛り合わせ","もりあわせ"],["照り焼き","てりやき"],["照葉樹林","しょうようじゅりん"],["鬼ころし","おにころし"],["生ビール","なまびーる"],["缶つま","かんつま"],["黒霧島","くろきりしま"],["白霧島","しろきりしま"],["赤霧島","あかきりしま"],["唐揚げ","からあげ"],["日本酒","にほんしゅ"],["水割り","みずわり"],["乾き物","かわきもの"],["自家製","じかせい"],["酎ハイ","ちゅーはい"],["茶漬け","ちゃづけ"],["煮込み","にこみ"],["二階堂","にかいどう"],["吉四六","きっちょむ"],["森伊蔵","もりいぞう"],["赤兎馬","せきとば"],["高清水","たかしみず"],["飛良泉","ひらいずみ"],["緑茶","りょくちゃ"],["紅茶","こうちゃ"],["抹茶","まっちゃ"],["梅酒","うめしゅ"],["照焼","てりやき"],["霧島","きりしま"],["焼き","やき"],["少し","すこし"],["辛い","からい"],["辛口","からくち"],["甘口","あまくち"],["唐揚","からあげ"],["揚げ","あげ"],["焼酎","しょうちゅう"],["烏龍","うーろん"],["枝豆","えだまめ"],["餃子","ぎょうざ"],["炒飯","ちゃーはん"],["玉子","たまご"],["味噌","みそ"],["醤油","しょうゆ"],["柚子","ゆず"],["檸檬","れもん"],["杏仁","あんにん"],["豆腐","とうふ"],["漬物","つけもの"],["珈琲","こーひー"],["特製","とくせい"],["季節","きせつ"],["限定","げんてい"],["本日","ほんじつ"],["熱燗","あつかん"],["冷酒","れいしゅ"],["割り","わり"],["果実","かじつ"],["雑炊","ぞうすい"],["山崎","やまざき"],["白州","はくしゅう"],["知多","ちた"],["竹鶴","たけつる"],["余市","よいち"],["鏡月","きょうげつ"],["魔王","まおう"],["獺祭","だっさい"],["新政","あらまさ"],["爛漫","らんまん"],["黒糖","こくとう"],["蜂蜜","はちみつ"],["生姜","しょうが"],["柑橘","かんきつ"],["林檎","りんご"],["葡萄","ぶどう"],["蜜柑","みかん"],["胡瓜","きゅうり"],["茄子","なす"],["海老","えび"],["烏賊","いか"],["明太","めんたい"],["漬け","づけ"],["煎餅","せんべい"],["団子","だんご"],["饅頭","まんじゅう"],["羊羹","ようかん"],["茶","ちゃ"],["梅","うめ"],["昴","すばる"],["鶏","とり"],["焼","やき"],["生","なま"],["酒","さけ"],["麦","むぎ"],["芋","いも"],["米","こめ"],["水","みず"],["氷","こおり"],["卵","たまご"],["肉","にく"],["牛","ぎゅう"],["豚","ぶた"],["塩","しお"],["白","しろ"],["黒","くろ"],["赤","あか"],["青","あお"],["桃","もも"],["苺","いちご"],["酎","ちゅう"],["麺","めん"],["丼","どん"],["鍋","なべ"],["角","かく"],["響","ひびき"],["大","だい"],["小","しょう"],["蛸","たこ"],["鮭","さけ"],["鯖","さば"],["餅","もち"],["和","わ"],["分","ふん"],["洋","よう"]];
+const YKEY = "bill-yomi";
+let YOMI = {}; try { YOMI = JSON.parse(localStorage.getItem(YKEY) || "{}") || {}; } catch (e) {}
+// 漢字をよみに置きかえる（登録したよみ → よく使う漢字の辞書）
+function yomiOf(name) {
+  if (YOMI[name]) return YOMI[name];
+  let t = String(name || "");
+  YOMI_DIC.forEach(([k, v]) => { if (t.includes(k)) t = t.split(k).join(v); });
+  return t;
+}
+const hasKanji = t => /[\u3400-\u9fff]/.test(t);
+function renderYomi() {
+  const names = [...new Set(MENU.map(i => i.name).filter(hasKanji))];
+  $("yomiG").innerHTML = names.length ? names.map(n => {
+    const auto = !YOMI[n] && !hasKanji(yomiOf(n));
+    return '<span>' + esc(n) + (auto ? ' <span class="ok">✓ 自動</span>' : "") + '</span><input data-yomi="' + esc(n) + '" value="' + esc(YOMI[n] || "") + '" placeholder="' + esc(auto ? yomiOf(n) : "よみ（ひらがな）") + '">';
+  }).join("") : '<span style="color:#999">漢字の品名はありません</span>';
+}
+$("yomiG").addEventListener("change", e => {
+  const n = e.target.dataset.yomi; if (n == null) return;
+  const v = e.target.value.trim(); if (v) YOMI[n] = v; else delete YOMI[n];
+  try { localStorage.setItem(YKEY, JSON.stringify(YOMI)); } catch (er) {}
+  toast(v ? "「" + n + "」のよみを保存しました" : "よみを消しました"); renderYomi();
+});
 function qShow() {
   const q = qNorm($("qSearch").value), box = $("qList");
   if (!q) { box.innerHTML = ""; return; }
   const seen = new Set(), hit = [];
   const push = i => { const k = i.name + "|" + i.price; if (!seen.has(k)) { seen.add(k); hit.push(i); } };
-  MENU.forEach(i => { if (qNorm(i.name).startsWith(q)) push(i); });
-  MENU.forEach(i => { if (qNorm(i.name).includes(q)) push(i); });
+  const keys = i => [qNorm(i.name), qNorm(yomiOf(i.name))];
+  MENU.forEach(i => { if (keys(i).some(k => k.startsWith(q))) push(i); });
+  MENU.forEach(i => { if (keys(i).some(k => k.includes(q))) push(i); });
   box.innerHTML = hit.length ? hit.slice(0, 15).map(i => '<button type="button" data-qi="' + MENU.indexOf(i) + '">' + esc(i.name) + "<small>" + i.price + "円</small></button>").join("") : '<span class="none">見つかりません（下の「メニューにない品を入れる」からも追加できます）</span>';
 }
 $("qSearch").oninput = qShow;
