@@ -71,6 +71,10 @@
   .oi .n { flex:1; } .oi .n small { color:#999; margin-left:4px; font-size:.8em; }
   .oi .y { font-weight:bold; min-width:64px; text-align:right; }
   .oi .step button { width:30px; height:30px; } .oi .step span { width:26px; }
+  .qs { margin-bottom:8px; } .qs input { width:100%; padding:9px 10px; font-size:16px; }
+  .qlist { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .qlist:empty { display:none; }
+  .qlist button { border:1px solid #d8c8ac; background:#fffaf0; border-radius:16px; padding:7px 11px; font:inherit; font-size:.9em; cursor:pointer; }
+  .qlist button small { color:#a68b5b; margin-left:4px; } .qlist .none { color:#999; font-size:.85em; }
   .free { display:grid; grid-template-columns:1fr 90px auto; gap:6px; margin-top:6px; }
   .free input { padding:7px 8px; }
   /* 割引 */
@@ -164,6 +168,7 @@
   <section class="panel"><div class="ppl" id="ppl"></div></section>
 
   <section class="panel">
+    <div class="qs"><input id="qSearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 品名を1文字いれると候補が出ます（ひらがなOK）"><div class="qlist" id="qList"></div></div>
     <div class="reels mreels"><div class="rw" id="catReel"></div><div class="rw" id="itemReel"></div></div>
     <div class="addrow">
       <div class="step"><button data-q="-1">−</button><span id="qty">1</span><button data-q="1">＋</button></div>
@@ -459,6 +464,24 @@ function addItem(name, price, q) {
   save(); draw(); toast(name + " ×" + q + " を追加");
 }
 $("addItem").onclick = () => { if (!cur) return; const it = inCat()[itemR.get()]; if (!it) return; addItem(it.name, it.price, qty); qty = 1; $("qty").textContent = 1; };
+// 品名の検索：1文字いれると候補を出す（ひらがな・カタカナ、全角・半角、大文字・小文字を同じに扱う）
+const qNorm = t => String(t || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・ー\-]/g, "");
+function qShow() {
+  const q = qNorm($("qSearch").value), box = $("qList");
+  if (!q) { box.innerHTML = ""; return; }
+  const seen = new Set(), hit = [];
+  const push = i => { const k = i.name + "|" + i.price; if (!seen.has(k)) { seen.add(k); hit.push(i); } };
+  MENU.forEach(i => { if (qNorm(i.name).startsWith(q)) push(i); });
+  MENU.forEach(i => { if (qNorm(i.name).includes(q)) push(i); });
+  box.innerHTML = hit.length ? hit.slice(0, 15).map(i => '<button type="button" data-qi="' + MENU.indexOf(i) + '">' + esc(i.name) + "<small>" + i.price + "円</small></button>").join("") : '<span class="none">見つかりません（下の「メニューにない品を入れる」からも追加できます）</span>';
+}
+$("qSearch").oninput = qShow;
+$("qList").onclick = e => {
+  const b = e.target.closest("[data-qi]"); if (!b || !cur) return;
+  const it = MENU[+b.dataset.qi]; if (!it) return;
+  addItem(it.name, it.price, qty); qty = 1; $("qty").textContent = 1;
+  $("qSearch").value = ""; qShow();
+};
 $("frAdd").onclick = () => { const y = parseInt($("frYen").value.replace(/[^\d]/g, ""), 10); if (!y) return alert("金額を入れてください"); addItem($("frName").value.trim() || "その他", y, 1); $("frName").value = $("frYen").value = ""; };
 $("olist").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const [i, d] = b.dataset.o.split(":").map(Number); const it = cur.items[i]; it.qty += d; if (it.qty <= 0) cur.items.splice(i, 1); save(); draw(); };
 
