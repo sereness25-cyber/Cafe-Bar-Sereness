@@ -62,8 +62,8 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) { const b = a.filter(x => !/^kb:/.test(x.topic || "")); if (b.length !== a.length) save(b); return patch1204(fixXmasHours(addKaitei(b))); } } catch (e) {}
-    const a = seed(); save(a); return patch1204(addKaitei(a));
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) { const b = a.filter(x => !/^kb:/.test(x.topic || "")); if (b.length !== a.length) save(b); return patchNewYear(patch1204(fixXmasHours(addKaitei(b)))); } } catch (e) {}
+    const a = seed(); save(a); return patchNewYear(patch1204(addKaitei(a)));
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
   // ===== 料金改定（12/10〜 男性ワンドリンク制）の告知：決めた文をそのまま入れる =====
@@ -101,6 +101,26 @@
     const x = a.find(y => y.date === "2026-12-04" && y.ch === "story");
     if (x) { x.text = Object.assign({}, x.text, { storyBody: ST_1204 }); x.memo = "3枚（今夜の営業・週末の営業・アンケート）。✎で文を見る／✍️でストーリーズの欄に入る"; save(a); }
     try { localStorage.setItem("postTool_p1204", "1"); } catch (e) {}
+    return a;
+  }
+  // 年末年始の投稿：決めた文を入れる（文がまだ入っていない予定だけ。自分で書いた文は上書きしない）
+  const NY_TEXT = [
+    ["2026-12-26", "igp", "【クリスマスのお礼】🎄\n\nクリスマスにご来店くださった皆さま、\n本当にありがとうございました！\n\nおひとりでゆっくり過ごされた方、\nおふたりで来てくださった方、\nお友だち同士でにぎやかに楽しんでくださった方。\nたくさんの笑顔に会えて、\nとてもうれしい夜になりました☕️🍸\n\n今年も残りわずかとなりました。\n年内は12/30（水）まで営業しています。\n忘年会や、一年のしめくくりの一杯に、\nぜひお立ち寄りください🌙\n\n年末年始の営業日は、\nプロフィールのリンクからご確認いただけます。\n\n#セレネス #秋田 #川反 #秋田市 #夜カフェ #秋田カフェ #カフェバー #クリスマス #ありがとうございました #年末"],
+    ["2026-12-30", "igp", "【本日、年内最終営業です】🌙\n\n今年も Café & Bar Sereness に\nご来店いただき、本当にありがとうございました。\n\n今夜が年内最後の営業です。\n一年のしめくくりに、ゆっくり一杯いかがですか☕️🍸\n\n新年は1/4（月）から営業いたします。\n来年もどうぞよろしくお願いいたします。\n\n皆さま、よいお年をお迎えください🎍\n\n#セレネス #秋田 #川反 #秋田市 #夜カフェ #秋田カフェ #カフェバー #年内最終営業 #よいお年を"],
+    ["2027-01-01", "igp", "【あけましておめでとうございます】🎍\n\n旧年中は、Café & Bar Sereness に\nご来店いただき、本当にありがとうございました。\n\n今年も、ほっとひと息つける夜の居場所として、\nおいしいドリンクとスイーツ、\n楽しい時間をご用意してお待ちしています☕️🌙\n\n新年は1/4（月）から営業いたします。\n本年もどうぞよろしくお願いいたします。\n\n#セレネス #秋田 #川反 #秋田市 #夜カフェ #秋田カフェ #カフェバー #謹賀新年 #あけましておめでとうございます #2027"],
+    ["2027-01-04", "story", "本日から通常営業です🎍\n\n今年もよろしくお願いいたします☕️🌙\n新年最初の一杯に、ぜひお立ち寄りください\n\n→ スタンプ：位置情報（セレネス）"]
+  ];
+  function patchNewYear(a) {
+    let ch = false;
+    NY_TEXT.forEach(([date, chn, body]) => {
+      const x = a.find(y => y.date === date && y.ch === chn);
+      const k = TEXT_KEY[chn];
+      if (!x || (x.text && x.text[k])) return;
+      x.text = Object.assign({}, x.text, { [k]: body });
+      if (!/✍️/.test(x.memo || "")) x.memo = (x.memo ? x.memo + "。" : "") + "✍️で文が入ります";
+      ch = true;
+    });
+    if (ch) save(a);
     return a;
   }
   function addKaitei(a) {
