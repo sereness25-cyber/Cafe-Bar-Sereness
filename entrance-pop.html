@@ -227,6 +227,7 @@
   .deco { display:flex; gap:8px; flex-wrap:wrap; }
   .deco button { flex:1 1 70px; padding:8px 4px; border:2px solid var(--line); border-radius:10px; background:#fff; font:inherit; font-size:12px; font-weight:700; color:var(--cocoa); cursor:pointer; }
   .deco button.on { border-color:var(--cocoa); background:#FBF3E8; }
+  .readypop a { display:inline-block; padding:8px 12px; border:1px dashed var(--cocoa); border-radius:999px; background:#FBF3E8; color:var(--cocoa); font-size:13px; font-weight:700; text-decoration:none; }
   .grp { font-size:12px; font-weight:800; color:var(--muted); margin:10px 0 6px; }
   .grp:first-child { margin-top:0; }
   @media print {
@@ -257,6 +258,11 @@
       <button data-k="door">お店のドア（A4）</button>
       <button data-k="season">季節のお知らせ</button>
       <button data-k="rules">お願い・注意</button>
+    </div>
+    <p class="grp">できあがりのPOP（開いて、そのまま印刷）</p>
+    <div class="seg readypop">
+      <a href="pop-stairs.html">🪜 階段前の看板（いつでも・A3）</a>
+      <a href="pop-newyear.html" id="readyNy">🎍 階段前の看板（年末年始・A3）</a>
     </div>
     <p class="grp">店内に貼る・置く</p>
     <div class="seg" id="kind2">
@@ -315,6 +321,7 @@
 </div>
 
 <input type="file" id="ownFile" accept="image/*" hidden>
+<script>/* 年末年始のPOPは、1/11を過ぎたら出さない */ if (new Date() >= new Date("2027-01-11T05:00:00")) { const n = document.getElementById("readyNy"); if (n) n.hidden = true; }</script>
 <script src="vendor/qrcode.js"></script>
 <script src="pop-export.js?v=8"></script>
 <script>
