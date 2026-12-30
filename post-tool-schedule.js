@@ -62,8 +62,8 @@
   }
 
   function load() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) { const b = a.filter(x => !/^kb:/.test(x.topic || "")); if (b.length !== a.length) save(b); return patchNewYear(patch1204(fixXmasHours(addKaitei(b)))); } } catch (e) {}
-    const a = seed(); save(a); return patchNewYear(patch1204(addKaitei(a)));
+    try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(a)) { const b = a.filter(x => !/^kb:/.test(x.topic || "")); if (b.length !== a.length) save(b); return addJan(patchNewYear(patch1204(fixXmasHours(addKaitei(b))))); } } catch (e) {}
+    const a = seed(); save(a); return addJan(patchNewYear(patch1204(addKaitei(a))));
   }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
   // ===== 料金改定（12/10〜 男性ワンドリンク制）の告知：決めた文をそのまま入れる =====
@@ -121,6 +121,48 @@
       ch = true;
     });
     if (ch) save(a);
+    return a;
+  }
+  // ===== 1月の配信スケジュール（一度だけ足す。消した予定は戻さない） =====
+  const JAN = [
+    // 1週：新年の営業スタート・新年会
+    ["2027-01-05", "", "gbp", "Google：新年の営業スタート・1月の営業日", "水曜定休（1/6・13・20・27）。ボタン「詳細」→営業日のページ", "notice"],
+    ["2027-01-07", "18:30", "igp", "インスタ：新年会・女子会のご予約受付中", "グループ席・乾杯の写真で", "style"],
+    ["2027-01-08", "17:00", "story", "ストーリーズ：今夜の営業＋週末の営業", "画像タブ「今夜の営業」", "notice"],
+    ["2027-01-09", "19:00", "reel", "リール：新年最初の一杯（乾杯・カウンターの灯り）", "インスタタブ→リール台本", "style"],
+    ["2027-01-10", "17:00", "story", "ストーリーズ：今夜は祝前日・3時まで営業（明日1/11成人の日も営業）", "", "notice"],
+    // 2週：冬のあったかメニュー
+    ["2027-01-11", "", "prep", "撮影：おしるこ・ホットドリンク（湯気・注ぐ瞬間）", "営業前に。湯気は暗い背景で撮るときれい", ""],
+    ["2027-01-12", "", "blog", "ブログ：冬の夜に、あたたかい一杯を（ホットドリンク・おしるこ）", "", "sweets"],
+    ["2027-01-12", "", "gbp", "Google：冬のあったかメニュー", "ボタン→フード＆スイーツのメニュー", "sweets"],
+    ["2027-01-14", "18:30", "igp", "インスタ：冬のあったかメニュー", "", "sweets"],
+    ["2027-01-15", "17:00", "story", "ストーリーズ：今夜の営業", "", "notice"],
+    ["2027-01-16", "19:00", "reel", "リール：湯気と灯り（ホットドリンクを注ぐ瞬間）", "", "sweets"],
+    // 3週：雪の日は屋内で遊ぶ
+    ["2027-01-18", "", "prep", "撮影：ダーツ・レトロゲーム・ボードゲーム・カラオケ", "手元のアップと、遊んでいる雰囲気", ""],
+    ["2027-01-19", "", "blog", "ブログ：雪の夜は屋内で遊ぼう（カラオケ・ダーツ・ボード・レトロゲーム）", "", "style"],
+    ["2027-01-19", "", "gbp", "Google：カラオケ歌い放題・ダーツ無料の夜カフェ", "ボタン「詳細」→料金のページ", "style"],
+    ["2027-01-21", "18:30", "igp", "インスタ：遊べる夜カフェ（カラオケ・ダーツ・ゲーム）", "写真3〜5枚", "style"],
+    ["2027-01-22", "17:00", "story", "ストーリーズ：今夜の営業", "", "notice"],
+    ["2027-01-23", "19:00", "reel", "リール：ダーツ・レトロゲームで遊ぶ夜", "", "style"],
+    // 4週：おひとりさま・2月の予告
+    ["2027-01-26", "", "blog", "ブログ：おひとりさまの夜カフェ（仕事帰りの30分から）", "", "price"],
+    ["2027-01-26", "", "gbp", "Google：おひとりさまも気軽に", "", "price"],
+    ["2027-01-28", "18:30", "igp", "インスタ：2月の予告（バレンタイン準備中）", "", "free"],
+    ["2027-01-29", "17:00", "story", "ストーリーズ：今夜の営業＋週末の営業", "", "notice"],
+    ["2027-01-30", "18:30", "igp", "インスタ：2月の営業日", "画像タブ「営業日 来月」＋一緒に投稿する文", "notice"],
+    ["2027-01-31", "", "other", "効果の記録（1月分）", "記録タブに数字を入れる", ""]
+  ];
+  function addJan(a) {
+    try { if (localStorage.getItem("postTool_jan2027")) return a; } catch (e) {}
+    let added = false;
+    JAN.forEach(([date, time, ch, title, memo, topic], i) => {
+      const id = "jan27-" + i;
+      if (a.some(x => x.id === id || (x.date === date && x.ch === ch && x.title === title))) return;
+      a.push({ id, date, time, ch, title, memo, topic, done: false }); added = true;
+    });
+    try { localStorage.setItem("postTool_jan2027", "1"); } catch (e) {}
+    if (added) save(a);
     return a;
   }
   function addKaitei(a) {
